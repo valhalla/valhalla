@@ -371,6 +371,7 @@ message Costing {
     oneof has_use_curvature {
       float use_curvature = 100;
     }
+    string hazmat_tunnel_code = 101;  // ADR tunnel restriction code of a hazmat truck's load, e.g. "C/D"
   }
 
   oneof has_options {

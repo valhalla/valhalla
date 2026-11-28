@@ -1384,6 +1384,46 @@
       "description": "Sets the hazmat flag to true."
     },
     {
+      "key": "hazmat:adr_tunnel_cat",
+      "value": "A",
+      "object_types": [
+        "way"
+      ],
+      "description": "ADR tunnel category A, which has no restrictions."
+    },
+    {
+      "key": "hazmat:adr_tunnel_cat",
+      "value": "B",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets the ADR tunnel category B, which forbids hazmat loads with tunnel restriction code B."
+    },
+    {
+      "key": "hazmat:adr_tunnel_cat",
+      "value": "C",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets the ADR tunnel category C, which forbids hazmat loads with tunnel restriction codes B to C."
+    },
+    {
+      "key": "hazmat:adr_tunnel_cat",
+      "value": "D",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets the ADR tunnel category D, which forbids hazmat loads with tunnel restriction codes B to D."
+    },
+    {
+      "key": "hazmat:adr_tunnel_cat",
+      "value": "E",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets the ADR tunnel category E, which forbids hazmat loads with tunnel restriction codes B to E."
+    },
+    {
       "key": "hazmat:conditional",
       "object_types": [
         "way"
@@ -1468,7 +1508,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code B."
     },
     {
       "key": "hazmat:B",
@@ -1476,7 +1516,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code B."
     },
     {
       "key": "hazmat:B",
@@ -1484,7 +1524,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to false."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code B, which makes the way an ADR tunnel category B at least."
     },
     {
       "key": "hazmat:B",
@@ -1492,7 +1532,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code B, which makes the way an ADR tunnel category B at least."
     },
     {
       "key": "hazmat:B",
@@ -1500,7 +1540,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code B, which makes the way an ADR tunnel category B at least."
     },
     {
       "key": "hazmat:C",
@@ -1508,7 +1548,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code C."
     },
     {
       "key": "hazmat:C",
@@ -1516,7 +1556,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code C."
     },
     {
       "key": "hazmat:C",
@@ -1524,7 +1564,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to false."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code C, which makes the way an ADR tunnel category C at least."
     },
     {
       "key": "hazmat:C",
@@ -1532,7 +1572,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code C, which makes the way an ADR tunnel category C at least."
     },
     {
       "key": "hazmat:C",
@@ -1540,7 +1580,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code C, which makes the way an ADR tunnel category C at least."
     },
     {
       "key": "hazmat:D",
@@ -1548,7 +1588,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code D."
     },
     {
       "key": "hazmat:D",
@@ -1556,7 +1596,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code D."
     },
     {
       "key": "hazmat:D",
@@ -1564,7 +1604,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to false."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code D, which makes the way an ADR tunnel category D at least."
     },
     {
       "key": "hazmat:D",
@@ -1572,7 +1612,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code D, which makes the way an ADR tunnel category D at least."
     },
     {
       "key": "hazmat:D",
@@ -1580,7 +1620,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code D, which makes the way an ADR tunnel category D at least."
     },
     {
       "key": "hazmat:E",
@@ -1588,7 +1628,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code E."
     },
     {
       "key": "hazmat:E",
@@ -1596,7 +1636,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Allows hazmat loads with ADR tunnel restriction code E."
     },
     {
       "key": "hazmat:E",
@@ -1604,7 +1644,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to false."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code E, which makes the way an ADR tunnel category E at least."
     },
     {
       "key": "hazmat:E",
@@ -1612,7 +1652,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code E, which makes the way an ADR tunnel category E at least."
     },
     {
       "key": "hazmat:E",
@@ -1620,7 +1660,7 @@
       "object_types": [
         "way"
       ],
-      "description": "Sets the hazmat flag to true."
+      "description": "Forbids hazmat loads with ADR tunnel restriction code E, which makes the way an ADR tunnel category E at least."
     },
     {
       "key": "hazmat:water",

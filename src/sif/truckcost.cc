@@ -7,6 +7,12 @@
 #include "proto_conversions.h"
 #include "sif/osrm_car_duration.h"
 
+#include <algorithm>
+#include <cctype>
+#include <optional>
+#include <string>
+#include <unordered_set>
+
 #ifdef INLINE_TEST
 #include "test.h"
 #include "worker.h"
@@ -117,6 +123,29 @@ BaseCostingOptionsConfig GetBaseCostOptsConfig() {
 }
 
 const BaseCostingOptionsConfig kBaseCostOptsConfig = GetBaseCostOptsConfig();
+
+// ADR tunnel restriction codes (ADR 8.6.4), "-" is for loads that may pass every tunnel
+const std::unordered_set<std::string> kTunnelRestrictionCodes = {"B", "B1000C", "B/D", "B/E",
+                                                                 "C", "C5000D", "C/D", "C/E",
+                                                                 "D", "D/E",    "E",   "-"};
+
+// Returns the value of an ADR tunnel restriction code (see baldr::adr_tunnel_value), or nothing if
+// it isn't a valid code. Some codes depend on how the goods are carried: "B1000C" and "C5000D" on
+// the net explosive mass, the ones with a slash on whether they're carried in tanks (or in bulk for
+// "D/E"). We don't know that, so they're read as their most restricted case, which is always the
+// first letter. Clients that know it should send the resulting code instead, e.g. "D" for "C/D"
+// goods that aren't carried in a tank.
+std::optional<uint64_t> ParseTunnelRestrictionCode(std::string code) {
+  // transport documents usually write the code in brackets, e.g. "(C/D)"
+  std::erase_if(code,
+                [](const unsigned char ch) { return ch == '(' || ch == ')' || std::isspace(ch); });
+  std::transform(code.begin(), code.end(), code.begin(),
+                 [](const unsigned char ch) { return std::toupper(ch); });
+  if (!kTunnelRestrictionCodes.contains(code)) {
+    return std::nullopt;
+  }
+  return code == "-" ? kNoTunnelRestrictionCode : adr_tunnel_value(code[0]);
+}
 
 } // namespace
 
@@ -330,6 +359,7 @@ public:
 
   // Vehicle attributes (used for special restrictions and costing)
   bool hazmat_;                  // Carrying hazardous materials
+  uint64_t hazmat_tunnel_code_;  // ADR tunnel restriction code of the hazardous materials
   float weight_;                 // Vehicle weight in metric tons
   float axle_load_;              // Axle load weight in metric tons
   float height_;                 // Vehicle height in meters
@@ -362,6 +392,9 @@ TruckCost::TruckCost(const Costing& costing)
 
   // Get the vehicle attributes
   hazmat_ = costing_options.hazmat();
+  // without a known code we have to assume the most restricted one
+  hazmat_tunnel_code_ = ParseTunnelRestrictionCode(costing_options.hazmat_tunnel_code())
+                            .value_or(adr_tunnel_value('B'));
   weight_ = costing_options.weight();
   axle_load_ = costing_options.axle_load();
   height_ = costing_options.height();
@@ -417,7 +450,9 @@ bool TruckCost::AllowMultiPass() const {
 bool TruckCost::ModeSpecificAllowed(const baldr::AccessRestriction& restriction) const {
   switch (restriction.type()) {
     case AccessType::kHazmat:
-      if (hazmat_ && !restriction.value()) {
+      if (hazmat_ &&
+          (restriction.value() == kHazmatNo || (restriction.value() >= kHazmatTunnelCategoryB &&
+                                                hazmat_tunnel_code_ <= restriction.value()))) {
         return false;
       }
       break;
@@ -779,6 +814,19 @@ void ParseTruckCostOptions(const rapidjson::Document& doc,
   JSON_PBF_RANGED_DEFAULT(co, kLowClassFactorRange, json, "/low_class_factor", low_class_factor,
                           warnings);
   JSON_PBF_DEFAULT_V2(co, false, json, "/hazmat", hazmat);
+  auto hazmat_tunnel_code = rapidjson::get_optional<std::string>(json, "/hazmat_tunnel_code");
+  if (hazmat_tunnel_code && !hazmat_tunnel_code->empty()) {
+    if (ParseTunnelRestrictionCode(*hazmat_tunnel_code)) {
+      co->set_hazmat_tunnel_code(*hazmat_tunnel_code);
+    } else {
+      co->clear_hazmat_tunnel_code();
+      auto* warning = warnings.Add();
+      warning->set_description(
+          R"(Unknown "hazmat_tunnel_code", assuming the most restricted code B: )" +
+          *hazmat_tunnel_code);
+      warning->set_code(304);
+    }
+  }
   JSON_PBF_RANGED_DEFAULT(co, kTruckAxleLoadRange, json, "/axle_load", axle_load, warnings);
   JSON_PBF_RANGED_DEFAULT(co, kUseTollsRange, json, "/use_tolls", use_tolls, warnings);
   JSON_PBF_RANGED_DEFAULT(co, kUseHighwaysRange, json, "/use_highways", use_highways, warnings);

@@ -169,6 +169,7 @@ The following options are available for `truck` costing.
 | `axle_load` | The axle load of the truck (in metric tons). Default 9.07. |
 | `axle_count` | The axle count of the truck. Default 5. |
 | `hazmat` | A value indicating if the truck is carrying hazardous materials. Default false. |
+| `hazmat_tunnel_code` | The [ADR tunnel restriction code](https://wiki.openstreetmap.org/wiki/Key:hazmat#ADR_tunnel_restriction_key_suffixes) of the hazardous materials, one of `B`, `B1000C`, `B/D`, `B/E`, `C`, `C5000D`, `C/D`, `C/E`, `D`, `D/E`, `E` or `-`. Only used if `hazmat` is true. The truck avoids roads with a tunnel category that forbids its code, e.g. a truck with code `D` may use category B and C tunnels, but not D or E ones. Codes that depend on the explosive mass or on whether the goods are carried in a tank, e.g. `C/D`, are treated as their most restricted case (`C`), so send the resulting code (`D` for `C/D` goods not carried in a tank) if you know it. Default is the most restricted code `B`. |
 | `hgv_no_access_penalty` | A penalty applied to roads with no HGV/truck access. If set to a value less than 43200 seconds, HGV will be allowed on these roads and the penalty applies. Default 43200, i.e. trucks are not allowed. |
 | `low_class_penalty` | A penalty (in seconds) which is applied when transitioning down onto residential or service roads. Default is 30 seconds. |
 | `low_class_factor` | A factor which is applied to residential or service roads. Default is 1.5. |

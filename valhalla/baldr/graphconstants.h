@@ -783,6 +783,27 @@ constexpr unsigned int kMaxWeightMask = 16;
 constexpr unsigned int kMaxAxleLoadMask = 32;
 constexpr unsigned int kMaxAxlesMask = 64;
 
+// Values of an AccessType::kHazmat restriction. 0 and 1 are a plain hazmat=no/yes, the others hold
+// the ADR tunnel category (B to E) of the way. Category A has no restrictions, so it's not stored.
+// A tunnel category forbids all loads with the same or a lower tunnel restriction code, e.g. a load
+// with code D may pass a category C tunnel, but not a category D or E one.
+constexpr uint64_t kHazmatNo = 0;
+constexpr uint64_t kHazmatYes = 1;
+constexpr uint64_t kHazmatTunnelCategoryB = 2;
+constexpr uint64_t kHazmatTunnelCategoryE = 5;
+// The tunnel restriction code of a load is stored with the same values as the categories (B = 2, ...)
+// so that "code <= category" means the load is forbidden. Loads without a code ("-") may pass any
+// tunnel, so their value is higher than every category.
+constexpr uint64_t kNoTunnelRestrictionCode = kHazmatTunnelCategoryE + 1;
+
+// letter (B to E) of an ADR tunnel category or tunnel restriction code to the values above and back
+constexpr uint64_t adr_tunnel_value(const char letter) {
+  return kHazmatTunnelCategoryB + static_cast<uint64_t>(letter - 'B');
+}
+constexpr char adr_tunnel_letter(const uint64_t value) {
+  return static_cast<char>('B' + (value - kHazmatTunnelCategoryB));
+}
+
 // convert between the enum value and the corresponding mask
 constexpr std::array<uint8_t, 32> populate_access_restriction_masks() {
   std::array<uint8_t, 32> masks{};

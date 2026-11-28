@@ -1312,6 +1312,14 @@ components:
               type: boolean
               default: false
               description: A value indicating if the truck is carrying hazardous materials.
+            hazmat_tunnel_code:
+              type: string
+              enum: ["B", "B1000C", "B/D", "B/E", "C", "C5000D", "C/D", "C/E", "D", "D/E", "E", "-"]
+              default: B
+              description: >
+                The ADR tunnel restriction code of the hazardous materials, only used if `hazmat` is true.
+                Codes that depend on the explosive mass or on whether the goods are carried in a tank, e.g. `C/D`,
+                are treated as their most restricted case.
             low_class_penalty:
               type: number
               minimum: 0

@@ -14,6 +14,7 @@
 
 #include <boost/property_tree/ptree.hpp>
 
+#include <limits>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -24,6 +25,18 @@ using namespace valhalla::baldr;
 using namespace valhalla::mjolnir;
 
 namespace {
+
+// whether the restriction value a is stricter than b. for most types a lower value is stricter, but
+// hazmat values are ordered from "yes", over the ADR tunnel categories B to E, to the strictest "no"
+bool IsStricter(const AccessType type, const uint64_t a, const uint64_t b) {
+  if (type != AccessType::kHazmat) {
+    return a < b;
+  }
+  auto strictness = [](const uint64_t value) {
+    return value == kHazmatNo ? std::numeric_limits<uint64_t>::max() : value;
+  };
+  return strictness(a) > strictness(b);
+}
 
 struct ShortcutAccessRestriction {
   std::unordered_map<AccessType, AccessRestriction> all_restrictions;
@@ -37,7 +50,7 @@ struct ShortcutAccessRestriction {
     }
   };
 
-  // updates non-conditional restrictions if their value is lower than the current value
+  // updates non-conditional restrictions if their value is stricter than the current value
   // TODO(nils): we could also contract over conditional restrictions with a bit more work:
   //   kTimeDenied is fine to just append all restrictions of the base edges, but kTimeAllowed
   //   will be harder, there we'll have to merge overlapping time periods
@@ -50,7 +63,8 @@ struct ShortcutAccessRestriction {
       }
       modes |= new_ar.modes();
       auto ar_inserted = all_restrictions.emplace(new_ar.type(), new_ar);
-      if (!ar_inserted.second && new_ar.value() < ar_inserted.first->second.value()) {
+      if (!ar_inserted.second &&
+          IsStricter(new_ar.type(), new_ar.value(), ar_inserted.first->second.value())) {
         ar_inserted.first->second = std::move(new_ar);
       }
     }
