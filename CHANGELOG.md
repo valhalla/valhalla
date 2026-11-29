@@ -3,6 +3,7 @@
 * **Bug Fix**
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
+   * FIXED: reject invalid UTF-8 in JSON requests with HTTP 400 instead of HTTP 500 [#6537](https://github.com/valhalla/valhalla/issues/6537)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
 
