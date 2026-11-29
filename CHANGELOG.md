@@ -4,7 +4,7 @@
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
 * **Enhancement**
-   * ADDED: ADR tunnel categories from `hazmat:adr_tunnel_cat` and `hazmat:B..E`, and the `hazmat_tunnel_code` truck costing option [#XXXX](https://github.com/valhalla/valhalla/pull/XXXX)
+   * ADDED: ADR tunnel categories from `hazmat:adr_tunnel_cat` and `hazmat:B..E`, and the `hazmat_tunnel_code` truck costing option [#6547](https://github.com/valhalla/valhalla/pull/6547)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**
