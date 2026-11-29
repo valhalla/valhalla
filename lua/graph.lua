@@ -296,6 +296,52 @@ hazmat = {
 ["delivery"] = "false"
 }
 
+--ADR tunnel restriction codes, from the most dangerous loads (B) to the least dangerous ones (E)
+adr_tunnel_codes = { "B", "C", "D", "E" }
+
+adr_tunnel_category = {
+["B"] = "B",
+["C"] = "C",
+["D"] = "D",
+["E"] = "E"
+}
+
+--Returns the ADR tunnel category (B to E) of a way, or nil if it has none. Category A has no
+--restrictions, so it's treated like a missing category. See
+--https://wiki.openstreetmap.org/wiki/Key:hazmat#ADR_tunnel_restriction_key_suffixes
+--hazmat:adr_tunnel_cat sets the category directly. Otherwise hazmat:<code>=no forbids loads with that
+--tunnel restriction code. A category also forbids all lower codes, so the highest forbidden code is
+--the category: hazmat:C=no alone (as mapped in Germany) and hazmat:B=no + hazmat:C=no + hazmat:D=yes +
+--hazmat:E=yes (as mapped in the Netherlands) are both category C. A blanket hazmat=no that only
+--allows some codes (e.g. hazmat:D=yes + hazmat:E=yes) is the category right below the lowest
+--allowed code, so C in that example.
+--suffix is either "" or the direction of the tags, e.g. ":forward"
+function get_adr_tunnel_category(kv, suffix)
+  local category = adr_tunnel_category[kv["hazmat:adr_tunnel_cat" .. suffix]]
+  if category then
+    return category
+  end
+
+  local highest_forbidden = nil
+  local lowest_allowed = nil
+  for i, code in ipairs(adr_tunnel_codes) do
+    local access = hazmat[kv["hazmat:" .. code .. suffix]]
+    if access == "false" then
+      highest_forbidden = i
+    elseif access == "true" and lowest_allowed == nil then
+      lowest_allowed = i
+    end
+  end
+
+  if highest_forbidden then
+    return adr_tunnel_codes[highest_forbidden]
+  end
+  if hazmat[kv["hazmat" .. suffix]] == "false" and lowest_allowed and lowest_allowed > 1 then
+    return adr_tunnel_codes[lowest_allowed - 1]
+  end
+  return nil
+end
+
 shoulder = {
 ["yes"] = "true",
 ["both"] = "true",
@@ -1943,13 +1989,12 @@ function filter_tags_generic(kv)
   kv["maxwidth_forward"] = normalize_measurement(kv["maxwidth:forward"])
   kv["maxwidth_backward"] = normalize_measurement(kv["maxwidth:backward"])
 
-  --TODO: hazmat really should have subcategories
-  kv["hazmat"] = hazmat[kv["hazmat"]] or hazmat[kv["hazmat:water"]] or hazmat[kv["hazmat:A"]] or hazmat[kv["hazmat:B"]] or
-                 hazmat[kv["hazmat:C"]] or hazmat[kv["hazmat:D"]] or hazmat[kv["hazmat:E"]]
-  kv["hazmat_forward"] = hazmat[kv["hazmat:forward"]] or hazmat[kv["hazmat:water:forward"]] or hazmat[kv["hazmat:A:forward"]] or hazmat[kv["hazmat:B:forward"]] or
-                 hazmat[kv["hazmat:C:forward"]] or hazmat[kv["hazmat:D:forward"]] or hazmat[kv["hazmat:E:forward"]]
-  kv["hazmat_backward"] = hazmat[kv["hazmat:backward"]] or hazmat[kv["hazmat:water:backward"]] or hazmat[kv["hazmat:A:backward"]] or hazmat[kv["hazmat:B:backward"]] or
-                 hazmat[kv["hazmat:C:backward"]] or hazmat[kv["hazmat:D:backward"]] or hazmat[kv["hazmat:E:backward"]]
+  --either an ADR tunnel category letter (B to E) or "true"/"false" for a plain hazmat access
+  kv["hazmat"] = get_adr_tunnel_category(kv, "") or hazmat[kv["hazmat"]] or hazmat[kv["hazmat:water"]] or hazmat[kv["hazmat:A"]]
+  kv["hazmat_forward"] = get_adr_tunnel_category(kv, ":forward") or hazmat[kv["hazmat:forward"]] or
+                 hazmat[kv["hazmat:water:forward"]] or hazmat[kv["hazmat:A:forward"]]
+  kv["hazmat_backward"] = get_adr_tunnel_category(kv, ":backward") or hazmat[kv["hazmat:backward"]] or
+                 hazmat[kv["hazmat:water:backward"]] or hazmat[kv["hazmat:A:backward"]]
 
   kv["maxspeed:hgv"] = normalize_speed(kv["maxspeed:hgv"])
   kv["maxspeed:hgv:forward"] = normalize_speed(kv["maxspeed:hgv:forward"])

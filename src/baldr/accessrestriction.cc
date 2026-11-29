@@ -95,7 +95,10 @@ void AccessRestriction::json(rapidjson::writer_wrapper_t& writer) const {
       writer("value", value());
       break;
     case AccessType::kHazmat:
-      writer("value", static_cast<bool>(value()));
+      writer("value", value() == kHazmatYes);
+      if (value() >= kHazmatTunnelCategoryB) {
+        writer("adr_tunnel_category", std::string(1, adr_tunnel_letter(value())));
+      }
       break;
     default:
       writer.set_precision(2);

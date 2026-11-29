@@ -696,9 +696,13 @@ void AccessRestrictionLayerBuilder::add_feature(
                                    static_cast<bool>(restriction.except_destination())));
           switch (restriction.type()) {
             case AccessType::kDestinationAllowed:
-            case AccessType::kHazmat:
               feature.add_property(key_value_, vtzero::encoded_property_value(
                                                    static_cast<bool>(restriction.value())));
+              break;
+            // an ADR tunnel category also restricts hazmat, so it's not allowed either
+            case AccessType::kHazmat:
+              feature.add_property(key_value_,
+                                   vtzero::encoded_property_value(restriction.value() == kHazmatYes));
               break;
             case AccessType::kMaxHeight:
             case AccessType::kMaxWidth:

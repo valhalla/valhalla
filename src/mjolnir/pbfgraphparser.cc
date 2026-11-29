@@ -65,6 +65,14 @@ void set_access_restriction_value(OSMAccessRestriction& restriction,
   restriction.set_except_destination(found_tilde);
 }
 
+// graph.lua sets hazmat to either an ADR tunnel category letter (B to E) or "true"/"false"
+uint64_t get_hazmat_value(const std::string& value) {
+  if (value.size() == 1 && value[0] >= 'B' && value[0] <= 'E') {
+    return adr_tunnel_value(value[0]);
+  }
+  return value == "true" ? kHazmatYes : kHazmatNo;
+}
+
 // This class helps to set "culdesac" labels to loop roads correctly.
 // How does it work?
 // First needs to add loop roads (that are candidates to be a "culdesac" roads) using add_candidate
@@ -1021,9 +1029,7 @@ struct graph_parser {
       OSMAccessRestriction restriction;
       restriction.set_type(AccessType::kHazmat);
       restriction.set_modes(kTruckAccess);
-      set_access_restriction_value(restriction, tag_.second, [](const std::string& val) {
-        return val == "true" ? true : false;
-      });
+      set_access_restriction_value(restriction, tag_.second, get_hazmat_value);
       osmdata_.access_restrictions.insert(
           AccessRestrictionsMultiMap::value_type(osmid_, restriction));
     };
@@ -1032,9 +1038,7 @@ struct graph_parser {
       restriction.set_type(AccessType::kHazmat);
       restriction.set_modes(kTruckAccess);
       restriction.set_direction(AccessRestrictionDirection::kForward);
-      set_access_restriction_value(restriction, tag_.second, [](const std::string& val) {
-        return val == "true" ? true : false;
-      });
+      set_access_restriction_value(restriction, tag_.second, get_hazmat_value);
       osmdata_.access_restrictions.insert(
           AccessRestrictionsMultiMap::value_type(osmid_, restriction));
     };
@@ -1043,9 +1047,7 @@ struct graph_parser {
       restriction.set_type(AccessType::kHazmat);
       restriction.set_modes(kTruckAccess);
       restriction.set_direction(AccessRestrictionDirection::kBackward);
-      set_access_restriction_value(restriction, tag_.second, [](const std::string& val) {
-        return val == "true" ? true : false;
-      });
+      set_access_restriction_value(restriction, tag_.second, get_hazmat_value);
       osmdata_.access_restrictions.insert(
           AccessRestrictionsMultiMap::value_type(osmid_, restriction));
     };
