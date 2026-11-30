@@ -655,16 +655,16 @@ TEST_F(EdgeWalkEndNode, OneEdgeEndingOnEdgeSnappedNode) {
                                  {edge("B", "C"), 0.f, false},
                                  {edge("C", "B"), 1.f, false}});
   ASSERT_TRUE(edges);
-  EXPECT_EQ(edges->front(), edge("A", "B"));
+  // the trailing 0 m BA comes from the 0% fallback and matches the result before this change
+  EXPECT_EQ(*edges, (std::vector<baldr::GraphId>{edge("A", "B"), edge("B", "A")}));
 }
 
 TEST_F(EdgeWalkEndNode, NoInboundCandidateAtEndNode) {
   const auto edges = walk_shape(reader, layout, {"A", "B", "C"}, edge("A", "B"),
                                 {{edge("C", "D"), 0.f, false}, {edge("D", "C"), 1.f, false}});
   ASSERT_TRUE(edges);
-  ASSERT_GE(edges->size(), 2u);
-  EXPECT_EQ((*edges)[0], edge("A", "B"));
-  EXPECT_EQ((*edges)[1], edge("B", "C"));
+  // the trailing 0 m CD comes from the 0% fallback and matches the result before this change
+  EXPECT_EQ(*edges, (std::vector<baldr::GraphId>{edge("A", "B"), edge("B", "C"), edge("C", "D")}));
 }
 
 TEST(Standalone, PbfOut) {
