@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <set>
 
 using namespace valhalla;
@@ -830,6 +831,52 @@ TEST(locate, basic_properties) {
   EXPECT_TRUE(result.options().locations(0).correlation().filtered_edges().empty());
   EXPECT_EQ(result.info().warnings_size(), 1);
   EXPECT_EQ(result.info().warnings(0).code(), 215);
+}
+
+TEST(locate, DistanceMatchesCorrelatedPoint) {
+  const std::string ascii_map = R"(
+    A----B
+         |
+         C)";
+  const gurka::ways ways = {
+      {"AB", {{"highway", "residential"}}},
+      {"BC", {{"highway", "residential"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map =
+      gurka::buildtiles(layout, ways, {}, {}, VALHALLA_BUILD_DIR "test/data/gurka_locate_precision");
+  // off-road inputs at uneven offsets so the distances have non-zero 2nd and 3rd decimals
+  map.nodes["p"] = PointLL(map.nodes["A"].lng() + 0.0012345, map.nodes["A"].lat() + 0.0000321);
+  map.nodes["q"] = PointLL(map.nodes["B"].lng() + 0.0000437, map.nodes["B"].lat() - 0.0013579);
+
+  auto reader = test::make_clean_graphreader(map.config.get_child("mjolnir"));
+  std::string json;
+  auto result =
+      gurka::do_action(valhalla::Options::locate, map, {"p", "q"}, "none", {}, reader, &json);
+  rapidjson::Document response;
+  response.Parse(json);
+  ASSERT_FALSE(response.HasParseError());
+  ASSERT_EQ(response.GetArray().Size(), 2);
+
+  bool has_fine_decimals = false;
+  for (rapidjson::SizeType i = 0; i < 2; ++i) {
+    // the parsed request point, not input_lat/lon, which is written with fewer decimals
+    const auto& location = result.options().locations(i);
+    PointLL input(location.ll().lng(), location.ll().lat());
+    const auto& edges = response[i]["edges"];
+    ASSERT_GT(edges.Size(), 0);
+    ASSERT_EQ(edges.Size(), static_cast<rapidjson::SizeType>(location.correlation().edges_size()));
+    for (rapidjson::SizeType j = 0; j < edges.Size(); ++j) {
+      const auto& edge = edges[j];
+      double distance = edge["distance"].GetDouble();
+      PointLL correlated(edge["correlated_lon"].GetDouble(), edge["correlated_lat"].GetDouble());
+      EXPECT_NEAR(input.Distance(correlated), distance, 0.02);
+      EXPECT_NEAR(distance, location.correlation().edges(j).distance(), 0.001);
+      if (std::abs(distance * 10 - std::round(distance * 10)) > 1e-6)
+        has_fine_decimals = true;
+    }
+  }
+  EXPECT_TRUE(has_fine_decimals);
 }
 
 TEST(locate, locate_shoulder) {

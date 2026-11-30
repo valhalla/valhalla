@@ -246,12 +246,12 @@ Lengths and distances are in meters, speeds in kilometers per hour, angles in de
 | `incidents` | Only present if the edge carries live traffic incidents. One object per incident with `id`, `type`, `description`, `long_description`, `creation_time`, `start_time`, `end_time`, `impact`, `sub_type`, `sub_type_description`, `alertc_codes`, `lanes_blocked`, `num_lanes_blocked`, `clear_lanes`, `length`, `closed`, `congestion`, `iso_3166_1_alpha2`, `iso_3166_1_alpha3`. Fields without a value are omitted. |
 | `access_restrictions` | Access restrictions on the edge. See [Access restriction](#access-restriction). |
 | `live_speed` | Live traffic speed, empty if the edge has no valid live speed. See [Live speed](#live-speed). |
-| `correlated_lat`, `correlated_lon` | The point on the edge the input was snapped to. |
+| `correlated_lat`, `correlated_lon` | The point on the edge the input was snapped to, with up to 7 decimals. |
 | `side_of_street` | `left`, `right` or `neither`: on which side of the edge the input lies, relative to the edge's direction. |
 | `bounding_circle` | `lat`, `lon` and `radius` of the circle enclosing the edge's shape, as stored in the tile. `radius` is 0 if the tileset has no bounding circles. |
 | `linear_reference` | Base64 [OpenLR](https://www.openlr-association.com/) line location reference for the whole edge, with the positive offset set to `percent_along`. |
 | `percent_along` | Position of the correlated point along the edge, from 0 to 1. |
-| `distance` | Distance from the input to the correlated point. |
+| `distance` | Distance from the input to the correlated point, with up to 3 decimals. |
 | `shoulder` | A boolean value indicating whether the edge has shoulder (`true` or `false`). If `true` then the data has been tagged to indicate a shoulder is present. `false`, however, could mean either that the data is tagged as having no shoulder present OR the data is untagged and we assume no shoulder (which may be an incorrect assumption) |
 | `heading` | Heading of the edge at the correlated point, clockwise from north. |
 | `outbound_reach`, `inbound_reach` | Number of edges reachable from / that can reach this edge, counted up to the location's `minimum_reachability`. |

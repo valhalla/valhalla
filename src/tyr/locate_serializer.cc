@@ -13,6 +13,10 @@ using namespace valhalla::baldr;
 
 namespace {
 
+// distance is measured to the correlated point, so both must be written finely enough to agree
+constexpr int kCorrelatedPrecision = 7;
+constexpr int kDistancePrecision = 3;
+
 OpenLR::LocationReferencePoint::FormOfWay get_fow(const baldr::DirectedEdge* de) {
   if (de->classification() == valhalla::baldr::RoadClass::kMotorway)
     return OpenLR::LocationReferencePoint::MOTORWAY;
@@ -150,9 +154,10 @@ void serialize_edges(const Location& location,
         writer.end_object();
 
         // basic rest of it plus edge metadata
-        writer.set_precision(tyr::kCoordinatePrecision);
+        writer.set_precision(kCorrelatedPrecision);
         writer("correlated_lat", edge.ll().lat());
         writer("correlated_lon", edge.ll().lng());
+        writer.set_precision(tyr::kCoordinatePrecision);
         writer("side_of_street",
                edge.side_of_street() == Location_SideOfStreet_kLeft
                    ? "left"
@@ -167,9 +172,10 @@ void serialize_edges(const Location& location,
         writer("linear_reference", linear_reference(directed_edge, edge.percent_along(), edge_info));
         writer.set_precision(5);
         writer("percent_along", edge.percent_along());
-        writer.set_precision(1);
+        writer.set_precision(kDistancePrecision);
         writer("distance", edge.distance());
         writer("shoulder", directed_edge->shoulder());
+        writer.set_precision(1);
         writer("heading", edge.heading());
         writer.set_precision(tyr::kDefaultPrecision);
         writer("outbound_reach", static_cast<int64_t>(edge.outbound_reach()));
@@ -211,7 +217,7 @@ void serialize_edges(const Location& location,
       } // they want it lean and mean
       else {
         writer("way_id", static_cast<uint64_t>(edge_info.wayid()));
-        writer.set_precision(tyr::kCoordinatePrecision);
+        writer.set_precision(kCorrelatedPrecision);
         writer("correlated_lat", edge.ll().lat());
         writer("correlated_lon", edge.ll().lng());
         writer("side_of_street",
