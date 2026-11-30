@@ -17,7 +17,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <future>
-#include <list>
 #include <optional>
 #include <regex>
 #include <unordered_map>
@@ -450,10 +449,10 @@ sample::sample(const std::string& data_source) {
 sample::~sample() {
 }
 
-template <class coord_t> double sample::get(const coord_t& coord, tile_data& tile) {
+double sample::get(const midgard::PointLL& coord, tile_data& tile) {
   // check the cache and load
-  auto lon = std::floor(coord.first);
-  auto lat = std::floor(coord.second);
+  auto lon = std::floor(coord.lng());
+  auto lat = std::floor(coord.lat());
   auto index = static_cast<uint16_t>(lat + 90) * 360 + static_cast<uint16_t>(lon + 180);
 
   // the caller can pass a cached tile, so we only fetch one if its not the one they already have
@@ -472,18 +471,18 @@ template <class coord_t> double sample::get(const coord_t& coord, tile_data& til
   // NOTE: data is arranged from upper left to bottom right, so y is flipped
 
   // fractional pixel
-  double u = (coord.first - lon) * (HGT_DIM - 1);
-  double v = (1.0 - (coord.second - lat)) * (HGT_DIM - 1);
+  double u = (coord.lng() - lon) * (HGT_DIM - 1);
+  double v = (1.0 - (coord.lat() - lat)) * (HGT_DIM - 1);
 
   return tile.get(u, v);
 }
 
-template <class coord_t> double sample::get(const coord_t& coord) {
+double sample::get(const midgard::PointLL& coord) {
   tile_data tile;
   return get(coord, tile);
 }
 
-template <class coords_t> std::vector<double> sample::get_all(const coords_t& coords) {
+std::vector<double> sample::get_all(std::span<const midgard::PointLL> coords) {
   std::vector<double> values;
   values.reserve(coords.size());
 
@@ -543,44 +542,15 @@ bool sample::fetch(uint16_t index) {
   return true;
 }
 
-template <class coord_t> uint16_t sample::get_tile_index(const coord_t& coord) {
-  auto lon = std::floor(coord.first);
-  auto lat = std::floor(coord.second);
+uint16_t sample::get_tile_index(const midgard::PointLL& coord) {
+  auto lon = std::floor(coord.lng());
+  auto lat = std::floor(coord.lat());
   return static_cast<uint16_t>(lat + 90) * 360 + static_cast<uint16_t>(lon + 180);
 }
 
 void sample::add_single_tile(const std::string& path) {
   cache_->insert(0, path, format_t::RAW);
 }
-
-// explicit instantiations for templated get
-template double sample::get<std::pair<double, double>>(const std::pair<double, double>&);
-template double sample::get<std::pair<float, float>>(const std::pair<float, float>&);
-template double sample::get<midgard::PointLL>(const midgard::PointLL&);
-template double sample::get<midgard::Point2>(const midgard::Point2&);
-
-template std::vector<double>
-sample::get_all<std::list<std::pair<double, double>>>(const std::list<std::pair<double, double>>&);
-template std::vector<double> sample::get_all<std::vector<std::pair<double, double>>>(
-    const std::vector<std::pair<double, double>>&);
-template std::vector<double>
-sample::get_all<std::list<std::pair<float, float>>>(const std::list<std::pair<float, float>>&);
-template std::vector<double>
-sample::get_all<std::vector<std::pair<float, float>>>(const std::vector<std::pair<float, float>>&);
-template std::vector<double>
-sample::get_all<std::list<midgard::PointLL>>(const std::list<midgard::PointLL>&);
-template std::vector<double>
-sample::get_all<std::vector<midgard::PointLL>>(const std::vector<midgard::PointLL>&);
-template std::vector<double>
-sample::get_all<std::list<midgard::Point2>>(const std::list<midgard::Point2>&);
-template std::vector<double>
-sample::get_all<std::vector<midgard::Point2>>(const std::vector<midgard::Point2>&);
-template uint16_t
-sample::get_tile_index<std::pair<double, double>>(const std::pair<double, double>& coord);
-template uint16_t
-sample::get_tile_index<std::pair<float, float>>(const std::pair<float, float>& coord);
-template uint16_t sample::get_tile_index<midgard::PointLL>(const midgard::PointLL& coord);
-template uint16_t sample::get_tile_index<midgard::Point2>(const midgard::Point2& coord);
 
 std::string get_hgt_file_name(uint16_t index) {
   auto x = (index % 360) - 180;

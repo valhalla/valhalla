@@ -2,9 +2,11 @@
 #define __VALHALLA_SAMPLE_H__
 
 #include <valhalla/baldr/tilegetter.h>
+#include <valhalla/midgard/pointll.h>
 
 #include <boost/property_tree/ptree_fwd.hpp>
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -42,13 +44,13 @@ public:
    * @brief Get a single sample from the datasource
    * @param coord  the single posting at which to sample the datasource
    */
-  template <class coord_t> double get(const coord_t& coord);
+  double get(const midgard::PointLL& coord);
 
   /**
    * @brief Get multiple samples from the datasource
    * @param coords  the list of postings at which to sample the datasource
    */
-  template <class coords_t> std::vector<double> get_all(const coords_t& coords);
+  std::vector<double> get_all(std::span<const midgard::PointLL> coords);
 
 protected:
   /**
@@ -59,12 +61,12 @@ protected:
    * @param tile the tile pointer that may already contain a tile, output value
    * @return a single sample
    */
-  template <class coord_t> double get(const coord_t& coord, tile_data& tile);
+  double get(const midgard::PointLL& coord, tile_data& tile);
 
   /**
    * @return A tile index value from a coordinate
    */
-  template <class coord_t> static uint16_t get_tile_index(const coord_t& coord);
+  static uint16_t get_tile_index(const midgard::PointLL& coord);
 
   /**
    * @brief Adds single tile in cache. Used only in tests

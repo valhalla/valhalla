@@ -12,7 +12,6 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
-#include <list>
 
 using namespace valhalla;
 using namespace valhalla::midgard;
@@ -24,10 +23,10 @@ TEST(Sample, no_data) {
   skadi::sample s("test/data/this_is_not_a_directory");
   EXPECT_EQ(skadi::get_no_data_value(), -32768) << "No data value should be -32768";
 
-  EXPECT_EQ(s.get(std::make_pair(0.0, 0.0)), skadi::get_no_data_value())
+  EXPECT_EQ(s.get(PointLL(0.0, 0.0)), skadi::get_no_data_value())
       << "Asked for point with no data should be no data value";
 
-  EXPECT_EQ(s.get(std::make_pair(200.0, 200.0)), skadi::get_no_data_value())
+  EXPECT_EQ(s.get(PointLL(200.0, 200.0)), skadi::get_no_data_value())
       << "Asked for point outside of valid range";
 }
 
@@ -89,13 +88,13 @@ TEST(Sample, create_tile) {
 void _get(const std::string& location) {
   // check a single point
   skadi::sample s(location);
-  EXPECT_NEAR(490, s.get(std::make_pair(-76.503915, 40.678783)), 1.0);
+  EXPECT_NEAR(490, s.get(PointLL(-76.503915, 40.678783)), 1.0);
 
   // check a point near the edge of a tile
-  EXPECT_NEAR(134, s.get(std::make_pair(-76.9, 40.0)), 1.0);
+  EXPECT_NEAR(134, s.get(PointLL(-76.9, 40.0)), 1.0);
 
   // check a bunch
-  std::list<std::pair<double, double>> postings = {
+  std::vector<PointLL> postings = {
       {-76.537011, 40.723872}, // 300m
       {-76.537011, 40.726872}, // 350m
       {-76.537011, 40.729872}, // 450m
@@ -152,16 +151,16 @@ TEST(Sample, edges) {
 
   // check 4 pixels
   auto n = .5f / 3600;
-  float v = s.get(std::make_pair(-180.f + n, -89.f - n));
+  float v = s.get(PointLL(-180.f + n, -89.f - n));
 
   EXPECT_NEAR(v, 1.5f, 0.1f);
 
   // check 2 pixels
-  v = s.get(std::make_pair(-180.f + n, -89.f - n * 3));
+  v = s.get(PointLL(-180.f + n, -89.f - n * 3));
   EXPECT_NEAR(v, 2.f, 0.1f);
 
   // check 0 pixels
-  v = s.get(std::make_pair(-180.f + n, -89.f - n * 5));
+  v = s.get(PointLL(-180.f + n, -89.f - n * 5));
   EXPECT_EQ(v, skadi::get_no_data_value()) << "Wrong value at location";
 }
 
@@ -169,7 +168,7 @@ TEST(Sample, lazy_load) {
   // make sure there is no data there
   { std::ofstream file("test/data/sample/N00/N00E000.hgt", std::ios::binary | std::ios::trunc); }
   skadi::sample s("test/data/sample");
-  EXPECT_EQ(s.get(std::make_pair(0.503915, 0.678783)), skadi::get_no_data_value())
+  EXPECT_EQ(s.get(PointLL(0.503915, 0.678783)), skadi::get_no_data_value())
       << "Asked for point with no data should be no data value";
 
   // put data there
@@ -183,7 +182,7 @@ TEST(Sample, lazy_load) {
   }
 
   // make sure there is now data there
-  EXPECT_NEAR(490, s.get(std::make_pair(1 - 0.503915, 0.678783)), 1.0);
+  EXPECT_NEAR(490, s.get(PointLL(1 - 0.503915, 0.678783)), 1.0);
 }
 
 TEST(Sample, hgt_file_name) {
