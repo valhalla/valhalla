@@ -466,6 +466,10 @@ double sample::get(const midgard::PointLL& coord, tile_data& tile) {
         return get_no_data_value();
     }
   }
+  // lat 90 at lon -180 gives the index of an empty tile
+  if (!tile) {
+    return get_no_data_value();
+  }
 
   // figure out what row and column we need from the array of data
   // NOTE: data is arranged from upper left to bottom right, so y is flipped

@@ -495,6 +495,9 @@ TEST_F(HgtSample, MissingCellIsNoData) {
   EXPECT_EQ(all[1], oracle(kCells[0], at_steps(kCells[0], kSteps / 2, kSteps / 2)));
   EXPECT_EQ(all[2], kNoData);
   EXPECT_TRUE(s.get_all({}).empty());
+  // lat 90 at lon -180 gives the cell index of an empty tile
+  EXPECT_EQ(s.get(PointLL(-180, 90)), kNoData);
+  EXPECT_EQ(s.get_all(std::vector<PointLL>{{-180, 90}, {-180, 90}}), std::vector<double>(2, kNoData));
 }
 
 TEST_F(HgtSample, GetAllMatchesGetInShuffledOrder) {
