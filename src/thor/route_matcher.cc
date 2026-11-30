@@ -84,33 +84,37 @@ bool check_shape(const graph_tile_ptr& tile,
 // of each edge. This is used to terminate the edge walking method.
 end_node_t GetEndEdges(GraphReader& reader, const valhalla::Location& destination) {
   end_node_t end_nodes;
-  for (const auto& edge : destination.correlation().edges()) {
-    // If destination is at a node - skip any outbound edge
-    GraphId graphid(edge.graph_id());
-    if (edge.begin_node() || !graphid.is_valid()) {
-      continue;
-    }
-
-    // Add the node which we look for to terminate edge walking. This is
-    // generally the start of the end edge, unless the end edge ends at
-    // a node (not partially along the edge)
-    if (edge.end_node()) {
-      // If this edge ends at a node add its end node
-      auto tile = reader.GetGraphTile(graphid);
-      auto* directededge = tile->directededge(graphid);
-      end_nodes.insert({directededge->endnode(), std::make_pair(edge, 0.0f)});
-    } else {
-      // Get the start node of this edge
-      GraphId opp_edge_id = reader.GetOpposingEdgeId(graphid);
-      auto tile = reader.GetGraphTile(opp_edge_id);
-      if (tile == nullptr) {
-        throw std::runtime_error("Couldn't get the opposing edge tile");
+  // An unflagged edge snap at 0% claims its start node only after every other candidate, so a
+  // node snapped inbound edge wins the node and the 0% edge is not appended with zero length
+  for (const bool zero_pass : {false, true}) {
+    for (const auto& edge : destination.correlation().edges()) {
+      // If destination is at a node - skip any outbound edge
+      GraphId graphid(edge.graph_id());
+      if (edge.begin_node() || (edge.percent_along() == 0.f) != zero_pass || !graphid.is_valid()) {
+        continue;
       }
-      auto* opp_edge = tile->directededge(opp_edge_id);
 
-      // Compute partial distance along end edge
-      float dist = opp_edge->length() * edge.percent_along();
-      end_nodes.insert({opp_edge->endnode(), std::make_pair(edge, dist)});
+      // Add the node which we look for to terminate edge walking. This is
+      // generally the start of the end edge, unless the end edge ends at
+      // a node (not partially along the edge)
+      if (edge.end_node()) {
+        // If this edge ends at a node add its end node
+        auto tile = reader.GetGraphTile(graphid);
+        auto* directededge = tile->directededge(graphid);
+        end_nodes.insert({directededge->endnode(), std::make_pair(edge, 0.0f)});
+      } else {
+        // Get the start node of this edge
+        GraphId opp_edge_id = reader.GetOpposingEdgeId(graphid);
+        auto tile = reader.GetGraphTile(opp_edge_id);
+        if (tile == nullptr) {
+          throw std::runtime_error("Couldn't get the opposing edge tile");
+        }
+        auto* opp_edge = tile->directededge(opp_edge_id);
+
+        // Compute partial distance along end edge
+        float dist = opp_edge->length() * edge.percent_along();
+        end_nodes.insert({opp_edge->endnode(), std::make_pair(edge, dist)});
+      }
     }
   }
   if (end_nodes.size() == 0) {
@@ -404,6 +408,7 @@ bool RouteMatcher::FormPath(const sif::mode_costing_t& mode_costing,
     Cost elapsed;
     // Cost accumulated_elapsed{}; // TODO: use this once we have more than one leg
     const NodeInfo* nodeinfo = nullptr;
+    bool dead_end = false;
 
     // Loop over shape to form path from matching edges
     while (index < static_cast<size_t>(options.shape_size())) {
@@ -528,15 +533,21 @@ bool RouteMatcher::FormPath(const sif::mode_costing_t& mode_costing,
           path_infos.emplace_back(mode, elapsed, end_edge_graphid, 0, 0.f, -1, transition_cost);
           return true;
         } else {
-          // Did not find an edge that correlates with the trace, return false.
-          return false;
+          // A shape point before the true one can lie within tolerance of the end node, so reset
+          // and keep walking this edge; past its length the next begin candidate is tried
+          path_infos.clear();
+          for (auto& f : followed_edges) {
+            std::fill(f.begin(), f.end(), std::make_pair(0u, 0u));
+          }
+          elapsed = {};
+          dead_end = true;
         }
       }
       index++;
     }
 
     // Look for trivial cases if we didn't bail based on checking more than the edge length
-    if (length <= de_length) {
+    if (!dead_end && length <= de_length) {
       // Did not find the end of the origin edge. Check for trivial route on a single edge
       for (const auto& end : end_nodes) {
         if (end.second.first.graph_id() == edge.graph_id()) {
