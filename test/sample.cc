@@ -1,9 +1,11 @@
 #include "baldr/compression_utils.h"
+#include "baldr/tilegetter.h"
 #include "midgard/pointll.h"
 #include "midgard/sequence.h"
 #include "pixels.h"
 #include "skadi/sample.h"
 
+#include <boost/property_tree/ptree.hpp>
 #include <gtest/gtest.h>
 #ifdef ENABLE_LZ4
 #include <lz4frame.h>
@@ -562,6 +564,71 @@ TEST_F(HgtSample, ConcurrentCompressedSampling) {
     for (size_t j = 0; j < points.size(); ++j)
       EXPECT_EQ(results[t][j], reference[orders[t][j]]) << "thread " << t << " point " << j;
   }
+}
+
+// serves HGT files by name and counts the requests
+class fake_hgt_getter : public baldr::tile_getter_t {
+public:
+  GET_response_t get(const std::string& url, const uint64_t, const uint64_t) override {
+    ++requests;
+    GET_response_t r;
+    for (const auto& [name, bytes] : files) {
+      if (url.ends_with(name)) {
+        r.status_ = status_code_t::SUCCESS;
+        r.http_code_ = 200;
+        r.bytes_ = bytes;
+        return r;
+      }
+    }
+    r.http_code_ = 404;
+    return r;
+  }
+  HEAD_response_t head(const std::string&, header_mask_t) override {
+    return {};
+  }
+
+  std::map<std::string, std::vector<char>> files;
+  int requests = 0;
+};
+
+struct fetching_sample : public skadi::sample {
+  fetching_sample(const boost::property_tree::ptree& pt, std::unique_ptr<fake_hgt_getter> getter)
+      : skadi::sample(pt) {
+    remote_loader_ = std::move(getter);
+  }
+};
+
+TEST_F(HgtSample, FetchesMissingCellOnce) {
+  const std::string fetch_dir = dir_ + "_fetch";
+  std::filesystem::create_directories(fetch_dir);
+  boost::property_tree::ptree pt;
+  pt.put("additional_data.elevation", fetch_dir);
+  pt.put("additional_data.elevation_url", "http://fake.test/{tilePath}");
+  const Cell& cell = kCells[2];
+  auto getter = std::make_unique<fake_hgt_getter>();
+  getter->files["/S01/S01W079.hgt"] = big_endian_grid(cell.k);
+  const fake_hgt_getter& served = *getter;
+  fetching_sample s(pt, std::move(getter));
+
+  // points in the served cell, then a run of points in a cell the server doesn't have
+  std::vector<PointLL> points;
+  std::vector<double> want;
+  for (const auto& probe : random_probes(cell, 50, 300)) {
+    points.push_back(probe.p);
+    want.push_back(oracle(cell, probe));
+  }
+  for (int i = 0; i < 20; ++i) {
+    points.emplace_back(10.5 + i * 0.01, 10.5);
+    want.push_back(kNoData);
+  }
+  EXPECT_EQ(s.get_all(points), want);
+  // one fetch per cell: the missing one isn't asked again within the call
+  EXPECT_EQ(served.requests, 2);
+  EXPECT_TRUE(std::filesystem::exists(fetch_dir + "/S01/S01W079.hgt"));
+  // the stored cell is sampled locally, the missing one is retried once per call
+  EXPECT_EQ(s.get_all(points), want);
+  EXPECT_EQ(served.requests, 3);
+  std::filesystem::remove_all(fetch_dir);
 }
 
 } // namespace

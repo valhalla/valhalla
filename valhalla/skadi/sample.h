@@ -93,17 +93,17 @@ protected:
   friend cache_t;
   std::unique_ptr<cache_t> cache_;
 
+  std::string url_;
+  std::unique_ptr<baldr::tile_getter_t> remote_loader_;
+  // This parameter is used only in tests
+  std::string remote_path_;
+
 private:
   /**
    * @brief used to warm cache
    * @param[in] source_path File local storage directory.
    */
   void cache_initialisation(const std::string& source_path);
-
-  std::string url_;
-  std::unique_ptr<baldr::tile_getter_t> remote_loader_;
-  // This parameter is used only in tests
-  std::string remote_path_;
 };
 
 /**

@@ -333,15 +333,16 @@ tile_data cache_t::source(uint16_t index) {
     return {};
   }
 
-  // if we don't have anything maybe it's lazy loaded
+  // if we don't have anything maybe it's lazy loaded; a missing file is stat'ed before locking
   auto& item = cache[index];
   if (item.get_data() == nullptr) {
-    mutex.lock();
-    if (item.get_data() == nullptr) {
-      auto f = data_source + get_hgt_file_name(index);
-      item.init(f, format_t::RAW);
+    auto f = data_source + get_hgt_file_name(index);
+    if (file_size(f) == HGT_BYTES) {
+      std::lock_guard<std::recursive_mutex> lock(mutex);
+      if (item.get_data() == nullptr) {
+        item.init(f, format_t::RAW);
+      }
     }
-    mutex.unlock();
   }
 
   // it wasn't in cache and when we tried to load it the file was of unknown type
@@ -429,12 +430,13 @@ tile_data& tile_data::operator=(const tile_data& other) {
 sample::sample(const boost::property_tree::ptree& pt)
     : sample(pt.get<std::string>("additional_data.elevation", "")) {
   url_ = pt.get<std::string>("additional_data.elevation_url", "");
-
-  auto max_concurrent_users = pt.get<size_t>("mjolnir.max_concurrent_reader_users", 1);
-  remote_loader_ = std::make_unique<
-      baldr::curl_tile_getter_t>(max_concurrent_users, pt.get<std::string>("mjolnir.user_agent", ""),
-                                 false,
-                                 pt.get<std::string>("additional_data.elevation_url_user_pw", ""));
+  if (!url_.empty()) {
+    auto max_concurrent_users = pt.get<size_t>("mjolnir.max_concurrent_reader_users", 1);
+    remote_loader_ = std::make_unique<
+        baldr::curl_tile_getter_t>(max_concurrent_users,
+                                   pt.get<std::string>("mjolnir.user_agent", ""), false,
+                                   pt.get<std::string>("additional_data.elevation_url_user_pw", ""));
+  }
 
   // this line used only for testing, for more details check elevation_builder.cc
   remote_path_ = pt.get<std::string>("additional_data.elevation_dir", "");
@@ -458,15 +460,15 @@ double sample::get(const midgard::PointLL& coord, tile_data& tile) {
   // the caller can pass a cached tile, so we only fetch one if its not the one they already have
   if (index != tile.get_index()) {
     tile = cache_->source(index);
+    if (!tile && fetch(index)) {
+      tile = cache_->source(index);
+    }
+    // a tile without data stays cached too: the rest of this call skips it, the next one retries
     if (!tile) {
-      if (!fetch(index))
-        return get_no_data_value();
-
-      if (!(tile = cache_->source(index)))
-        return get_no_data_value();
+      tile = tile_data(nullptr, index, false, nullptr);
     }
   }
-  // lat 90 at lon -180 gives the index of an empty tile
+  // also covers lat 90 at lon -180, whose index equals an empty tile's
   if (!tile) {
     return get_no_data_value();
   }
@@ -521,7 +523,7 @@ bool sample::store(const std::string& elev, const std::vector<char>& raw_data) {
 }
 
 bool sample::fetch(uint16_t index) {
-  if (url_.empty() || !remote_loader_)
+  if (!remote_loader_)
     return false;
 
   auto elev = get_hgt_file_name(index);
