@@ -2,6 +2,7 @@ file(GLOB headers ${VALHALLA_SOURCE_DIR}/valhalla/skadi/*.h)
 
 valhalla_module(NAME skadi
   SOURCES
+    lru_cache.h
     sample.cc
     util.cc
   HEADERS

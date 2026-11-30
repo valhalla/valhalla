@@ -84,7 +84,7 @@ protected:
   bool fetch(uint16_t index);
 
   /**
-   * @brief Add tile to cache and store it in local filesystem.
+   * @brief Store a fetched tile in local filesystem; false for a bad raw tile.
    * @param[in] path path to the tile
    * @param[in] raw_data Data to store.
    */

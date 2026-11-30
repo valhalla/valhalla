@@ -1,6 +1,7 @@
 #include "skadi/sample.h"
 #include "baldr/compression_utils.h"
 #include "filesystem_utils.h"
+#include "lru_cache.h"
 #include "midgard/logging.h"
 #include "midgard/pointll.h"
 #include "midgard/sequence.h"
@@ -16,11 +17,9 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
-#include <future>
 #include <optional>
 #include <regex>
 #include <unordered_map>
-#include <unordered_set>
 
 namespace {
 // srtmgl1 holds 1x1 degree tiles but oversamples the edge of the tile
@@ -34,7 +33,7 @@ constexpr int16_t NO_DATA_VALUE = -32768;
 constexpr int16_t NO_DATA_HIGH = 16384;
 constexpr int16_t NO_DATA_LOW = -16384;
 constexpr size_t TILE_COUNT = 180 * 360;
-constexpr int8_t UNPACKED_TILES_COUNT = 50;
+constexpr size_t CACHED_CELLS = 50;
 
 // macro is faster than inline function for this...
 #define out_of_range(v) v > NO_DATA_HIGH || v < NO_DATA_LOW
@@ -57,168 +56,140 @@ namespace skadi {
 
 enum class format_t { UNKNOWN = 0, RAW = 1, GZIP = 2, LZ4 = 3 };
 
-class cache_item_t {
-private:
+namespace {
+
+// the source file of one 1x1 degree cell
+struct hgt_file {
+  std::string path;
   format_t format;
-  valhalla::midgard::mem_map<char> data;
-  int usages;
-  const char* unpacked;
+};
 
-public:
-  cache_item_t() : format(format_t::UNKNOWN), usages(0), unpacked(nullptr) {
-  }
-  cache_item_t(cache_item_t&&) = default;
-  ~cache_item_t() {
-    free((void*)unpacked);
-  }
+// Pixels of one cell: its raw file mapped, or its gz/lz4 file inflated. None for a corrupt file,
+// which is cached too so it isn't inflated again.
+struct hgt_cell {
+  midgard::mem_map<char> raw;
+  std::unique_ptr<char[]> unpacked;
 
-  bool init(const std::string& path, format_t format) {
-    auto size = file_size(path);
-    if (format == format_t::RAW && size != HGT_BYTES) {
-      return false;
-    }
-    this->format = format;
-    data.map(path, size, POSIX_MADV_SEQUENTIAL, true);
-    return true;
-  }
-
-  inline const char* get_data() const {
-    return data.get();
-  }
-
-  inline format_t get_format() const {
-    return format;
-  }
-
-  inline int& get_usages() {
-    return usages;
-  }
-
-  inline const char* get_unpacked() {
-    return unpacked;
-  }
-
-  inline const char* detach_unpacked() {
-    auto rv = unpacked;
-    unpacked = nullptr;
-    return rv;
-  }
-
-  bool unpack(const char* unpacked) {
-    this->unpacked = unpacked;
-
-    if (format == format_t::GZIP) {
-      // for setting where to read compressed data from
-      auto src_func = [this](z_stream& s) -> void {
-        s.next_in = static_cast<Byte*>(static_cast<void*>(data.get()));
-        s.avail_in = static_cast<unsigned int>(data.size());
-      };
-
-      // for setting where to write the uncompressed data to
-      auto dst_func = [this](z_stream& s) -> int {
-        s.next_out = (Byte*)(this->unpacked);
-        s.avail_out = HGT_BYTES;
-        return Z_FINISH; // we know the output will hold all the input
-      };
-
-      // we have to unzip it
-      if (!baldr::inflate(src_func, dst_func)) {
-        LOG_WARN("Corrupt gzip elevation data");
-        format = format_t::UNKNOWN;
-        return false;
-      }
-    } else if (format == format_t::LZ4) {
-#ifdef ENABLE_LZ4
-      LZ4F_decompressionContext_t decode;
-      LZ4F_decompressOptions_t options;
-      LZ4F_createDecompressionContext(&decode, LZ4F_VERSION);
-
-      // Take these two values locally, since LZ4F_decompress expects pointers...
-      size_t src_size = data.size();
-      size_t dest_size = HGT_BYTES;
-      size_t result;
-
-      do {
-        result = LZ4F_decompress(decode, const_cast<char*>(this->unpacked), &dest_size, data.get(),
-                                 &src_size, &options);
-        if (LZ4F_isError(result)) {
-          LZ4F_freeDecompressionContext(decode);
-          LOG_WARN("Corrupt lz4 elevation data");
-          format = format_t::UNKNOWN;
-          return false;
-        }
-      } while (result != 0);
-
-      LZ4F_freeDecompressionContext(decode);
-#else
-      LOG_WARN("LZ4 elevation data found but LZ4 support is not compiled in");
-      format = format_t::UNKNOWN;
-      return false;
-#endif
-    } else {
-      LOG_WARN("Corrupt elevation data of unknown type");
-      format = format_t::UNKNOWN;
-      return false;
-    }
-
-    return true;
-  }
-
-  static std::optional<std::pair<uint16_t, format_t>> parse_hgt_name(const std::string& name) {
-    std::smatch m;
-    std::regex e(".*[/\\\\]([NS])([0-9]{2})([WE])([0-9]{3})\\.hgt(\\.(gz|lz4))?$");
-    if (std::regex_search(name, m, e)) {
-      // enum class format_t{ UNKNOWN = 0, GZIP = 1, RAW = 3, LZ4 = 4 };
-      format_t fmt;
-      if (m[5].matched) {
-        if (m[5] == ".gz") {
-          fmt = format_t::GZIP;
-        } else if (m[5] == ".lz4") {
-          fmt = format_t::LZ4;
-        } else {
-          fmt = format_t::UNKNOWN;
-        }
-      } else {
-        fmt = format_t::RAW;
-      }
-
-      auto lon = valhalla::midgard::to_int(m[4].str()) * (m[3] == "E" ? 1 : -1) + 180;
-      auto lat = valhalla::midgard::to_int(m[2].str()) * (m[1] == "N" ? 1 : -1) + 90;
-      if (lon >= 0 && lon < 360 && lat >= 0 && lat < 180) {
-        return std::make_pair(uint16_t(lat * 360 + lon), fmt);
-      }
-    }
-    return std::nullopt;
+  const int16_t* pixels() const {
+    return reinterpret_cast<const int16_t*>(unpacked ? unpacked.get() : raw.get());
   }
 };
+
+bool unpack(const midgard::mem_map<char>& data, format_t format, char* unpacked) {
+  if (format == format_t::GZIP) {
+    // for setting where to read compressed data from
+    auto src_func = [&data](z_stream& s) -> void {
+      s.next_in = static_cast<Byte*>(static_cast<void*>(data.get()));
+      s.avail_in = static_cast<unsigned int>(data.size());
+    };
+
+    // for setting where to write the uncompressed data to
+    auto dst_func = [unpacked](z_stream& s) -> int {
+      s.next_out = (Byte*)(unpacked);
+      s.avail_out = HGT_BYTES;
+      return Z_FINISH; // we know the output will hold all the input
+    };
+
+    // we have to unzip it
+    if (!baldr::inflate(src_func, dst_func)) {
+      LOG_WARN("Corrupt gzip elevation data");
+      return false;
+    }
+  } else if (format == format_t::LZ4) {
+#ifdef ENABLE_LZ4
+    LZ4F_decompressionContext_t decode;
+    LZ4F_decompressOptions_t options;
+    LZ4F_createDecompressionContext(&decode, LZ4F_VERSION);
+
+    // Take these two values locally, since LZ4F_decompress expects pointers...
+    size_t src_size = data.size();
+    size_t dest_size = HGT_BYTES;
+    size_t result;
+
+    do {
+      result = LZ4F_decompress(decode, unpacked, &dest_size, data.get(), &src_size, &options);
+      if (LZ4F_isError(result)) {
+        LZ4F_freeDecompressionContext(decode);
+        LOG_WARN("Corrupt lz4 elevation data");
+        return false;
+      }
+    } while (result != 0);
+
+    LZ4F_freeDecompressionContext(decode);
+#else
+    LOG_WARN("LZ4 elevation data found but LZ4 support is not compiled in");
+    return false;
+#endif
+  } else {
+    LOG_WARN("Corrupt elevation data of unknown type");
+    return false;
+  }
+
+  return true;
+}
+
+std::optional<std::pair<uint16_t, format_t>> parse_hgt_name(const std::string& name) {
+  std::smatch m;
+  std::regex e(".*[/\\\\]([NS])([0-9]{2})([WE])([0-9]{3})\\.hgt(\\.(gz|lz4))?$");
+  if (std::regex_search(name, m, e)) {
+    // enum class format_t{ UNKNOWN = 0, GZIP = 1, RAW = 3, LZ4 = 4 };
+    format_t fmt;
+    if (m[5].matched) {
+      if (m[5] == ".gz") {
+        fmt = format_t::GZIP;
+      } else if (m[5] == ".lz4") {
+        fmt = format_t::LZ4;
+      } else {
+        fmt = format_t::UNKNOWN;
+      }
+    } else {
+      fmt = format_t::RAW;
+    }
+
+    auto lon = valhalla::midgard::to_int(m[4].str()) * (m[3] == "E" ? 1 : -1) + 180;
+    auto lat = valhalla::midgard::to_int(m[2].str()) * (m[1] == "N" ? 1 : -1) + 90;
+    if (lon >= 0 && lon < 360 && lat >= 0 && lat < 180) {
+      return std::make_pair(uint16_t(lat * 360 + lon), fmt);
+    }
+  }
+  return std::nullopt;
+}
+
+// null if the file is missing or a raw one has the wrong size
+std::shared_ptr<const hgt_cell> load(const hgt_file& file) {
+  const auto size = file_size(file.path);
+  if (size == uint64_t(-1) || (file.format == format_t::RAW && size != HGT_BYTES)) {
+    return nullptr;
+  }
+  auto cell = std::make_shared<hgt_cell>();
+  if (file.format == format_t::RAW) {
+    cell->raw.map(file.path, size, POSIX_MADV_SEQUENTIAL, true);
+    return cell;
+  }
+  midgard::mem_map<char> data(file.path, size, POSIX_MADV_SEQUENTIAL, true);
+  cell->unpacked.reset(new char[HGT_BYTES]);
+  if (!unpack(data, file.format, cell->unpacked.get())) {
+    cell->unpacked.reset();
+  }
+  return cell;
+}
+
+} // namespace
 
 // tile_data object holds unpacked elevation tile data
 class tile_data {
 private:
-  cache_t* c;
+  // keeps the cell's pixels alive
+  std::shared_ptr<const hgt_cell> owner;
   const int16_t* data;
   uint16_t index;
-  bool reusable;
 
 public:
-  tile_data() : c(nullptr), data(nullptr), index(TILE_COUNT), reusable(false) {
+  tile_data() : data(nullptr), index(TILE_COUNT) {
   }
 
-  tile_data(const tile_data& other) : c(nullptr) {
-    *this = other;
-  }
-
-  tile_data(cache_t* c, uint16_t index, bool reusable, const int16_t* data);
-  ~tile_data();
-  tile_data& operator=(const tile_data& other);
-
-  tile_data& operator=(tile_data&& other) noexcept {
-    std::swap(c, other.c);
-    std::swap(data, other.data);
-    std::swap(index, other.index);
-    std::swap(reusable, other.reusable);
-
-    return *this;
+  tile_data(uint16_t index, const int16_t* data, std::shared_ptr<const hgt_cell> owner)
+      : owner(std::move(owner)), data(data), index(index) {
   }
 
   inline explicit operator bool() const {
@@ -286,46 +257,14 @@ public:
 };
 
 struct cache_t {
-  // Cached tiles
-  std::vector<cache_item_t> cache;
-  // Set of reusable tile indexes
-  std::unordered_set<uint16_t> reusable;
-  // Map of pending tiles. No matter how many requests received, only one inflate job per tile
-  // started.
-  std::unordered_map<uint16_t, std::shared_future<tile_data>> pending_tiles;
-  // Guards access to the pending_tiles
-  std::recursive_mutex mutex;
+  // Files found under `data_source`; any other cell is looked up at its default path
+  std::unordered_map<uint16_t, hgt_file> files;
+  lru_cache<hgt_cell> cells{CACHED_CELLS * HGT_BYTES};
   // Elevation tile path
   std::string data_source;
 
-  void increment_usages(uint16_t index) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    cache[index].get_usages()++;
-  }
-
-  void decrement_usages(uint16_t index) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    cache[index].get_usages()--;
-  }
-
-  // no need for synchronization as size is constant(set in constructor
-  // and never change after that)
-  std::size_t size() const noexcept {
-    return cache.size();
-  }
-
-  bool insert(size_t pos, const std::string& path, format_t format);
-
   tile_data source(uint16_t index);
 };
-
-bool cache_t::insert(size_t pos, const std::string& path, format_t format) {
-  if (pos >= cache.size())
-    return false;
-
-  std::lock_guard<std::recursive_mutex> lock(mutex);
-  return cache[pos].init(path, format);
-}
 
 tile_data cache_t::source(uint16_t index) {
   // bail if it's out of bounds
@@ -333,98 +272,18 @@ tile_data cache_t::source(uint16_t index) {
     return {};
   }
 
-  // if we don't have anything maybe it's lazy loaded; a missing file is stat'ed before locking
-  auto& item = cache[index];
-  if (item.get_data() == nullptr) {
-    auto f = data_source + get_hgt_file_name(index);
-    if (file_size(f) == HGT_BYTES) {
-      std::lock_guard<std::recursive_mutex> lock(mutex);
-      if (item.get_data() == nullptr) {
-        item.init(f, format_t::RAW);
-      }
+  auto cell = cells.find(index);
+  if (!cell) {
+    auto it = files.find(index);
+    cell = load(it != files.end() ? it->second
+                                  : hgt_file{data_source + get_hgt_file_name(index), format_t::RAW});
+    if (!cell) {
+      return {};
     }
+    cell = cells.insert(index, std::move(cell), HGT_BYTES);
   }
-
-  // it wasn't in cache and when we tried to load it the file was of unknown type
-  if (item.get_format() == format_t::UNKNOWN) {
-    return {};
-  }
-
-  // we have it raw or we don't
-  if (item.get_format() == format_t::RAW) {
-    return {this, index, false, (const int16_t*)item.get_data()};
-  }
-
-  // we were able to load it but the format wasn't RAW, which only leaves compressed formats
-  mutex.lock();
-  auto it = pending_tiles.find(index);
-  if (it != pending_tiles.end()) {
-    auto future = it->second;
-    mutex.unlock();
-    return future.get();
-  }
-
-  // item in cache is already unpacked
-  const char* unpacked = item.get_unpacked();
-  if (unpacked) {
-    auto rv = tile_data(this, index, true, (const int16_t*)unpacked);
-    mutex.unlock();
-    return rv;
-  }
-
-  std::promise<tile_data> promise;
-  it = pending_tiles.emplace(index, promise.get_future()).first;
-
-  if (reusable.size() >= UNPACKED_TILES_COUNT) {
-    for (auto i : reusable) {
-      if (cache[i].get_usages() <= 0) {
-        reusable.erase(i);
-        unpacked = cache[i].detach_unpacked();
-        break;
-      }
-    }
-  }
-  if (!unpacked) {
-    unpacked = (char*)malloc(HGT_BYTES);
-  }
-  reusable.insert(index);
-  auto rv = tile_data(this, index, true, (const int16_t*)unpacked);
-  mutex.unlock();
-
-  if (!item.unpack(unpacked)) {
-    rv = tile_data();
-  }
-
-  mutex.lock();
-  promise.set_value(rv);
-  pending_tiles.erase(it);
-  mutex.unlock();
-  return rv;
-}
-
-tile_data::tile_data(cache_t* c, uint16_t index, bool reusable, const int16_t* data)
-    : c(c), data(data), index(index), reusable(reusable) {
-  if (reusable)
-    c->increment_usages(index);
-}
-
-tile_data::~tile_data() {
-  if (reusable)
-    c->decrement_usages(index);
-}
-
-tile_data& tile_data::operator=(const tile_data& other) {
-  if (c && reusable)
-    c->decrement_usages(index);
-
-  c = other.c;
-  data = other.data;
-  index = other.index;
-  reusable = other.reusable;
-
-  if (c && reusable)
-    c->increment_usages(index);
-  return *this;
+  const int16_t* data = cell->pixels();
+  return {index, data, std::move(cell)};
 }
 
 sample::sample(const boost::property_tree::ptree& pt)
@@ -465,7 +324,7 @@ double sample::get(const midgard::PointLL& coord, tile_data& tile) {
     }
     // a tile without data stays cached too: the rest of this call skips it, the next one retries
     if (!tile) {
-      tile = tile_data(nullptr, index, false, nullptr);
+      tile = tile_data(index, nullptr, nullptr);
     }
   }
   // also covers lat 90 at lon -180, whose index equals an empty tile's
@@ -507,19 +366,14 @@ bool sample::store(const std::string& elev, const std::vector<char>& raw_data) {
   if (std::filesystem::exists(fpath))
     return true;
 
-  auto data = cache_item_t::parse_hgt_name(elev);
+  auto data = parse_hgt_name(elev);
   if (!data || data->second == format_t::UNKNOWN)
     return false;
-
-  // cache size is always the same.
-  if (data->first >= cache_->size())
+  if (data->second == format_t::RAW && raw_data.size() != HGT_BYTES)
     return false;
 
   // thread-safe by implementation
-  if (!filesystem_utils::save(fpath, raw_data))
-    return false;
-
-  return cache_->insert(data->first, fpath.string(), data->second);
+  return filesystem_utils::save(fpath, raw_data);
 }
 
 bool sample::fetch(uint16_t index) {
@@ -555,7 +409,7 @@ uint16_t sample::get_tile_index(const midgard::PointLL& coord) {
 }
 
 void sample::add_single_tile(const std::string& path) {
-  cache_->insert(0, path, format_t::RAW);
+  cache_->files[0] = {path, format_t::RAW};
 }
 
 std::string get_hgt_file_name(uint16_t index) {
@@ -594,7 +448,6 @@ void sample::cache_initialisation(const std::string& data_source) {
          cache_->data_source.back() == std::filesystem::path::preferred_separator) {
     cache_->data_source.pop_back();
   }
-  cache_->cache.resize(TILE_COUNT);
 
   const auto data_path = std::filesystem::path{cache_->data_source};
 
@@ -611,12 +464,15 @@ void sample::cache_initialisation(const std::string& data_source) {
     // make sure its a valid index
     // TODO(nils): make this all based on filesystem::path instead of string
     const auto fp_str = f.path().string();
-    auto data = cache_item_t::parse_hgt_name(fp_str);
-    if (data && data->second != format_t::UNKNOWN) {
-      if (!cache_->insert(data->first, fp_str, data->second)) {
-        LOG_WARN("Corrupt elevation data: " + fp_str);
-      }
+    auto data = parse_hgt_name(fp_str);
+    if (!data || data->second == format_t::UNKNOWN) {
+      continue;
     }
+    if (data->second == format_t::RAW && file_size(fp_str) != HGT_BYTES) {
+      LOG_WARN("Corrupt elevation data: " + fp_str);
+      continue;
+    }
+    cache_->files.try_emplace(data->first, hgt_file{fp_str, data->second});
   }
 }
 
