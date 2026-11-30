@@ -46,19 +46,7 @@ using cache_t =
 /**
  * Encode elevation along an edge to store in tiles.
  */
-std::vector<int8_t> encode_edge_elevation(const std::unique_ptr<valhalla::skadi::sample>& sample,
-                                          const std::vector<PointLL>& shape,
-                                          const uint32_t length,
-                                          uint32_t wayid) {
-  // Uniformly resample the polyline to create the desired number of vertices
-  uint32_t n = encoded_elevation_count(length) + 2;
-  std::vector<PointLL> resampled =
-      valhalla::midgard::uniform_resample_spherical_polyline(shape, length, n);
-
-  // Get elevation (height) at each sampled point along the edge.
-  std::vector<double> heights(resampled.size());
-  heights = sample->get_all(resampled);
-
+std::vector<int8_t> encode_edge_elevation(const std::vector<double>& heights, uint32_t wayid) {
   // Encode the elevation.
   bool error = false;
   std::vector<int8_t> encoded = encode_elevation(heights, error);
@@ -255,13 +243,63 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
   // retrieved/used?
   tilebuilder.header_builder().set_has_elevation(true);
 
+  // Reserve twice the number of directed edges in the tile. We do not directly know
+  // how many EdgeInfo records exist but it cannot be more than 2x the directed edge count.
+  uint32_t count = tilebuilder.header()->directededgecount();
+  cache.clear();
+  cache.reserve(2 * count);
+
+  // Order the directed edges by edge_info_offset
+  std::multimap<uint32_t, uint32_t> edge_info_offsets;
+  for (uint32_t i = 0; i < count; ++i) {
+    DirectedEdge& directededge = tilebuilder.directededge_builder(i);
+    uint32_t edge_info_offset = directededge.edgeinfo_offset();
+    edge_info_offsets.insert(std::pair<uint32_t, uint32_t>(edge_info_offset, i));
+  }
+
+  // One batch for the whole tile: node lat,lngs, then each EdgeInfo's 60 m postings (only the ends
+  // for interpolated edges) and its <=32 m profile. Counts are (postings, profile points).
+  std::vector<PointLL> points;
+  for (uint32_t i = 0; i < tilebuilder.header()->nodecount(); ++i) {
+    points.push_back(tilebuilder.node_builder(i).latlng(tilebuilder.header()->base_ll()));
+  }
+  std::vector<std::pair<uint32_t, uint32_t>> counts;
+  for (auto it = edge_info_offsets.begin(); it != edge_info_offsets.end();
+       it = edge_info_offsets.upper_bound(it->first)) {
+    const DirectedEdge& directededge = tilebuilder.directededge_builder(it->second);
+    auto shape = tilebuilder.edgeinfo(&directededge).shape();
+    auto length = directededge.length();
+
+    // Evenly sample the shape and add the last shape point. TODO - if close to the end do not!
+    std::vector<PointLL> resampled =
+        valhalla::midgard::resample_spherical_polyline(shape, POSTING_INTERVAL);
+    resampled.push_back(shape.back());
+    if (is_interpolated(directededge)) {
+      points.push_back(resampled.front());
+      points.push_back(resampled.back());
+    } else {
+      points.insert(points.end(), resampled.begin(), resampled.end());
+    }
+
+    std::vector<PointLL> profile;
+    if (!directededge.is_shortcut() && !is_interpolated(directededge)) {
+      // Uniformly resample the polyline to create the desired number of vertices
+      uint32_t n = encoded_elevation_count(length) + 2;
+      profile = valhalla::midgard::uniform_resample_spherical_polyline(shape, length, n);
+      points.insert(points.end(), profile.begin(), profile.end());
+    }
+    counts.emplace_back(resampled.size(), profile.size());
+  }
+  const std::vector<double> values = sample->get_all(points);
+  auto next_value = values.begin() + tilebuilder.header()->nodecount();
+  auto next_count = counts.begin();
+
   // Iterate through the nodes edges, get the node lat,lng, sample and store elevation.
   std::vector<uint32_t> inner_nodes;
   for (uint32_t i = 0; i < tilebuilder.header()->nodecount(); ++i) {
     // Get a writeable reference to the node edge
     NodeInfo& nodeinfo = tilebuilder.node_builder(i);
-    PointLL ll = nodeinfo.latlng(tilebuilder.header()->base_ll());
-    nodeinfo.set_elevation(sample->get(ll));
+    nodeinfo.set_elevation(values[i]);
 
     // If all of the node's edges should have interpolated elevation, interpolate the node as well
     bool inner = true;
@@ -307,20 +345,6 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
     }
   }
 
-  // Reserve twice the number of directed edges in the tile. We do not directly know
-  // how many EdgeInfo records exist but it cannot be more than 2x the directed edge count.
-  uint32_t count = tilebuilder.header()->directededgecount();
-  cache.clear();
-  cache.reserve(2 * count);
-
-  // Order the directed edges by edge_info_offset
-  std::multimap<uint32_t, uint32_t> edge_info_offsets;
-  for (uint32_t i = 0; i < count; ++i) {
-    DirectedEdge& directededge = tilebuilder.directededge_builder(i);
-    uint32_t edge_info_offset = directededge.edgeinfo_offset();
-    edge_info_offsets.insert(std::pair<uint32_t, uint32_t>(edge_info_offset, i));
-  }
-
   // Map existing edge info offsets to new (after adding encoded elevation)
   std::unordered_map<uint32_t, uint32_t> new_offsets;
 
@@ -336,34 +360,26 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
     // Check if this edge has been cached (based on edge info offset)
     auto found = cache.find(edge_info_offset);
     if (found == cache.cend()) {
-      // Get the shape and length
-      auto shape = tilebuilder.edgeinfo(&directededge).shape();
       auto length = directededge.length();
+      const auto [posting_count, profile_count] = *next_count++;
 
       // Grade estimation and max slopes
       std::tuple<double, double, double, double> forward_grades(0.0, 0.0, 0.0, 0.0);
       std::tuple<double, double, double, double> reverse_grades(0.0, 0.0, 0.0, 0.0);
 
-      // Evenly sample the shape and add the last shape point. TODO - if close to the end do not!
-      std::vector<PointLL> resampled =
-          valhalla::midgard::resample_spherical_polyline(shape, POSTING_INTERVAL);
-      resampled.push_back(shape.back());
-
       // Get the heights at each sampled point.
-      std::vector<double> heights(resampled.size());
+      std::vector<double> heights(posting_count);
       if (is_interpolated(directededge)) {
         // Get height at beginning and end of the edge
-        std::vector<PointLL> tmp;
-        tmp.emplace_back(resampled.front());
-        tmp.emplace_back(resampled.back());
-        auto h = sample->get_all(tmp);
-        heights[0] = h[0];
-        float dh = (h[1] - heights[0]) / heights.size();
+        heights[0] = next_value[0];
+        float dh = (next_value[1] - heights[0]) / heights.size();
         for (size_t i = 1; i < heights.size(); ++i) {
           heights[i] = heights[i - 1] + dh;
         }
+        next_value += 2;
       } else {
-        heights = sample->get_all(resampled);
+        std::copy_n(next_value, posting_count, heights.begin());
+        next_value += posting_count;
       }
 
       // Compute "weighted" grades as well as max grades in both directions. Valid range
@@ -404,7 +420,8 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
       std::vector<int8_t> encoded;
       if (!directededge.is_shortcut() && !is_interpolated(directededge)) {
         auto wayid = tilebuilder.edgeinfo(&directededge).wayid();
-        encoded = encode_edge_elevation(sample, shape, length, wayid);
+        encoded = encode_edge_elevation({next_value, next_value + profile_count}, wayid);
+        next_value += profile_count;
       }
       ei_offset += tilebuilder.set_elevation(edge_info_offset, mean_elevation, encoded);
     }
