@@ -45,6 +45,10 @@
       "description": "LZ4 decompression support for elevation tiles",
       "dependencies": ["lz4"]
     },
+    "elevation-webp": {
+      "description": "WebP decoding of Terrarium elevation tiles from PMTiles archives",
+      "dependencies": ["libwebp"]
+    },
     "services": {
       "description": "ZMQ + prime_server multiprocess HTTP service. Activate from CMake by setting VCPKG_MANIFEST_FEATURES=services. Only needed for the standalone valhalla_service binary; Python wheels and the embedded library don't need it.",
       "dependencies": [
@@ -63,5 +67,5 @@
       ]
     }
   },
-  "default-features": ["elevation-lz4"]
+  "default-features": ["elevation-lz4", "elevation-webp"]
 }

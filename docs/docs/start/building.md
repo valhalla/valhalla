@@ -142,7 +142,7 @@ To install Valhalla on macOS, you need to install its dependencies with [Homebre
 
 ```bash
 # install dependencies (automake & czmq are required by prime_server)
-brew install automake cmake libtool protobuf protobuf-c libspatialite pkg-config sqlite3 jq curl wget czmq lz4 spatialite-tools unzip luajit boost
+brew install automake cmake libtool protobuf protobuf-c libspatialite pkg-config sqlite3 jq curl wget czmq lz4 webp spatialite-tools unzip luajit boost
 # following packages are needed for running Linux compatible scripts
 brew install bash coreutils binutils
 ```
