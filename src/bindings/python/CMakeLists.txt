@@ -28,6 +28,7 @@ nanobind_add_module(_valhalla
   ${CMAKE_CURRENT_SOURCE_DIR}/src/baldr/utils/graph_reader.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/src/baldr/utils/graph_tile.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/src/baldr/utils/predicted_speeds.cc
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/baldr/utils/tile_extract.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/src/midgard/utils/polyline.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/src/mjolnir/util.cc)
 
@@ -107,7 +108,8 @@ set(py_srcs
   valhalla/midgard/__init__.py
   valhalla/midgard/utils/__init__.py
   valhalla/mjolnir/__init__.py
-  valhalla/utils/__init__.py)
+  valhalla/utils/__init__.py
+  valhalla/valhalla_build_extract.py)
 
 # scikit-build-core does a different build than CMake
 if (SKBUILD)
@@ -126,7 +128,7 @@ if (SKBUILD)
   endfunction()
 
   if (ENABLE_TOOLS)
-    set(tools valhalla_service)
+    set(tools valhalla_service valhalla_build_extract)
     foreach (exe ${tools})
       install_executable(${exe})
     endforeach()
@@ -155,7 +157,6 @@ endfunction()
 
 configure_file(${VALHALLA_SOURCE_DIR}/scripts/valhalla_build_config ${CMAKE_CURRENT_BINARY_DIR}/valhalla/valhalla_build_config.py COPYONLY)
 configure_file(${VALHALLA_SOURCE_DIR}/scripts/valhalla_build_elevation ${CMAKE_CURRENT_BINARY_DIR}/valhalla/valhalla_build_elevation.py COPYONLY)
-configure_file(${VALHALLA_SOURCE_DIR}/scripts/valhalla_build_extract ${CMAKE_CURRENT_BINARY_DIR}/valhalla/valhalla_build_extract.py COPYONLY)
 
 foreach (py_src ${py_srcs})
   set_output_python(${py_src})

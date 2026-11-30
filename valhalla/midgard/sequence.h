@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -13,6 +14,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -728,7 +730,48 @@ struct tar {
       uint64_t rsum = octal_to_int(chksum);
       return rsum == usum || static_cast<int64_t>(rsum) == sum;
     }
+
+    // zero-padded octal digits followed by a NUL, filling the whole field
+    static void int_to_octal(char* field, size_t width, uint64_t value) {
+      field[--width] = '\0';
+      while (width) {
+        field[--width] = static_cast<char>('0' + (value & 7));
+        value >>= 3;
+      }
+      if (value) {
+        throw std::runtime_error("Value doesn't fit into the tar header field");
+      }
+    }
+
+    // a ustar header for a regular file
+    static header_t make(std::string_view file_name, uint64_t file_size, uint64_t file_mtime) {
+      header_t h{};
+      if (file_name.empty() || file_name.size() >= sizeof(h.name)) {
+        throw std::runtime_error("Tar entry name must have 1 to " +
+                                 std::to_string(sizeof(h.name) - 1) +
+                                 " characters: " + std::string(file_name));
+      }
+      std::memcpy(h.name, file_name.data(), file_name.size());
+      int_to_octal(h.mode, sizeof(h.mode), 0644);
+      int_to_octal(h.uid, sizeof(h.uid), 0);
+      int_to_octal(h.gid, sizeof(h.gid), 0);
+      int_to_octal(h.size, sizeof(h.size), file_size);
+      int_to_octal(h.mtime, sizeof(h.mtime), file_mtime);
+      h.typeflag = '0';
+      std::memcpy(h.magic, "ustar", sizeof(h.magic));
+      std::memcpy(h.version, "00", sizeof(h.version));
+
+      // the checksum is computed with its own field set to spaces
+      std::memset(h.chksum, ' ', sizeof(h.chksum));
+      uint64_t sum = 0;
+      for (size_t i = 0; i < sizeof(header_t); ++i) {
+        sum += reinterpret_cast<const unsigned char*>(&h)[i];
+      }
+      int_to_octal(h.chksum, sizeof(h.chksum) - 1, sum);
+      return h;
+    }
   };
+  static_assert(sizeof(header_t) == 512, "tar header must be a single 512 byte block");
 
   std::string tar_file;
   mem_map<char> mm;
@@ -783,6 +826,110 @@ struct tar {
     }
     return corrupt_blocks;
   }
+};
+
+// Sequentially writes a ustar archive which midgard::tar (and any other tar reader) can read.
+// tar_file is truncated and written in place, write elsewhere and rename it if readers may have
+// it memory mapped. Without finalize() the incomplete archive is removed again.
+class tar_writer {
+public:
+  explicit tar_writer(const std::string& tar_file)
+      : tar_file_(tar_file), mtime_(static_cast<uint64_t>(std::time(nullptr))) {
+    out_.open(tar_file_, std::ios::binary | std::ios::trunc);
+    if (!out_) {
+      throw std::runtime_error("Could not open " + tar_file_ + " for writing");
+    }
+  }
+
+  ~tar_writer() {
+    if (!finalized_) {
+      out_.close();
+      std::error_code ec;
+      std::filesystem::remove(tar_file_, ec);
+    }
+  }
+
+  tar_writer(const tar_writer&) = delete;
+  tar_writer& operator=(const tar_writer&) = delete;
+
+  // Appends a regular file and returns the offset of its data from the start of the archive.
+  uint64_t add(std::string_view name, const char* data, size_t size) {
+    auto offset = write_header(name, size);
+    write(data, size);
+    pad(size);
+    return offset;
+  }
+
+  // Appends a zero-filled file to be overwritten later via write_at(), returns its data offset.
+  uint64_t reserve(std::string_view name, size_t size) {
+    auto offset = write_header(name, size);
+    zeros(size);
+    pad(size);
+    return offset;
+  }
+
+  // Overwrites already written data, e.g. a placeholder from reserve().
+  void write_at(uint64_t offset, const char* data, size_t size) {
+    if (offset + size > position_) {
+      throw std::runtime_error("Can only overwrite already written tar data");
+    }
+    out_.seekp(static_cast<std::streamoff>(offset));
+    out_.write(data, static_cast<std::streamsize>(size));
+    out_.seekp(static_cast<std::streamoff>(position_));
+    check();
+  }
+
+  // Writes the end-of-archive marker and closes the archive.
+  void finalize() {
+    zeros(2 * sizeof(tar::header_t));
+    out_.close();
+    if (!out_) {
+      throw std::runtime_error("Could not write " + tar_file_);
+    }
+    finalized_ = true;
+  }
+
+private:
+  uint64_t write_header(std::string_view name, size_t size) {
+    const auto header = tar::header_t::make(name, size, mtime_);
+    write(reinterpret_cast<const char*>(&header), sizeof(header));
+    return position_;
+  }
+
+  void write(const char* data, size_t size) {
+    out_.write(data, static_cast<std::streamsize>(size));
+    position_ += size;
+    check();
+  }
+
+  void zeros(size_t size) {
+    static constexpr char kZeros[sizeof(tar::header_t)] = {};
+    while (size) {
+      const auto chunk = std::min(size, sizeof(kZeros));
+      write(kZeros, chunk);
+      size -= chunk;
+    }
+  }
+
+  // data is padded to the next block boundary
+  void pad(size_t size) {
+    const auto remainder = size % sizeof(tar::header_t);
+    if (remainder) {
+      zeros(sizeof(tar::header_t) - remainder);
+    }
+  }
+
+  void check() {
+    if (!out_) {
+      throw std::runtime_error("Could not write " + tar_file_);
+    }
+  }
+
+  std::string tar_file_;
+  uint64_t mtime_;
+  std::ofstream out_;
+  uint64_t position_ = 0;
+  bool finalized_ = false;
 };
 
 } // namespace midgard

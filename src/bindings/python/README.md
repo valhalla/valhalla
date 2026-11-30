@@ -204,9 +204,10 @@ The following tools are implemented in pure Python and installed as console scri
 
 - `valhalla_build_config`: Generate or merge Valhalla configuration JSON files
 - `valhalla_build_elevation`: Download elevation (DEM) tiles for a given region
-- `valhalla_build_extract`: Create tar extracts from routing tiles
 
-These are invoked directly, e.g. `valhalla_build_config -h` or `valhalla_build_extract -h`. They do **not** go through the `python -m valhalla` module mechanism.
+These are invoked directly, e.g. `valhalla_build_config -h`. They do **not** go through the `python -m valhalla` module mechanism.
+
+`valhalla_build_extract` (create tar extracts from routing tiles) is a C++ executable like the ones above; its core is also available as `valhalla.baldr.utils.build_tile_extract` / `build_traffic_extract`.
 
 ### Building from source
 

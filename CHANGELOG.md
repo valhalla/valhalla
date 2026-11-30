@@ -1,9 +1,11 @@
 ## UNRELEASED
 * **Removed**
+   * REMOVED: the Python `valhalla_build_extract` script, replaced by a C++ executable of the same name; `valhalla.valhalla_build_extract` remains as a deprecated import shim [#6514](https://github.com/valhalla/valhalla/issues/6514)
 * **Bug Fix**
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
 * **Enhancement**
+   * ADDED: `baldr::build_tile_extract`/`build_traffic_extract` to write tile/traffic tar extracts from a tile dir or tar, with Python bindings, and `TileHierarchy::GetGraphIds` for polygon rings [#6514](https://github.com/valhalla/valhalla/issues/6514)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**

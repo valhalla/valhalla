@@ -1,5 +1,6 @@
 #include "baldr/graphreader.h"
 #include "baldr/curl_tilegetter.h"
+#include "baldr/tarindex.h"
 #include "incident_singleton.h"
 #include "midgard/encoded.h"
 #include "midgard/logging.h"
@@ -39,12 +40,6 @@ bool is_retryable(long http_code) {
   }
 }
 
-struct tile_index_entry {
-  uint64_t offset;  // byte offset from the beginning of the tar
-  uint32_t tile_id; // just level and tileindex hence fitting in 32bits
-  uint32_t size;    // size of the tile in bytes
-};
-
 // Loads tiles from a tar extract into the target map.
 // If the tar contains an index.bin entry, uses it for fast offset-based loading.
 // Otherwise falls back to scanning all entries and parsing filenames as GraphIds.
@@ -53,10 +48,11 @@ size_t load_tiles(valhalla::midgard::tar& tar,
                   std::unordered_map<uint64_t, std::pair<char*, size_t>>& tiles) {
   return tar.for_each([&](const std::string& name, const char* data, size_t size) {
     // if it's our specially named index.bin file - load all entries from it
-    if (name == "index.bin") {
+    if (name == valhalla::baldr::kTarIndexFile) {
+      using valhalla::baldr::TarIndexEntry;
       auto entries =
-          std::span<tile_index_entry>(reinterpret_cast<tile_index_entry*>(const_cast<char*>(data)),
-                                      size / sizeof(tile_index_entry));
+          std::span<TarIndexEntry>(reinterpret_cast<TarIndexEntry*>(const_cast<char*>(data)),
+                                   size / sizeof(TarIndexEntry));
       tiles.clear(); // just in case if somehow index.bin is not the first one
       tiles.reserve(entries.size());
       for (const auto& entry : entries) {
@@ -162,21 +158,20 @@ void GraphReader::load_remote_tar_offsets() {
   auto first_file_name = std::string_view(first_file_header->name);
   if (!first_file_header->verify()) {
     throw std::runtime_error("The first file's tar header is not valid at " + tile_url_);
-  } else if (first_file_name != "index.bin") {
-    throw std::runtime_error("The first file in the remote tar needs to be 'index.bin' at " +
-                             tile_url_);
+  } else if (first_file_name != kTarIndexFile) {
+    throw std::runtime_error("The first file in the remote tar needs to be '" +
+                             std::string(kTarIndexFile) + "' at " + tile_url_);
   }
 
   // fetch the index.bin and read its content into remote_tar_offsets
   auto index_bin_response = CURL_OR_THROW(tile_getter_->get(tile_url_, sizeof(tar::header_t),
                                                             first_file_header->get_file_size()),
                                           tile_url_);
-  const auto index_bin_size = index_bin_response.bytes_.size() / sizeof(tile_index_entry);
+  const auto index_bin_size = index_bin_response.bytes_.size() / sizeof(TarIndexEntry);
 
   remote_tar_offsets_.reserve(index_bin_size);
   const auto entries =
-      std::span(reinterpret_cast<tile_index_entry*>(index_bin_response.bytes_.data()),
-                index_bin_size);
+      std::span(reinterpret_cast<TarIndexEntry*>(index_bin_response.bytes_.data()), index_bin_size);
   for (const auto& entry : entries) {
     remote_tar_offsets_.insert({GraphId{entry.tile_id}, {entry.offset, entry.size}});
   }

@@ -225,6 +225,73 @@ TEST(Sequence, Iterator) {
   EXPECT_EQ(i.position(), 0) << "Pre-decrement operator wasn't right";
 }
 
+TEST(Tar, WriteRead) {
+  const std::string tar_file = "tar_write_read.tar";
+  // sizes around the block boundaries
+  const std::vector<std::pair<std::string, std::string>> entries = {
+      {"empty", ""},
+      {"a/one_byte", "x"},
+      {"a/b/one_block", std::string(512, 'y')},
+      {"a/b/c/one_block_and_a_byte", std::string(513, 'z')},
+  };
+
+  std::vector<uint64_t> offsets;
+  {
+    tar_writer writer(tar_file);
+    const auto placeholder = writer.reserve("placeholder", 4);
+    for (const auto& [name, data] : entries) {
+      offsets.push_back(writer.add(name, data.data(), data.size()));
+    }
+    writer.write_at(placeholder, "abcd", 4);
+    EXPECT_THROW(writer.write_at(1 << 20, "abcd", 4), std::runtime_error);
+    writer.finalize();
+  }
+
+  tar archive(tar_file);
+  std::vector<std::pair<std::string, std::string>> read;
+  std::vector<uint64_t> read_offsets;
+  auto corrupt_blocks = archive.for_each([&](const std::string& name, const char* data, size_t size) {
+    read.emplace_back(std::filesystem::path(name).generic_string(), std::string(data, size));
+    read_offsets.push_back(data - archive.mm.get());
+    return true;
+  });
+  EXPECT_EQ(corrupt_blocks, 0);
+
+  ASSERT_EQ(read.size(), entries.size() + 1);
+  EXPECT_EQ(read.front(), std::make_pair(std::string("placeholder"), std::string("abcd")));
+  for (size_t i = 0; i < entries.size(); ++i) {
+    EXPECT_EQ(read[i + 1], entries[i]);
+    EXPECT_EQ(read_offsets[i + 1], offsets[i]);
+  }
+  // header + 1 data block for the placeholder, then the entries, then the 2 end blocks
+  EXPECT_EQ(std::filesystem::file_size(tar_file), 512 * (2 + 1 + 2 + 2 + 3 + 2));
+
+  std::filesystem::remove(tar_file);
+}
+
+TEST(Tar, Header) {
+  const auto header = tar::header_t::make("0/003/196.gph", 296784, 1700000000);
+  EXPECT_TRUE(header.verify());
+  EXPECT_TRUE(header.is_ustar());
+  EXPECT_EQ(header.get_file_size(), 296784);
+  EXPECT_EQ(std::string(header.name), "0/003/196.gph");
+
+  EXPECT_THROW(tar::header_t::make("", 0, 0), std::runtime_error);
+  EXPECT_THROW(tar::header_t::make(std::string(100, 'a'), 0, 0), std::runtime_error);
+  EXPECT_NO_THROW(tar::header_t::make(std::string(99, 'a'), 0, 0));
+  // 11 octal digits
+  EXPECT_THROW(tar::header_t::make("big", 1ULL << 33, 0), std::runtime_error);
+}
+
+TEST(Tar, UnfinishedWriteLeavesNothing) {
+  const std::string tar_file = "tar_unfinished.tar";
+  {
+    tar_writer writer(tar_file);
+    writer.add("a", "b", 1);
+  }
+  EXPECT_FALSE(std::filesystem::exists(tar_file));
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {

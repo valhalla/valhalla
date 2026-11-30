@@ -19,6 +19,7 @@ NB_MODULE(_valhalla, m) {
   pyvalhalla::baldr::utils::init_graphreader(m);
   pyvalhalla::baldr::utils::init_graphtile(m);
   pyvalhalla::baldr::utils::init_predicted_speeds(m);
+  pyvalhalla::baldr::utils::init_tile_extract(m);
   pyvalhalla::midgard::utils::init_polyline(m);
   pyvalhalla::mjolnir::init_util(m);
 }

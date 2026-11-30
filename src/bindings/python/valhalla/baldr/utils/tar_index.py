@@ -1,6 +1,6 @@
 """Read/write the tile index (index.bin) embedded as the first member of a
-valhalla tile tar extract (the format valhalla_build_extract produces and
-GraphReader consumes, locally or via HTTP range requests)."""
+valhalla tile tar extract (the format valhalla.baldr.utils.build_tile_extract
+produces and GraphReader consumes, locally or via HTTP range requests)."""
 
 import struct
 import tarfile
@@ -8,9 +8,13 @@ from pathlib import Path
 from typing import NamedTuple, Union, overload
 
 from .. import GraphId
+from ..._valhalla import TAR_INDEX_ENTRY_SIZE, TAR_INDEX_FILE
 
-# The wire format is owned by valhalla_build_extract
-from ...valhalla_build_extract import INDEX_BIN_FORMAT, INDEX_BIN_SIZE, INDEX_FILE
+# baldr::TarIndexEntry: little-endian, unpadded (uint64 offset, uint32 tile_id, uint32 size)
+INDEX_BIN_FORMAT = "<QLL"
+INDEX_BIN_SIZE = struct.calcsize(INDEX_BIN_FORMAT)
+INDEX_FILE = TAR_INDEX_FILE
+assert INDEX_BIN_SIZE == TAR_INDEX_ENTRY_SIZE, "index.bin entry layout drifted from libvalhalla"
 
 
 class TarIndexEntry(NamedTuple):
@@ -67,7 +71,7 @@ def write_tar_index(tar_path: Union[str, Path]) -> list[TarIndexEntry]:
 
     The tar must have been created with an ``index.bin`` placeholder as its
     first member, sized for one entry per ``.gph`` member (the way
-    valhalla_build_extract lays it out); the placeholder is overwritten in
+    ``build_tile_extract`` lays it out); the placeholder is overwritten in
     place from the members' actual offsets and sizes.
 
     :param tar_path: Path of the (uncompressed) tile tar.

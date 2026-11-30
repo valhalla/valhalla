@@ -70,6 +70,7 @@ set(sources
     nodeinfo.cc
     merge.cc
     predictedspeeds.cc
+    tile_extract.cc
     tilehierarchy.cc
     timedomain.cc
     turn.cc

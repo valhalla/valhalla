@@ -426,6 +426,41 @@ def decode_compressed_speeds(encoded: str) -> Annotated[NDArray[numpy.int16], di
     :raises RuntimeError: If decoded size is incorrect
     """
 
+TAR_INDEX_FILE: str = 'index.bin'
+
+TAR_INDEX_ENTRY_SIZE: int = 16
+
+def list_tiles(tile_source: str) -> list[GraphId]:
+    """
+    List the uncompressed (.gph) tiles of a tile directory or tile tar extract.
+
+    :param tile_source: A tile directory or a tile tar extract.
+    :returns: The tile GraphIds, sorted by level and tile index.
+    """
+
+def build_tile_extract(tile_source: str, tile_extract: str, tile_ids: Sequence[GraphId] = []) -> int:
+    """
+    Write a tile tar extract: index.bin as the first member, followed by the tiles.
+
+    :param tile_source: A tile directory or a tile tar extract.
+    :param tile_extract: The tar to (over)write in place, must not be tile_source.
+    :param tile_ids: Tiles to include, all if empty. Tiles which aren't in the source are
+        skipped, so e.g. get_tile_ids_from_ring() results can be passed as is.
+    :returns: The number of tiles written.
+    :raises RuntimeError: No tile was selected or the source/target can't be accessed.
+    """
+
+def build_traffic_extract(tile_source: str, traffic_extract: str, tile_ids: Sequence[GraphId] = []) -> int:
+    """
+    Write a live traffic tar extract with one empty traffic tile per graph tile.
+
+    :param tile_source: A tile directory or a tile tar extract.
+    :param traffic_extract: The tar to (over)write in place, must not be tile_source.
+    :param tile_ids: Tiles to include, same semantics as for build_tile_extract().
+    :returns: The number of traffic tiles written.
+    :raises RuntimeError: No tile was selected or the source/target can't be accessed.
+    """
+
 def decode_polyline(polyline: str, precision: int = 6, order: str = 'lnglat') -> list[tuple[float, float]]:
     """
     Decodes an encoded polyline string with precision to a list of coordinate tuples.

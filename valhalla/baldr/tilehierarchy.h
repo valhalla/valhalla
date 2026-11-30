@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace valhalla {
 namespace baldr {
@@ -63,10 +64,18 @@ public:
    * Returns all the GraphIds of the tiles which intersect the given bounding
    * box at that level.
    * @param bbox  Bounding box of tiles to find.
-   * @param level Level of the tiles to return.
+   * @param level Level of the tiles to return, including the transit level.
    */
   static std::vector<GraphId> GetGraphIds(const midgard::AABB2<midgard::PointLL>& bbox,
                                           const uint8_t level);
+
+  /**
+   * Returns all the GraphIds of the tiles which intersect or are contained in the
+   * given polygon ring at that level.
+   * @param ring  Outer ring (lon, lat), closed and re-oriented as needed, at least 3 points.
+   * @param level Level of the tiles to return, including the transit level.
+   */
+  static std::vector<GraphId> GetGraphIds(std::vector<midgard::PointLL> ring, const uint8_t level);
 
   /**
    * Returns all the GraphIds of the tiles which intersect the given bounding

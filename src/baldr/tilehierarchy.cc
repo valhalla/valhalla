@@ -1,8 +1,12 @@
 #include "baldr/tilehierarchy.h"
 #include "baldr/graphtileheader.h"
+#include "midgard/util.h"
 #include "midgard/vector2.h"
 
+#include <algorithm>
 #include <cassert>
+#include <iterator>
+#include <stdexcept>
 
 using namespace valhalla::midgard;
 
@@ -83,8 +87,8 @@ uint8_t TileHierarchy::get_max_level() {
 std::vector<GraphId> TileHierarchy::GetGraphIds(const midgard::AABB2<midgard::PointLL>& bbox,
                                                 const uint8_t level) {
   std::vector<GraphId> ids;
-  if (level < levels().size()) {
-    auto tile_ids = levels()[level].tiles.TileList(bbox);
+  if (level <= GetTransitLevel().level) {
+    auto tile_ids = get_tiling(level).TileList(bbox);
     ids.reserve(tile_ids.size());
 
     for (auto tile_id : tile_ids) {
@@ -92,6 +96,60 @@ std::vector<GraphId> TileHierarchy::GetGraphIds(const midgard::AABB2<midgard::Po
     }
   }
   return ids;
+}
+
+std::vector<GraphId> TileHierarchy::GetGraphIds(std::vector<midgard::PointLL> ring,
+                                                const uint8_t level) {
+  if (ring.size() < 3) {
+    throw std::invalid_argument("Ring must have at least 3 coordinates");
+  }
+  if (ring.front() != ring.back()) {
+    ring.push_back(ring.front());
+  }
+
+  const auto& tiles = get_tiling(level);
+
+  // tiles crossed by the ring
+  auto intersected = tiles.Intersect(ring);
+  std::vector<GraphId> result;
+  std::vector<int32_t> boundary_tiles;
+  boundary_tiles.reserve(intersected.size());
+  result.reserve(intersected.size());
+  for (const auto& [tile_id, bins] : intersected) {
+    boundary_tiles.push_back(tile_id);
+    result.emplace_back(static_cast<uint32_t>(tile_id), level, 0);
+  }
+  if (boundary_tiles.empty()) {
+    return result;
+  }
+
+  // walk the boundary tiles row by row and fill the gaps which are inside the ring
+  std::sort(boundary_tiles.begin(), boundary_tiles.end());
+  auto curr_row = boundary_tiles.front() / tiles.ncolumns();
+  for (auto curr_tile = boundary_tiles.begin(); std::next(curr_tile) != boundary_tiles.end();
+       ++curr_tile) {
+    const auto next_tile = *std::next(curr_tile);
+
+    // we're about to move to the next row
+    if (const auto next_row = next_tile / tiles.ncolumns(); next_row > curr_row) {
+      curr_row = next_row;
+      continue;
+    }
+
+    const auto col_distance = (next_tile % tiles.ncolumns()) - (*curr_tile % tiles.ncolumns());
+    if (col_distance == 1) {
+      continue;
+    }
+    // a gap doesn't touch the ring, so it's either completely inside or outside (e.g. U shapes)
+    if (!point_in_poly(tiles.Center(*curr_tile + col_distance / 2), ring)) {
+      continue;
+    }
+    for (int32_t add_col = 1; add_col < col_distance; ++add_col) {
+      result.emplace_back(static_cast<uint32_t>(*curr_tile + add_col), level, 0);
+    }
+  }
+
+  return result;
 }
 
 // Returns all the GraphIds of the tiles which intersect the given bounding

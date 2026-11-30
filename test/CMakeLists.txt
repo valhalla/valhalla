@@ -229,15 +229,15 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/test/data/utrecht_tiles/traffic.ta
   COMMAND $<TARGET_FILE:valhalla_add_predicted_traffic>
       --config ${utrecht_tiles_traffic_cfg}
       -t ${VALHALLA_SOURCE_DIR}/test/data/traffic_tiles/
-  COMMAND ${Python_EXECUTABLE} ${CMAKE_BINARY_DIR}/valhalla_build_extract
+  COMMAND $<TARGET_FILE:valhalla_build_extract>
       --config ${utrecht_tiles_extract_cfg}
       --with-traffic --overwrite
   COMMENT "Building Utrecht Tiles..."
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-  DEPENDS valhalla_build_tiles valhalla_add_predicted_traffic build_timezones
+  DEPENDS valhalla_build_tiles valhalla_add_predicted_traffic valhalla_build_extract build_timezones
           ${utrecht_tiles_initial_cfg} ${utrecht_tiles_main_cfg}
           ${utrecht_tiles_traffic_cfg} ${utrecht_tiles_extract_cfg}
-          ${VALHALLA_SOURCE_DIR}/test/data/utrecht_netherlands.osm.pbf ${CMAKE_BINARY_DIR}/valhalla_build_extract)
+          ${VALHALLA_SOURCE_DIR}/test/data/utrecht_netherlands.osm.pbf)
 add_custom_target(utrecht_tiles DEPENDS ${CMAKE_BINARY_DIR}/test/data/utrecht_tiles/traffic.tar)
 set_target_properties(utrecht_tiles PROPERTIES FOLDER "Tests")
 
@@ -452,9 +452,7 @@ if(ENABLE_DATA_TOOLS)
   add_dependencies(graphtile utrecht_tiles)
   add_dependencies(graphbuilder build_timezones)
   if(ENABLE_HTTP AND ENABLE_SERVICES)
-    # http_tiles needs the proper .tar file with index.bin; run-scripts is a run-time setup step
     add_dependencies(http_tiles utrecht_tiles)
-    add_dependencies(run-http_tiles run-scripts)
   endif()
 endif()
 
