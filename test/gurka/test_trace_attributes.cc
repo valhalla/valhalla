@@ -1,9 +1,13 @@
 #include "baldr/rapidjson_utils.h"
 #include "gurka.h"
 #include "midgard/encoded.h"
+#include "sif/costfactory.h"
 #include "test.h"
+#include "thor/route_matcher.h"
 
 #include <gtest/gtest.h>
+
+#include <optional>
 
 using namespace valhalla;
 
@@ -525,6 +529,142 @@ TEST(Standalone, TrivialSingleEdgeRouteMatch) {
   ASSERT_TRUE(result.HasMember("edges"));
   ASSERT_EQ(result["edges"].GetArray().Size(), 1u);
   EXPECT_STREQ(result["edges"][0]["names"][0].GetString(), "Main St");
+}
+
+TEST(Standalone, EdgeWalkBeginEdgeEndNodeMatchedTooEarly) {
+  const std::string ascii_map = R"(
+    A-------B-------C-------D
+  )";
+
+  auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  // X is a vertex of AB within LL_EPSILON of B, so shape point X also matches B
+  const auto& a = layout.at("A");
+  const auto& b = layout.at("B");
+  const double f = 1.5 / a.Distance(b);
+  layout["X"] = {b.lng() + (a.lng() - b.lng()) * f, b.lat() + (a.lat() - b.lat()) * f};
+  ASSERT_TRUE(layout.at("X").ApproximatelyEqual(b));
+
+  const gurka::ways ways = {{"AXB", {{"highway", "service"}, {"name", "AB"}}},
+                            {"BC", {{"highway", "residential"}, {"name", "BC"}}},
+                            {"CD", {{"highway", "residential"}, {"name", "CD"}}}};
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/edge_walk_end_node_too_early");
+
+  std::string result_json;
+  ASSERT_NO_THROW(gurka::do_action(valhalla::Options::trace_attributes, map,
+                                   {"A", "X", "B", "C", "D"}, "auto", {{"/shape_match", "edge_walk"}},
+                                   {}, &result_json, "via"));
+  rapidjson::Document result;
+  result.Parse(result_json.c_str());
+  ASSERT_TRUE(result.HasMember("edges"));
+  const auto edges = result["edges"].GetArray();
+  ASSERT_EQ(edges.Size(), 3u);
+  EXPECT_STREQ(edges[0]["names"][0].GetString(), "AB");
+  EXPECT_STREQ(edges[1]["names"][0].GetString(), "BC");
+  EXPECT_STREQ(edges[2]["names"][0].GetString(), "CD");
+}
+
+namespace {
+struct EndCandidate {
+  baldr::GraphId id;
+  float along;
+  bool end_node;
+};
+
+// Runs the edge walk over the named shape nodes with hand built candidates, as loki can produce
+// them, and returns the matched edges, or nothing when the walk fails
+std::optional<std::vector<baldr::GraphId>> walk_shape(baldr::GraphReader& reader,
+                                                      const gurka::nodelayout& layout,
+                                                      const std::vector<std::string>& shape,
+                                                      const baldr::GraphId& begin_edge,
+                                                      const std::vector<EndCandidate>& end) {
+  Api api;
+  Options& options = *api.mutable_options();
+  options.set_costing_type(Costing::auto_);
+  const rapidjson::Document doc;
+  sif::ParseCosting(doc, "/costing_options", options, *api.mutable_info()->mutable_warnings());
+  for (const auto& name : shape) {
+    auto* loc = options.mutable_shape()->Add();
+    loc->mutable_ll()->set_lng(layout.at(name).lng());
+    loc->mutable_ll()->set_lat(layout.at(name).lat());
+  }
+  auto* origin = options.mutable_locations()->Add()->mutable_correlation()->add_edges();
+  origin->set_graph_id(begin_edge);
+  origin->set_percent_along(0.f);
+  origin->set_begin_node(true);
+  auto* destination = options.mutable_locations()->Add()->mutable_correlation();
+  for (const auto& candidate : end) {
+    auto* edge = destination->add_edges();
+    edge->set_graph_id(candidate.id);
+    edge->set_percent_along(candidate.along);
+    edge->set_end_node(candidate.end_node);
+  }
+
+  sif::TravelMode mode;
+  auto mode_costing = sif::CostFactory().CreateModeCosting(options, mode);
+  std::vector<std::vector<thor::PathInfo>> legs;
+  if (!thor::RouteMatcher::FormPath(mode_costing, mode, reader, options, false, false, legs) ||
+      legs.size() != 1) {
+    return std::nullopt;
+  }
+  std::vector<baldr::GraphId> edges;
+  for (const auto& path_info : legs[0]) {
+    edges.push_back(path_info.edgeid);
+  }
+  return edges;
+}
+} // namespace
+
+class EdgeWalkEndNode : public ::testing::Test {
+protected:
+  static void SetUpTestSuite() {
+    const std::string ascii_map = R"(
+      A-------B-------C-------D
+    )";
+    const gurka::ways ways = {{"AB", {{"highway", "residential"}}},
+                              {"BC", {{"highway", "residential"}}},
+                              {"CD", {{"highway", "residential"}}}};
+    layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+    map = gurka::buildtiles(layout, ways, {}, {}, "test/data/edge_walk_end_node");
+  }
+
+  baldr::GraphId edge(const std::string& from, const std::string& to) {
+    return std::get<0>(gurka::findEdgeByNodes(reader, layout, from, to));
+  }
+
+  static gurka::nodelayout layout;
+  static gurka::map map;
+  baldr::GraphReader reader{map.config.get_child("mjolnir")};
+};
+gurka::nodelayout EdgeWalkEndNode::layout = {};
+gurka::map EdgeWalkEndNode::map = {};
+
+TEST_F(EdgeWalkEndNode, EdgeWalkEndsAtNode) {
+  // loki can mix both snap kinds at one node: an edge snap onto CD at 0% carries no begin_node
+  // flag and comes before the node snapped BC
+  const auto edges = walk_shape(reader, layout, {"A", "B", "C"}, edge("A", "B"),
+                                {{edge("C", "D"), 0.f, false}, {edge("B", "C"), 1.f, true}});
+  ASSERT_TRUE(edges);
+  EXPECT_EQ(*edges, (std::vector<baldr::GraphId>{edge("A", "B"), edge("B", "C")}));
+}
+
+TEST_F(EdgeWalkEndNode, OneEdgeEndingOnEdgeSnappedNode) {
+  // the unflagged AB at 100% keys node A, so only the 0% candidates can end the walk at B
+  const auto edges = walk_shape(reader, layout, {"A", "B"}, edge("A", "B"),
+                                {{edge("A", "B"), 1.f, false},
+                                 {edge("B", "A"), 0.f, false},
+                                 {edge("B", "C"), 0.f, false},
+                                 {edge("C", "B"), 1.f, false}});
+  ASSERT_TRUE(edges);
+  // the trailing 0 m BA comes from the 0% fallback and matches the result before this change
+  EXPECT_EQ(*edges, (std::vector<baldr::GraphId>{edge("A", "B"), edge("B", "A")}));
+}
+
+TEST_F(EdgeWalkEndNode, NoInboundCandidateAtEndNode) {
+  const auto edges = walk_shape(reader, layout, {"A", "B", "C"}, edge("A", "B"),
+                                {{edge("C", "D"), 0.f, false}, {edge("D", "C"), 1.f, false}});
+  ASSERT_TRUE(edges);
+  // the trailing 0 m CD comes from the 0% fallback and matches the result before this change
+  EXPECT_EQ(*edges, (std::vector<baldr::GraphId>{edge("A", "B"), edge("B", "C"), edge("C", "D")}));
 }
 
 TEST(Standalone, PbfOut) {
