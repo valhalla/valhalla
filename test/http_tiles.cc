@@ -350,6 +350,16 @@ TEST(HttpTiles, test_interrupt) {
   }
 }
 
+TEST(HttpTiles, RangeIsClearedOnReuse) {
+  // one pooled handle: the plain GET must not resend the previous request's Range
+  baldr::curl_tile_getter_t getter(1, "", false, user_pw);
+  const std::string url = "http://" + tile_remote_address + "/route-tar/v1";
+  const auto ranged = getter.get(url, 0, 100);
+  EXPECT_EQ(ranged.http_code_, 206);
+  EXPECT_EQ(ranged.bytes_.size(), 100u);
+  EXPECT_NE(getter.get(url).http_code_, 206);
+}
+
 class HttpTilesEnv : public ::testing::Environment {
 public:
   void SetUp() override {
