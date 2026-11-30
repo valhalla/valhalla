@@ -88,7 +88,7 @@ endif()
 set(tests aabb2 access_restriction actor admin attributes_controller configuration datetime directededge
   distanceapproximator double_bucket_queue edgecollapser edgeinfo edgestatus ellipse encode
   enhancedtrippath factory graphid graphtile hilbert graphtileheader gridded_data grid_range_query grid_traversal instructions json laneconnectivity linesegment2 logging lru_cache maneuversbuilder map_matcher_factory mapmatch_config
-  narrative_dictionary nodeinfo nodetransition obb2 openlr optimizer parse_request point2 pointll pointtileindex
+  narrative_dictionary nodeinfo nodetransition obb2 openlr optimizer parse_request pmtiles point2 pointll pointtileindex
   polyline2 predictedspeeds queue routing sample sequence sign signs statsd street_name_hint streetname streetnames streetnames_factory
   streetnames_us streetname_us tilehierarchy tiles transitdeparture transitroute transitschedule
   transitstop turn turnlanes util_midgard util_skadi vector2 verbal_text_formatter verbal_text_formatter_us
