@@ -547,6 +547,7 @@ bool RouteMatcher::FormPath(const sif::mode_costing_t& mode_costing,
     }
 
     // Look for trivial cases if we didn't bail based on checking more than the edge length
+    // A dead end means the shape reached this edge's end node, so it is not a single edge route
     if (!dead_end && length <= de_length) {
       // Did not find the end of the origin edge. Check for trivial route on a single edge
       for (const auto& end : end_nodes) {
