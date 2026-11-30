@@ -3,10 +3,12 @@
 #include "baldr/tilegetter.h"
 #include "src/skadi/pmtiles.h"
 
+#include <webp/encode.h>
 #include <zlib.h>
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -251,6 +253,29 @@ private:
   std::string buffer_;
   std::atomic<uint64_t> reads_{0};
 };
+
+// 512x512 lossless Terrarium WebP of height(px, py); NaN heights are voids (RGB 0, 0, 0)
+template <typename Height> std::string terrarium_webp(Height&& height) {
+  std::vector<uint8_t> rgb(512 * 512 * 3, 0);
+  for (uint32_t py = 0; py < 512; ++py) {
+    for (uint32_t px = 0; px < 512; ++px) {
+      const double h = height(px, py);
+      if (std::isnan(h)) {
+        continue;
+      }
+      const auto v = uint32_t(std::lround((h + 32768.0) * 256.0));
+      uint8_t* p = &rgb[(size_t(py) * 512 + px) * 3];
+      p[0] = uint8_t(v >> 16);
+      p[1] = uint8_t(v >> 8);
+      p[2] = uint8_t(v);
+    }
+  }
+  uint8_t* out = nullptr;
+  const size_t n = WebPEncodeLosslessRGB(rgb.data(), 512, 512, 512 * 3, &out);
+  std::string webp(reinterpret_cast<const char*>(out), n);
+  WebPFree(out);
+  return webp;
+}
 
 // Range-capable getter over one buffer; modes simulate the server failures a range reader rejects.
 class fake_range_getter : public valhalla::baldr::tile_getter_t {

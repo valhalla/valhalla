@@ -20,14 +20,14 @@ constexpr double kNoDataValue = -32768;
 class sample {
 public:
   /**
-   * @brief HGT tiles in `additional_data.elevation`, a missing one fetched from
-   * `additional_data.elevation_url`
+   * @brief HGT or PMTiles elevation from `additional_data.elevation` and `elevation_url`, local or
+   * remote; throws on a bad PMTiles source
    * @param[in] config  Configuration settings
    */
   static std::unique_ptr<sample> create(const boost::property_tree::ptree& config);
 
   /**
-   * @param[in] data_source  HGT directory from which to sample
+   * @param[in] data_source  HGT directory or `.pmtiles` file from which to sample
    */
   static std::unique_ptr<sample> create(const std::string& data_source);
 

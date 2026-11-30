@@ -51,7 +51,7 @@ target_include_directories(valhalla_test SYSTEM PUBLIC
 target_link_libraries(valhalla_test
   valhalla gtest gtest_main gmock
   $<$<BOOL:${ENABLE_COVERAGE}>:gcov>
-  ${CMAKE_THREAD_LIBS_INIT} ${lz4_target})
+  ${CMAKE_THREAD_LIBS_INIT} ${lz4_target} ${webp_target})
 target_compile_definitions(valhalla_test PUBLIC
   VALHALLA_SOURCE_DIR="${VALHALLA_SOURCE_DIR}/"
   VALHALLA_BUILD_DIR="${VALHALLA_BUILD_DIR}/")
@@ -88,12 +88,16 @@ endif()
 set(tests aabb2 access_restriction actor admin attributes_controller configuration datetime directededge
   distanceapproximator double_bucket_queue edgecollapser edgeinfo edgestatus ellipse encode
   enhancedtrippath factory graphid graphtile hilbert graphtileheader gridded_data grid_range_query grid_traversal instructions json laneconnectivity linesegment2 logging lru_cache maneuversbuilder map_matcher_factory mapmatch_config
-  narrative_dictionary nodeinfo nodetransition obb2 openlr optimizer parse_request pmtiles point2 pointll pointtileindex
+  narrative_dictionary nodeinfo nodetransition obb2 openlr optimizer parse_request point2 pointll pointtileindex
   polyline2 predictedspeeds queue routing sample sequence sign signs statsd street_name_hint streetname streetnames streetnames_factory
   streetnames_us streetname_us tilehierarchy tiles transitdeparture transitroute transitschedule
   transitstop turn turnlanes util_midgard util_skadi vector2 verbal_text_formatter verbal_text_formatter_us
   verbal_text_formatter_us_co verbal_text_formatter_us_tx viterbi_search compression traffictile
   incident_loading worker_nullptr_tiles curl_tilegetter filesystem_utils narrativebuilder util_odin)
+
+if(webp_target)
+  list(APPEND tests pmtiles pmtiles_source)
+endif()
 
 if(ENABLE_DATA_TOOLS)
   list(APPEND tests astar multimodal_astar complexrestriction countryaccess graphbuilder graphparser

@@ -6,6 +6,7 @@
 #include "skadi/sample.h"
 #include "src/skadi/hgt_source.h"
 
+#include <boost/property_tree/ptree.hpp>
 #include <gtest/gtest.h>
 #ifdef ENABLE_LZ4
 #include <lz4frame.h>
@@ -604,6 +605,32 @@ TEST_F(HgtSample, CorruptGzIsCachedAsNoData) {
   // the cell is cached without pixels, so it isn't fetched either
   EXPECT_EQ(served.requests, 0);
   std::filesystem::remove_all(dir);
+}
+
+boost::property_tree::ptree elevation_config(const std::string& source) {
+  boost::property_tree::ptree pt;
+  pt.put("additional_data.elevation", source);
+  return pt;
+}
+
+TEST(SkadiSampleCreate, Errors) {
+  auto pt = elevation_config("test/data/no_such_dir/x.pmtiles");
+  EXPECT_THROW(skadi::sample::create(pt), std::runtime_error);
+  EXPECT_THROW(skadi::sample::create("test/data/no_such_dir/x.pmtiles"), std::runtime_error);
+  pt.put("additional_data.elevation_url", "http://127.0.0.1:1/{tilePath}");
+  EXPECT_THROW(skadi::sample::create(pt), std::runtime_error);
+#ifndef ENABLE_WEBP
+  auto remote = elevation_config("test/data/no_such_dir/");
+  remote.put("additional_data.elevation_url", "http://127.0.0.1:1/x.pmtiles");
+  for (const auto& config : {elevation_config("test/data/no_such.pmtiles"), remote}) {
+    try {
+      skadi::sample::create(config);
+      ADD_FAILURE() << "no throw";
+    } catch (const std::runtime_error& e) {
+      EXPECT_NE(std::string(e.what()).find("ENABLE_WEBP"), std::string::npos) << e.what();
+    }
+  }
+#endif
 }
 
 } // namespace

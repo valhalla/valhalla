@@ -36,6 +36,7 @@ fn main() {
         .define("ENABLE_TESTS", "OFF")
         .define("ENABLE_GEOTIFF", "OFF")
         .define("ENABLE_LZ4", "OFF") // LZ4 support for elevation tiles for `/height` endpoint
+        .define("ENABLE_WEBP", "OFF") // WebP support for PMTiles elevation for `/height` endpoint
         .define("ENABLE_SINGLE_FILES_WERROR", "OFF")
         .define("CMAKE_UNITY_BUILD", if unity_build { "ON" } else { "OFF" })
         // Valhalla's codebase is not designed for unity builds, so at some batch sizes duplicated symbols might

@@ -16,6 +16,7 @@
 #include <boost/property_tree/ptree.hpp>
 
 #include <algorithm>
+#include <exception>
 #include <filesystem>
 #include <limits>
 #include <optional>
@@ -476,7 +477,8 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
 void add_elevations_to_multiple_tiles(const boost::property_tree::ptree& pt,
                                       std::deque<GraphId>& tilequeue,
                                       std::mutex& lock,
-                                      const std::unique_ptr<valhalla::skadi::sample>& sample) {
+                                      const std::unique_ptr<valhalla::skadi::sample>& sample,
+                                      std::exception_ptr& error) try {
   // Local Graphreader
   GraphReader graphreader(pt.get_child("mjolnir"));
 
@@ -499,6 +501,9 @@ void add_elevations_to_multiple_tiles(const boost::property_tree::ptree& pt,
 
     add_elevations_to_single_tile(graphreader, lock, geo_attribute_cache, sample, tile_id);
   }
+} catch (...) {
+  // an exception escaping a std::thread calls std::terminate; Build rethrows it after join
+  error = std::current_exception();
 }
 
 std::deque<GraphId> get_tile_ids(const boost::property_tree::ptree& pt) {
@@ -523,9 +528,10 @@ namespace mjolnir {
 void ElevationBuilder::Build(const boost::property_tree::ptree& pt,
                              std::deque<baldr::GraphId> tile_ids) {
 
-  auto elevation = pt.get_optional<std::string>("additional_data.elevation");
-  if (!elevation || !std::filesystem::exists(*elevation)) {
-    LOG_WARN("Elevation storage directory does not exist");
+  const auto elevation = pt.get<std::string>("additional_data.elevation", "");
+  if (pt.get<std::string>("additional_data.elevation_url", "").empty() &&
+      !std::filesystem::exists(elevation)) {
+    LOG_WARN("Elevation source " + elevation + " does not exist");
     return;
   }
 
@@ -543,13 +549,20 @@ void ElevationBuilder::Build(const boost::property_tree::ptree& pt,
   LOG_INFO("Adding elevation to " + std::to_string(tile_ids.size()) + " tiles with " +
            std::to_string(nthreads) + " threads...");
   std::mutex lock;
-  for (auto& thread : threads) {
-    thread = std::make_shared<std::thread>(add_elevations_to_multiple_tiles, std::cref(pt),
-                                           std::ref(tile_ids), std::ref(lock), std::ref(sample));
+  std::vector<std::exception_ptr> errors(nthreads);
+  for (size_t i = 0; i < threads.size(); ++i) {
+    threads[i] = std::make_shared<std::thread>(add_elevations_to_multiple_tiles, std::cref(pt),
+                                               std::ref(tile_ids), std::ref(lock), std::ref(sample),
+                                               std::ref(errors[i]));
   }
 
   for (auto& thread : threads) {
     thread->join();
+  }
+  for (const auto& error : errors) {
+    if (error) {
+      std::rethrow_exception(error);
+    }
   }
 
   LOG_INFO("Finished");
