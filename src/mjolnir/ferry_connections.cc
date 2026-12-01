@@ -185,10 +185,8 @@ std::pair<uint32_t, bool> ShortestPath(const uint32_t start_node_idx,
 
         // if the first edge was destonly and the previous edge was as well, add no penalty
         // TODO(nils): this would have to take into account HGV destonly to be accurate
-        float penalty =
-            (first_edge_destonly ? (!pred_destonly && w.destination_only()) : w.destination_only())
-                ? 300
-                : 0;
+        const bool destonly = w.destination_only(forward != inbound);
+        float penalty = (first_edge_destonly ? (!pred_destonly && destonly) : destonly) ? 300 : 0;
         // Get cost - need the length and speed of the edge;
         auto shape = EdgeShape(edge.llindex_, edge.attributes.llcount);
         float cost = current_cost + ((valhalla::midgard::length(shape) * 3.6f) / w.speed()) + penalty;
@@ -202,8 +200,7 @@ std::pair<uint32_t, bool> ShortestPath(const uint32_t start_node_idx,
         }
 
         // Add to the node labels and adjacency set. Skip if this is a loop.
-        node_labels.emplace_back(cost, endnode, expand_node_idx, edge.wayindex_, w.destination_only(),
-                                 access);
+        node_labels.emplace_back(cost, endnode, expand_node_idx, edge.wayindex_, destonly, access);
         node_status[endnode] = {kTemporary, nodelabel_index};
         adjset.push({cost, nodelabel_index});
         nodelabel_index++;
@@ -360,7 +357,9 @@ void ReclassifyFerryConnections(const std::string& ways_file,
         // if the non-ferry edge connecting on land is dest_only, we will unset dest_only
         // for all ways encountered during the expansion, to counteract a popular mapping
         // error, see https://github.com/valhalla/valhalla/issues/3942
-        const bool remove_destonly = (*ways[edge.first.wayindex_]).destination_only();
+        const OSMWay& land_way = *ways[edge.first.wayindex_];
+        const bool remove_destonly =
+            land_way.destination_only(true) || land_way.destination_only(false);
 
         // Check if edge is oneway towards the ferry or outbound from the
         // ferry. If edge is drivable both ways we need to expand it twice-
