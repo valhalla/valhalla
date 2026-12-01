@@ -154,8 +154,6 @@ public:
   vtzero::index_value key_max_down_slope_;
   vtzero::index_value key_curvature_;
   vtzero::index_value key_toll_;
-  vtzero::index_value key_destonly_;
-  vtzero::index_value key_destonly_hgv_;
   vtzero::index_value key_indoor_;
   vtzero::index_value key_hov_type_;
   vtzero::index_value key_cyclelane_;
@@ -203,6 +201,10 @@ public:
   vtzero::index_value key_access_fwd_;
   // Access properties (reverse)
   vtzero::index_value key_access_rev_;
+  vtzero::index_value key_destonly_fwd_;
+  vtzero::index_value key_destonly_rev_;
+  vtzero::index_value key_destonly_hgv_fwd_;
+  vtzero::index_value key_destonly_hgv_rev_;
   // Traffic speed keys (forward)
   vtzero::index_value key_live_speed_fwd_;
   vtzero::index_value key_live_speed1_fwd_;
@@ -440,6 +442,34 @@ static constexpr EdgeAttributeTile kForwardEdgeAttributes[] = {
            const volatile baldr::TrafficSpeed*) {
           feature.add_property(layer_builder->*(key_member),
                                vtzero::encoded_property_value(e.constrained_flow_speed()));
+        },
+    },
+    {
+        "destonly:fwd",
+        baldr::kEdgeDestinationOnlyFwd,
+        &EdgesLayerBuilder::key_destonly_fwd_,
+        [](EdgesLayerBuilder* layer_builder,
+           vtzero::index_value valhalla::loki::EdgesLayerBuilder::*const key_member,
+           vtzero::linestring_feature_builder& feature,
+           const baldr::DirectedEdge& e,
+           const baldr::EdgeInfo&,
+           const volatile baldr::TrafficSpeed*) {
+          feature.add_property(layer_builder->*(key_member),
+                               vtzero::encoded_property_value(e.destonly()));
+        },
+    },
+    {
+        "destonly_hgv:fwd",
+        baldr::kEdgeDestinationOnlyHGVFwd,
+        &EdgesLayerBuilder::key_destonly_hgv_fwd_,
+        [](EdgesLayerBuilder* layer_builder,
+           vtzero::index_value valhalla::loki::EdgesLayerBuilder::*const key_member,
+           vtzero::linestring_feature_builder& feature,
+           const baldr::DirectedEdge& e,
+           const baldr::EdgeInfo&,
+           const volatile baldr::TrafficSpeed*) {
+          feature.add_property(layer_builder->*(key_member),
+                               vtzero::encoded_property_value(e.destonly_hgv()));
         },
     },
 };
@@ -705,6 +735,34 @@ static constexpr EdgeAttributeTile kReverseEdgeAttributes[] = {
            const volatile baldr::TrafficSpeed*) {
           feature.add_property(layer_builder->*(key_member),
                                vtzero::encoded_property_value(e.constrained_flow_speed()));
+        },
+    },
+    {
+        "destonly:bwd",
+        baldr::kEdgeDestinationOnlyBwd,
+        &EdgesLayerBuilder::key_destonly_rev_,
+        [](EdgesLayerBuilder* layer_builder,
+           vtzero::index_value valhalla::loki::EdgesLayerBuilder::*const key_member,
+           vtzero::linestring_feature_builder& feature,
+           const baldr::DirectedEdge& e,
+           const baldr::EdgeInfo&,
+           const volatile baldr::TrafficSpeed*) {
+          feature.add_property(layer_builder->*(key_member),
+                               vtzero::encoded_property_value(e.destonly()));
+        },
+    },
+    {
+        "destonly_hgv:bwd",
+        baldr::kEdgeDestinationOnlyHGVBwd,
+        &EdgesLayerBuilder::key_destonly_hgv_rev_,
+        [](EdgesLayerBuilder* layer_builder,
+           vtzero::index_value valhalla::loki::EdgesLayerBuilder::*const key_member,
+           vtzero::linestring_feature_builder& feature,
+           const baldr::DirectedEdge& e,
+           const baldr::EdgeInfo&,
+           const volatile baldr::TrafficSpeed*) {
+          feature.add_property(layer_builder->*(key_member),
+                               vtzero::encoded_property_value(e.destonly_hgv()));
         },
     },
 };
@@ -998,34 +1056,6 @@ static constexpr EdgeAttributeTile kSharedEdgeAttributes[] = {
            const volatile baldr::TrafficSpeed*) {
           feature.add_property(layer_builder->*(key_member),
                                vtzero::encoded_property_value(e.toll()));
-        },
-    },
-    {
-        "destonly",
-        baldr::kEdgeDestinationOnly,
-        &EdgesLayerBuilder::key_destonly_,
-        [](EdgesLayerBuilder* layer_builder,
-           vtzero::index_value valhalla::loki::EdgesLayerBuilder::*const key_member,
-           vtzero::linestring_feature_builder& feature,
-           const baldr::DirectedEdge& e,
-           const baldr::EdgeInfo&,
-           const volatile baldr::TrafficSpeed*) {
-          feature.add_property(layer_builder->*(key_member),
-                               vtzero::encoded_property_value(e.destonly()));
-        },
-    },
-    {
-        "destonly_hgv",
-        baldr::kEdgeDestinationOnlyHGV,
-        &EdgesLayerBuilder::key_destonly_hgv_,
-        [](EdgesLayerBuilder* layer_builder,
-           vtzero::index_value valhalla::loki::EdgesLayerBuilder::*const key_member,
-           vtzero::linestring_feature_builder& feature,
-           const baldr::DirectedEdge& e,
-           const baldr::EdgeInfo&,
-           const volatile baldr::TrafficSpeed*) {
-          feature.add_property(layer_builder->*(key_member),
-                               vtzero::encoded_property_value(e.destonly_hgv()));
         },
     },
     {
@@ -1592,6 +1622,8 @@ static const std::unordered_map<std::string_view, std::string_view> kEdgePropToA
     {"access:fwd", baldr::kEdgeAccessFwd},
     {"freeflow_speed:fwd", baldr::kEdgeFreeflowSpeedFwd},
     {"constrained_speed:fwd", baldr::kEdgeConstrainedSpeedFwd},
+    {"destonly:fwd", baldr::kEdgeDestinationOnlyFwd},
+    {"destonly_hgv:fwd", baldr::kEdgeDestinationOnlyHGVFwd},
     // Forward live speed
     {"live_speed:fwd", baldr::kEdgeLiveSpeedFwd},
     {"live_speed:fwd:speed1", baldr::kEdgeLiveSpeedFwd},
@@ -1613,6 +1645,8 @@ static const std::unordered_map<std::string_view, std::string_view> kEdgePropToA
     {"access:bwd", baldr::kEdgeAccessBwd},
     {"freeflow_speed:bwd", baldr::kEdgeFreeflowSpeedBwd},
     {"constrained_speed:bwd", baldr::kEdgeConstrainedSpeedBwd},
+    {"destonly:bwd", baldr::kEdgeDestinationOnlyBwd},
+    {"destonly_hgv:bwd", baldr::kEdgeDestinationOnlyHGVBwd},
     // Reverse live speed
     {"live_speed:bwd", baldr::kEdgeLiveSpeedBwd},
     {"live_speed:bwd:speed1", baldr::kEdgeLiveSpeedBwd},
@@ -1636,8 +1670,6 @@ static const std::unordered_map<std::string_view, std::string_view> kEdgePropToA
     {"max_down_slope", baldr::kEdgeMaxDownwardGrade},
     {"curvature", baldr::kEdgeCurvature},
     {"toll", baldr::kEdgeToll},
-    {"destonly", baldr::kEdgeDestinationOnly},
-    {"destonly_hgv", baldr::kEdgeDestinationOnlyHGV},
     {"indoor", baldr::kEdgeIndoor},
     {"hov_type", baldr::kEdgeHovType},
     {"cyclelane", baldr::kEdgeCycleLane},

@@ -132,8 +132,8 @@ A-B-C
   [[maybe_unused]] auto api =
       gurka::do_action(Options::tile, map, "B", 14, "auto", {}, nullptr, &tile_data);
 
-  EXPECT_LT(tile_data.size(), 3950);
-  EXPECT_GT(tile_data.size(), 3750);
+  EXPECT_LT(tile_data.size(), 4046);
+  EXPECT_GT(tile_data.size(), 3846);
 
   // expect a non-verbose request to have a lot less size
   std::string tile_data_slim;
@@ -382,23 +382,23 @@ TEST_F(VectorTiles, TileRenderingDifferentZoomLevels) {
   };
 
   uint32_t cache_count = 0;
-  test_tile(8, 3754, 3, 4, 1, cache_count);    // only primary & shortcut
-  test_tile(10, 3754, 3, 4, 1, cache_count);   // same as 8, adds nothing
-  test_tile(11, 4764, 6, 8, 2, cache_count);   // adds tertiary & shortcut
-  test_tile(12, 4684, 6, 8, 2, cache_count);   // same as 11, adds nothing
-  test_tile(13, 6788, 14, 20, 2, cache_count); // adds residential
-  test_tile(14, 7360, 17, 20, 2, cache_count); // adds service/other
+  test_tile(8, 3850, 3, 4, 1, cache_count);    // only primary & shortcut
+  test_tile(10, 3850, 3, 4, 1, cache_count);   // same as 8, adds nothing
+  test_tile(11, 4876, 6, 8, 2, cache_count);   // adds tertiary & shortcut
+  test_tile(12, 4796, 6, 8, 2, cache_count);   // same as 11, adds nothing
+  test_tile(13, 6932, 14, 20, 2, cache_count); // adds residential
+  test_tile(14, 7516, 17, 20, 2, cache_count); // adds service/other
   // per default we only cache from z11 on
   EXPECT_EQ(cache_count, 4);
 
   // execute the cache path
-  test_tile(14, 7360, 17, 20, 2, cache_count);
+  test_tile(14, 7516, 17, 20, 2, cache_count);
 
   // make sure we fail the request when z exceeds what the server supports
   EXPECT_THROW(
       {
         try {
-          test_tile(16, 7903, 17, 20, 2, cache_count);
+          test_tile(16, 8059, 17, 20, 2, cache_count);
         } catch (const valhalla_exception_t& e) {
           EXPECT_EQ(e.code, 175);
           EXPECT_STREQ(e.what(), "Exceeded max zoom level of: 14");
