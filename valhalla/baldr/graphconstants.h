@@ -186,7 +186,7 @@ constexpr uint8_t kMcn = 8; // Part of mountain bicycle network
 constexpr uint8_t kMaxBicycleNetwork = 15;
 
 // Maximum offset to edge information
-constexpr uint32_t kMaxEdgeInfoOffset = 33554431; // 2^25 bytes
+constexpr uint32_t kMaxEdgeInfoOffset = 67108863; // 2^26 bytes
 
 // Minimum length of an edge
 constexpr uint32_t kMinEdgeLength = 1;
