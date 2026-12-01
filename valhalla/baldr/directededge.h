@@ -102,7 +102,7 @@ public:
    * @return  Returns offset from the start of the edge info within a tile.
    */
   uint64_t edgeinfo_offset() const {
-    return edgeinfo_offset_;
+    return edgeinfo_offset_ | (static_cast<uint64_t>(edgeinfo_hi_) << 25);
   }
 
   /**
@@ -1263,7 +1263,8 @@ protected:
   uint64_t indoor_ : 1 = 0;         // Is this edge indoor
   uint64_t lit_ : 1 = 0;            // Is the edge lit?
   uint64_t dest_only_hgv_ : 1 = 0;  // destonly for HGV specifically
-  uint64_t spare4_ : 3 = 0;
+  uint64_t edgeinfo_hi_ : 1 = 0;    // Bit 25 of edgeinfo_offset_ (2nd word is full)
+  uint64_t spare4_ : 2 = 0;
 
   // 5th 8-byte word
   uint64_t turntype_ : 24 = 0;      // Turn type (see graphconstants.h)
