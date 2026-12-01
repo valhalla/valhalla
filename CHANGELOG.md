@@ -1,13 +1,13 @@
 ## UNRELEASED
 * **Removed**
-   * REMOVED: `destonly` and `destonly_hgv` properties of the `/tile` edges layer, replaced by their `:fwd`/`:bwd` variants [#](https://github.com/valhalla/valhalla/pull/)
+   * REMOVED: `destonly` and `destonly_hgv` properties of the `/tile` edges layer, replaced by their `:fwd`/`:bwd` variants [#6551](https://github.com/valhalla/valhalla/pull/6551)
 * **Bug Fix**
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
-   * ADDED: Per-direction destination-only [#](https://github.com/valhalla/valhalla/pull/)
+   * ADDED: Per-direction destination-only [#6551](https://github.com/valhalla/valhalla/pull/6551)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**
