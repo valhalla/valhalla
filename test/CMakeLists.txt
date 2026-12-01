@@ -102,8 +102,6 @@ if(ENABLE_DATA_TOOLS)
     thor_worker timedep_paths timeparsing trivial_paths uniquenames util_mjolnir utrecht lua alternates)
   if(ENABLE_HTTP AND ENABLE_SERVICES)
     list(APPEND tests http_tiles)
-    # TODO: fix https://github.com/valhalla/valhalla/issues/3740
-    # list(APPEND tests http_tiles elevation_builder)
   endif()
 endif()
 
@@ -391,22 +389,6 @@ add_custom_command(OUTPUT test/data/sample/N00
   COMMENT "Creating test directories")
 add_custom_target(test_directories DEPENDS test/data/sample/N00)
 set_target_properties(test_directories PROPERTIES FOLDER "Tests")
-
-set (source "${CMAKE_BINARY_DIR}/test/data/utrecht_tiles")
-set (destination "${CMAKE_BINARY_DIR}/test/data/tile_src")
-# TODO: fix https://github.com/valhalla/valhalla/issues/3740
-#set (elevationbuild_test "${CMAKE_BINARY_DIR}/test/data/elevationbuild/tile_dir")
-#add_custom_command(
-#        TARGET utrecht_tiles POST_BUILD
-#        COMMAND ${CMAKE_COMMAND} -E make_directory ${destination}
-#        COMMAND ${CMAKE_COMMAND} -E make_directory ${elevationbuild_test}
-#        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/test/data/elevation_dst"
-#        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/test/data/elevation_src"
-#        COMMAND ${CMAKE_COMMAND} -E copy_directory ${source} ${destination}
-#        COMMAND ${CMAKE_COMMAND} -E copy_directory ${source} ${elevationbuild_test}
-#        DEPENDS ${destination}
-#        COMMENT "tiles copied from ${source} to ${destination}"
-#)
 
 ## Test run targets
 foreach(test ${tests} ${cost_inline_tests} ${tyr_inline_tests})

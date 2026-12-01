@@ -4,8 +4,8 @@
 #include "midgard/sequence.h"
 #include "pixels.h"
 #include "skadi/sample.h"
+#include "src/skadi/hgt_source.h"
 
-#include <boost/property_tree/ptree.hpp>
 #include <gtest/gtest.h>
 #ifdef ENABLE_LZ4
 #include <lz4frame.h>
@@ -30,7 +30,6 @@ using namespace valhalla::midgard;
 namespace {
 
 constexpr int kDim = 3601;
-constexpr double kNoData = -32768;
 // lat/lon step of 2^-20 deg: u and v are exact multiples of 2^-16 px, weights stay exact
 constexpr int64_t kSteps = int64_t(1) << 20;
 
@@ -65,13 +64,13 @@ const std::map<std::pair<int, int>, int16_t> kOverrides = {
 
 TEST(Sample, no_data) {
   // check the no data value
-  skadi::sample s("test/data/this_is_not_a_directory");
-  EXPECT_EQ(skadi::get_no_data_value(), -32768) << "No data value should be -32768";
+  auto s = skadi::sample::create("test/data/this_is_not_a_directory");
+  EXPECT_EQ(skadi::kNoDataValue, -32768) << "No data value should be -32768";
 
-  EXPECT_EQ(s.get(PointLL(0.0, 0.0)), skadi::get_no_data_value())
+  EXPECT_EQ(s->get(PointLL(0.0, 0.0)), skadi::kNoDataValue)
       << "Asked for point with no data should be no data value";
 
-  EXPECT_EQ(s.get(PointLL(200.0, 200.0)), skadi::get_no_data_value())
+  EXPECT_EQ(s->get(PointLL(200.0, 200.0)), skadi::kNoDataValue)
       << "Asked for point outside of valid range";
 }
 
@@ -132,7 +131,7 @@ TEST(Sample, create_tile) {
 
 void _get(const std::string& location) {
   // check a single point
-  skadi::sample s(location);
+  skadi::hgt_source s(location);
   EXPECT_NEAR(490, s.get(PointLL(-76.503915, 40.678783)), 1.0);
 
   // check a point near the edge of a tile
@@ -149,7 +148,7 @@ void _get(const std::string& location) {
   double riemann_sum = 0;
   auto heights = s.get_all(postings);
   for (const auto height : heights) {
-    EXPECT_NE(height, skadi::get_no_data_value()) << "Should have heights for all of these points";
+    EXPECT_NE(height, skadi::kNoDataValue) << "Should have heights for all of these points";
     riemann_sum += height;
   }
   EXPECT_NEAR(riemann_sum, 1675, 100) << "Area under discretized curve isn't right";
@@ -169,30 +168,20 @@ TEST(Sample, getlz4) {
 };
 #endif
 
-struct testable_sample_t : public skadi::sample {
-  testable_sample_t(const std::string& dir) : sample(dir) {
-    {
-      midgard::sequence<int16_t> s("test/data/blah.hgt", true);
-      // first row is 1's second is 2's
-      for (size_t i = 0; i < 3601 * 2; ++i)
-        s.push_back(((i / 3601 + 1) & 0xFF) << 8);
-      for (size_t i = 0; i < 3601 * (3601 - 2); ++i)
-        s.push_back(((-32768 & 0xFF) << 8) | ((-32768 >> 8) & 0xFF));
-    }
-    add_single_tile("test/data/blah.hgt");
-  }
-
-  static uint16_t get_tile_index(const PointLL& coord) {
-    return skadi::sample::get_tile_index(coord);
-  }
-
-  bool store(const std::string& path, const std::vector<char>& raw_data) {
-    return skadi::sample::store(path, raw_data);
-  }
-};
+// cell 0 (S90W180) with a first row of 1's, a second of 2's and no data below
+void write_edges_tile(const std::string& dir) {
+  std::filesystem::create_directories(dir + "/S90");
+  midgard::sequence<int16_t> s(dir + skadi::get_hgt_file_name(0), true);
+  for (size_t i = 0; i < 3601 * 2; ++i)
+    s.push_back(((i / 3601 + 1) & 0xFF) << 8);
+  for (size_t i = 0; i < 3601 * (3601 - 2); ++i)
+    s.push_back(((-32768 & 0xFF) << 8) | ((-32768 >> 8) & 0xFF));
+}
 
 TEST(Sample, edges) {
-  testable_sample_t s("");
+  const std::string dir = "test/data/edges_" + std::to_string(getpid());
+  write_edges_tile(dir);
+  skadi::hgt_source s(dir);
 
   // check 4 pixels
   auto n = .5f / 3600;
@@ -206,14 +195,15 @@ TEST(Sample, edges) {
 
   // check 0 pixels
   v = s.get(PointLL(-180.f + n, -89.f - n * 5));
-  EXPECT_EQ(v, skadi::get_no_data_value()) << "Wrong value at location";
+  EXPECT_EQ(v, skadi::kNoDataValue) << "Wrong value at location";
+  std::filesystem::remove_all(dir);
 }
 
 TEST(Sample, lazy_load) {
   // make sure there is no data there
   { std::ofstream file("test/data/sample/N00/N00E000.hgt", std::ios::binary | std::ios::trunc); }
-  skadi::sample s("test/data/sample");
-  EXPECT_EQ(s.get(PointLL(0.503915, 0.678783)), skadi::get_no_data_value())
+  skadi::hgt_source s("test/data/sample");
+  EXPECT_EQ(s.get(PointLL(0.503915, 0.678783)), skadi::kNoDataValue)
       << "Asked for point with no data should be no data value";
 
   // put data there
@@ -233,55 +223,20 @@ TEST(Sample, lazy_load) {
 TEST(Sample, hgt_file_name) {
   // A mix of coordinates in each hemisphere and indices above and below 32767
   // (There was a bug where the 16-bit index was converted to a signed value and would be invalid)
-  const auto long_island_index =
-      testable_sample_t::get_tile_index(midgard::PointLL{-73.512143, 40.646556});
+  const auto long_island_index = skadi::get_tile_index(midgard::PointLL{-73.512143, 40.646556});
   ASSERT_EQ(valhalla::skadi::get_hgt_file_name(long_island_index), "/N40/N40W074.hgt");
 
-  const auto equador_index =
-      testable_sample_t::get_tile_index(midgard::PointLL{-78.504476, -0.212297});
+  const auto equador_index = skadi::get_tile_index(midgard::PointLL{-78.504476, -0.212297});
   ASSERT_EQ(valhalla::skadi::get_hgt_file_name(equador_index), "/S01/S01W079.hgt");
 
-  const auto brisbane_index =
-      testable_sample_t::get_tile_index(midgard::PointLL{152.967888, -27.533658});
+  const auto brisbane_index = skadi::get_tile_index(midgard::PointLL{152.967888, -27.533658});
   ASSERT_EQ(valhalla::skadi::get_hgt_file_name(brisbane_index), "/S28/S28E152.hgt");
 
-  const auto tokyo_index = testable_sample_t::get_tile_index(midgard::PointLL{139.737345, 35.628096});
+  const auto tokyo_index = skadi::get_tile_index(midgard::PointLL{139.737345, 35.628096});
   ASSERT_EQ(valhalla::skadi::get_hgt_file_name(tokyo_index), "/N35/N35E139.hgt");
 
-  const auto amsterdam_index =
-      testable_sample_t::get_tile_index(midgard::PointLL{4.898484, 52.380697});
+  const auto amsterdam_index = skadi::get_tile_index(midgard::PointLL{4.898484, 52.380697});
   ASSERT_EQ(valhalla::skadi::get_hgt_file_name(amsterdam_index), "/N52/N52E004.hgt");
-}
-
-TEST(Sample, store) {
-  // create tiles
-  std::vector<int16_t> tile(3601 * 3601, 0);
-  for (const auto& p : pixels) {
-    tile[p.first] = p.second;
-  }
-  {
-    std::ofstream file("test/data/sample/N00/N00E005.hgt", std::ios::binary | std::ios::trunc);
-    file.write(static_cast<const char*>(static_cast<void*>(tile.data())),
-               sizeof(int16_t) * tile.size());
-  }
-
-  {
-    testable_sample_t s("test/data/sample");
-
-    EXPECT_TRUE(s.store("/N00/N00E005.hgt", {}));
-    EXPECT_TRUE(s.store("/N00/N00E005.hgt.gz", {}));
-
-    // can be archived only with ".gz" format.
-    EXPECT_FALSE(s.store("/N00/N00E005.hgt.tar", {}));
-
-    // empty file
-    EXPECT_FALSE(s.store("/N00/N00E009.hgt", {}));
-  } // destroy s (drops mmaps) before removing the files on Windows
-
-  std::error_code ec;
-  std::filesystem::remove("test/data/sample/N00/N00E009.hgt", ec);
-  std::filesystem::remove("test/data/sample/N00/N00E005.hgt", ec);
-  std::filesystem::remove("test/data/sample/N00/N00E005.hgt.gz", ec);
 }
 
 int16_t height(int k, int r, int c) {
@@ -392,7 +347,7 @@ double oracle(const Cell& cell, const Probe& probe) {
     value += h * w[i];
     weight += w[i];
   }
-  return weight == 0 ? kNoData : value / weight;
+  return weight == 0 ? skadi::kNoDataValue : value / weight;
 }
 
 class HgtSample : public ::testing::Test {
@@ -421,7 +376,7 @@ protected:
 std::string HgtSample::dir_;
 
 TEST_F(HgtSample, RandomPointsMatchOracle) {
-  skadi::sample s(dir_);
+  skadi::hgt_source s(dir_);
   for (const auto& cell : kCells) {
     for (const auto& probe : random_probes(cell, 2000, 7 + cell.k)) {
       EXPECT_EQ(s.get(probe.p), oracle(cell, probe))
@@ -431,7 +386,7 @@ TEST_F(HgtSample, RandomPointsMatchOracle) {
 }
 
 TEST_F(HgtSample, CornersAndEdges) {
-  skadi::sample s(dir_);
+  skadi::hgt_source s(dir_);
   for (const auto& cell : kCells) {
     const std::vector<Probe> probes = {
         at_steps(cell, 0, 1),          at_steps(cell, kSteps - 1, 1),
@@ -448,7 +403,7 @@ TEST_F(HgtSample, CornersAndEdges) {
 }
 
 TEST_F(HgtSample, IntegerLatLonTakesLastRow) {
-  skadi::sample s(dir_);
+  skadi::hgt_source s(dir_);
   for (const auto& cell : kCells) {
     // integer lat gives v = 3600, the southern row alone; no row below it is read
     EXPECT_EQ(s.get(PointLL(cell.lon, cell.lat)), height(cell.k, kDim - 1, 0)) << cell.k;
@@ -465,7 +420,7 @@ TEST_F(HgtSample, IntegerLatLonTakesLastRow) {
 }
 
 TEST_F(HgtSample, VoidNeighbours) {
-  skadi::sample s(dir_);
+  skadi::hgt_source s(dir_);
   const Cell& cell = kCells[0];
   for (int voids = 0; voids <= 4; ++voids) {
     const int x = kVoidCol + 225 * voids;
@@ -482,24 +437,25 @@ TEST_F(HgtSample, VoidNeighbours) {
   EXPECT_EQ(s.get(near_px(cell, 2025.25, 900.25).p), 1.7191902099487995);
   EXPECT_EQ(s.get(near_px(cell, 2250.5, 900.5).p), -50.3753662109375);
   EXPECT_EQ(s.get(near_px(cell, 2475.75, 900.75).p), -16384);
-  EXPECT_EQ(s.get(near_px(cell, 2025, 900).p), kNoData);
+  EXPECT_EQ(s.get(near_px(cell, 2025, 900).p), skadi::kNoDataValue);
   EXPECT_EQ(s.get(near_px(cell, 2250, 901).p), 100);
-  EXPECT_EQ(s.get(near_px(cell, 2700.5, 900.5).p), kNoData);
+  EXPECT_EQ(s.get(near_px(cell, 2700.5, 900.5).p), skadi::kNoDataValue);
 }
 
 TEST_F(HgtSample, MissingCellIsNoData) {
-  skadi::sample s(dir_);
-  EXPECT_EQ(s.get(PointLL(10.5, 10.5)), kNoData);
-  EXPECT_EQ(s.get(PointLL(-77.5, -0.5)), kNoData);
+  skadi::hgt_source s(dir_);
+  EXPECT_EQ(s.get(PointLL(10.5, 10.5)), skadi::kNoDataValue);
+  EXPECT_EQ(s.get(PointLL(-77.5, -0.5)), skadi::kNoDataValue);
   auto all = s.get_all(std::vector<PointLL>{{10.5, 10.5}, {8.5, 46.5}, {-77.5, -0.5}});
   ASSERT_EQ(all.size(), 3u);
-  EXPECT_EQ(all[0], kNoData);
+  EXPECT_EQ(all[0], skadi::kNoDataValue);
   EXPECT_EQ(all[1], oracle(kCells[0], at_steps(kCells[0], kSteps / 2, kSteps / 2)));
-  EXPECT_EQ(all[2], kNoData);
+  EXPECT_EQ(all[2], skadi::kNoDataValue);
   EXPECT_TRUE(s.get_all({}).empty());
   // lat 90 at lon -180 gives the cell index of an empty tile
-  EXPECT_EQ(s.get(PointLL(-180, 90)), kNoData);
-  EXPECT_EQ(s.get_all(std::vector<PointLL>{{-180, 90}, {-180, 90}}), std::vector<double>(2, kNoData));
+  EXPECT_EQ(s.get(PointLL(-180, 90)), skadi::kNoDataValue);
+  EXPECT_EQ(s.get_all(std::vector<PointLL>{{-180, 90}, {-180, 90}}),
+            std::vector<double>(2, skadi::kNoDataValue));
 }
 
 TEST_F(HgtSample, GetAllMatchesGetInShuffledOrder) {
@@ -508,16 +464,16 @@ TEST_F(HgtSample, GetAllMatchesGetInShuffledOrder) {
     for (const auto& probe : random_probes(cell, 300, 100 + cell.k))
       probes.emplace_back(probe, oracle(cell, probe));
   }
-  probes.emplace_back(Probe{PointLL(10.5, 10.5), 0, 0}, kNoData);
+  probes.emplace_back(Probe{PointLL(10.5, 10.5), 0, 0}, skadi::kNoDataValue);
   std::shuffle(probes.begin(), probes.end(), std::mt19937(42));
 
   std::vector<PointLL> points;
   for (const auto& probe : probes)
     points.push_back(probe.first.p);
 
-  skadi::sample batch(dir_);
+  skadi::hgt_source batch(dir_);
   auto all = batch.get_all(points);
-  skadi::sample single(dir_);
+  skadi::hgt_source single(dir_);
   ASSERT_EQ(all.size(), probes.size());
   for (size_t i = 0; i < probes.size(); ++i) {
     EXPECT_EQ(all[i], probes[i].second) << i;
@@ -525,17 +481,15 @@ TEST_F(HgtSample, GetAllMatchesGetInShuffledOrder) {
   }
 }
 
-TEST_F(HgtSample, ConcurrentCompressedSampling) {
+TEST_F(HgtSample, ConcurrentSampling) {
   std::vector<PointLL> points;
   for (const auto& cell : kCells) {
-    if (cell.fmt == Fmt::Raw)
-      continue;
     for (const auto& probe : random_probes(cell, 500, 200 + cell.k))
       points.push_back(probe.p);
   }
-  const std::vector<double> reference = skadi::sample(dir_).get_all(points);
+  const std::vector<double> reference = skadi::hgt_source(dir_).get_all(points);
 
-  skadi::sample shared(dir_);
+  skadi::hgt_source shared(dir_);
   constexpr int kThreads = 8;
   std::vector<std::vector<double>> results(kThreads);
   std::vector<std::vector<size_t>> orders(kThreads);
@@ -591,24 +545,14 @@ public:
   int requests = 0;
 };
 
-struct fetching_sample : public skadi::sample {
-  fetching_sample(const boost::property_tree::ptree& pt, std::unique_ptr<fake_hgt_getter> getter)
-      : skadi::sample(pt) {
-    remote_loader_ = std::move(getter);
-  }
-};
-
 TEST_F(HgtSample, FetchesMissingCellOnce) {
   const std::string fetch_dir = dir_ + "_fetch";
   std::filesystem::create_directories(fetch_dir);
-  boost::property_tree::ptree pt;
-  pt.put("additional_data.elevation", fetch_dir);
-  pt.put("additional_data.elevation_url", "http://fake.test/{tilePath}");
   const Cell& cell = kCells[2];
   auto getter = std::make_unique<fake_hgt_getter>();
   getter->files["/S01/S01W079.hgt"] = big_endian_grid(cell.k);
   const fake_hgt_getter& served = *getter;
-  fetching_sample s(pt, std::move(getter));
+  skadi::hgt_source s(fetch_dir, std::move(getter), "http://fake.test/{tilePath}");
 
   // points in the served cell, then a run of points in a cell the server doesn't have
   std::vector<PointLL> points;
@@ -619,7 +563,7 @@ TEST_F(HgtSample, FetchesMissingCellOnce) {
   }
   for (int i = 0; i < 20; ++i) {
     points.emplace_back(10.5 + i * 0.01, 10.5);
-    want.push_back(kNoData);
+    want.push_back(skadi::kNoDataValue);
   }
   EXPECT_EQ(s.get_all(points), want);
   // one fetch per cell: the missing one isn't asked again within the call
@@ -629,6 +573,37 @@ TEST_F(HgtSample, FetchesMissingCellOnce) {
   EXPECT_EQ(s.get_all(points), want);
   EXPECT_EQ(served.requests, 3);
   std::filesystem::remove_all(fetch_dir);
+}
+
+TEST_F(HgtSample, FetchRejectsWrongSizeTile) {
+  const std::string fetch_dir = dir_ + "_short";
+  std::filesystem::create_directories(fetch_dir);
+  auto getter = std::make_unique<fake_hgt_getter>();
+  getter->files["/S01/S01W079.hgt"] = std::vector<char>(100);
+  const fake_hgt_getter& served = *getter;
+  skadi::hgt_source s(fetch_dir, std::move(getter), "http://fake.test/{tilePath}");
+
+  const PointLL p(-78.5, -0.5);
+  EXPECT_EQ(s.get(p), skadi::kNoDataValue);
+  EXPECT_FALSE(std::filesystem::exists(fetch_dir + "/S01/S01W079.hgt"));
+  EXPECT_EQ(s.get(p), skadi::kNoDataValue);
+  EXPECT_EQ(served.requests, 2);
+  std::filesystem::remove_all(fetch_dir);
+}
+
+TEST_F(HgtSample, CorruptGzIsCachedAsNoData) {
+  const std::string dir = dir_ + "_corrupt";
+  std::filesystem::create_directories(dir + "/N10");
+  std::ofstream(dir + "/N10/N10E010.hgt.gz", std::ios::binary) << "not gzip";
+  auto getter = std::make_unique<fake_hgt_getter>();
+  const fake_hgt_getter& served = *getter;
+  skadi::hgt_source s(dir, std::move(getter), "http://fake.test/{tilePath}");
+
+  EXPECT_EQ(s.get(PointLL(10.5, 10.5)), skadi::kNoDataValue);
+  EXPECT_EQ(s.get(PointLL(10.25, 10.75)), skadi::kNoDataValue);
+  // the cell is cached without pixels, so it isn't fetched either
+  EXPECT_EQ(served.requests, 0);
+  std::filesystem::remove_all(dir);
 }
 
 } // namespace

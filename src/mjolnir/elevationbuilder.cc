@@ -186,7 +186,7 @@ void InterpolationGraph::interpolate(
   // Expand from each outer node and accumulate its impact on inner nodes.
   for (uint32_t outer_index = 0; outer_index < nodes.size(); ++outer_index) {
     const auto& outer_node = nodes[outer_index];
-    if (!outer_node.outer || outer_node.height == valhalla::skadi::get_no_data_value()) {
+    if (!outer_node.outer || outer_node.height == valhalla::skadi::kNoDataValue) {
       continue;
     }
 
@@ -530,7 +530,7 @@ void ElevationBuilder::Build(const boost::property_tree::ptree& pt,
   }
 
   SCOPED_TIMER();
-  std::unique_ptr<skadi::sample> sample = std::make_unique<skadi::sample>(pt);
+  std::unique_ptr<skadi::sample> sample = skadi::sample::create(pt);
   std::uint32_t nthreads =
       std::max(static_cast<std::uint32_t>(1),
                pt.get<std::uint32_t>("mjolnir.concurrency", std::thread::hardware_concurrency()));

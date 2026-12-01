@@ -2,6 +2,8 @@ file(GLOB headers ${VALHALLA_SOURCE_DIR}/valhalla/skadi/*.h)
 
 valhalla_module(NAME skadi
   SOURCES
+    hgt_source.cc
+    hgt_source.h
     lru_cache.h
     pmtiles.cc
     pmtiles.h
