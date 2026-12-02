@@ -6,14 +6,14 @@
       },
       "metric_lengths": [
         "<KILOMETERS> kilomètres",
-        "1 kilometre",
+        "1 kilomètre",
         "<METERS> mètres",
         "moins de 10 mètres"
       ],
       "us_customary_lengths": [
         "<MILES> miles",
         "1 mile",
-        "un demi mile",
+        "un demi-mile",
         "un quart de mile",
         "<FEET> pieds",
         "moins de 10 pieds"
@@ -21,14 +21,14 @@
     },
     "arrive": {
       "phrases": {
-        "0": "Arriver : <TIME>.",
-        "1": "Arriver : <TIME> à <TRANSIT_STOP>."
+        "0": "Arrivée : <TIME>.",
+        "1": "Arrivée : <TIME> à <TRANSIT_STOP>."
       }
     },
     "arrive_verbal": {
       "phrases": {
-        "0": "Arriver à <TIME>.",
-        "1": "Arriver à <TIME> à <TRANSIT_STOP>."
+        "0": "Arrivée à <TIME>.",
+        "1": "Arrivée à <TIME> à <TRANSIT_STOP>."
       }
     },
     "bear": {
@@ -45,9 +45,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -68,9 +68,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -99,9 +99,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ]
     },
     "continue_verbal": {
@@ -109,7 +109,7 @@
         "0": "Continuez.",
         "1": "Continuez pendant <LENGTH>.",
         "2": "Continuez sur <STREET_NAMES>.",
-        "3": "Continuez vers <STREET_NAMES> pendant <LENGTH>.",
+        "3": "Continuez sur <STREET_NAMES> pendant <LENGTH>.",
         "4": "Continuez à <JUNCTION_NAME>.",
         "5": "Continuez à <JUNCTION_NAME> pendant <LENGTH>.",
         "6": "Continuez vers <TOWARD_SIGN>.",
@@ -120,20 +120,20 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "metric_lengths": [
         "<KILOMETERS> kilomètres",
-        "1 kilometre",
+        "1 kilomètre",
         "<METERS> mètres",
         "moins de 10 mètres"
       ],
       "us_customary_lengths": [
         "<MILES> miles",
         "1 mile",
-        "un demi mile",
+        "un demi-mile",
         "un quart de mile",
         "<FEET> pieds",
         "moins de 10 pieds"
@@ -151,9 +151,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ]
     },
     "depart": {
@@ -226,7 +226,7 @@
       "phrases": {
         "0": "Prenez le ferry.",
         "1": "Prenez <STREET_NAMES>.",
-        "2": "Prenez <STREET_NAMES> <FERRY_LABEL>.",
+        "2": "Prenez le <FERRY_LABEL> <STREET_NAMES>.",
         "3": "Prenez le ferry vers <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -234,17 +234,17 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
-      "ferry_label": "Ferry"
+      "ferry_label": "ferry"
     },
     "enter_ferry_verbal": {
       "phrases": {
         "0": "Prenez le ferry.",
         "1": "Prenez <STREET_NAMES>.",
-        "2": "Prenez <STREET_NAMES> <FERRY_LABEL>.",
+        "2": "Prenez le <FERRY_LABEL> <STREET_NAMES>.",
         "3": "Prenez le ferry vers <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -252,11 +252,11 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
-      "ferry_label": "Ferry"
+      "ferry_label": "ferry"
     },
     "enter_roundabout": {
       "phrases": {
@@ -267,7 +267,7 @@
         "4": "Entrez dans le rond-point et prenez la <ORDINAL_VALUE> sortie vers <TOWARD_SIGN>.",
         "5": "Entrez dans le rond-point et prenez la sortie dans <ROUNDABOUT_EXIT_STREET_NAMES>.",
         "6": "Entrez dans le rond-point et prenez la sortie dans <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continuez sur <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "7": "Entrez sur le rond-point et prenez la sortie vers <TOWARD_SIGN>.",
+        "7": "Entrez dans le rond-point et prenez la sortie vers <TOWARD_SIGN>.",
         "8": "Entrez dans <STREET_NAMES>.",
         "9": "Entrez dans <STREET_NAMES> et prenez la <ORDINAL_VALUE> sortie.",
         "10": "Entrez dans <STREET_NAMES> et prenez la <ORDINAL_VALUE> sortie dans <ROUNDABOUT_EXIT_STREET_NAMES>.",
@@ -282,9 +282,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "ordinal_values": [
         "1er",
@@ -308,7 +308,7 @@
         "4": "Entrez dans le rond-point et prenez la <ORDINAL_VALUE> sortie vers <TOWARD_SIGN>.",
         "5": "Entrez dans le rond-point et prenez la sortie dans <ROUNDABOUT_EXIT_STREET_NAMES>.",
         "6": "Entrez dans le rond-point et prenez la sortie dans <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
-        "7": "Entrez sur le rond-point et prenez la sortie vers <TOWARD_SIGN>.",
+        "7": "Entrez dans le rond-point et prenez la sortie vers <TOWARD_SIGN>.",
         "8": "Entrez dans <STREET_NAMES>.",
         "9": "Entrez dans <STREET_NAMES> et prenez la <ORDINAL_VALUE> sortie.",
         "10": "Entrez dans <STREET_NAMES> et prenez la <ORDINAL_VALUE> sortie dans <ROUNDABOUT_EXIT_STREET_NAMES>.",
@@ -323,9 +323,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "ordinal_values": [
         "1er",
@@ -402,16 +402,16 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ]
     },
     "exit_roundabout_verbal": {
       "phrases": {
         "0": "Quittez le rond-point.",
         "1": "Quittez le rond-point dans <STREET_NAMES>.",
-        "2": "Quittez le rond-point pour <BEGIN_STREET_NAMES>.",
+        "2": "Quittez le rond-point dans <BEGIN_STREET_NAMES>.",
         "3": "Quittez le rond-point vers <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -419,9 +419,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ]
     },
     "exit_verbal": {
@@ -477,13 +477,13 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
-        "route",
+        "voie du milieu",
         "droite"
       ]
     },
@@ -499,13 +499,13 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
-        "route",
+        "voie du milieu",
         "droite"
       ]
     },
@@ -521,13 +521,13 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
-        "route",
+        "voie du milieu",
         "droite"
       ]
     },
@@ -547,19 +547,19 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
-        "route",
+        "voie du milieu",
         "droite"
       ]
     },
     "level_change": {
       "phrases": {
-        "0": "Continuer à <LEVEL>."
+        "0": "Continuez jusqu'au niveau <LEVEL>."
       }
     },
     "merge": {
@@ -576,9 +576,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -599,9 +599,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -610,23 +610,23 @@
     },
     "park_vehicle": {
       "phrases": {
-        "0": "Park your vehicle"
+        "0": "Garez votre véhicule"
       }
     },
     "pass": {
       "phrases": {
-        "0": "Pass <OBJECT_LABEL>.",
-        "1": "Pass traffic signals on <OBJECT_LABEL>."
+        "0": "Passez <OBJECT_LABEL>.",
+        "1": "Passez les feux à <OBJECT_LABEL>."
       },
       "object_labels": [
-        "the gate",
-        "the bollards",
-        "ways intersection"
+        "la barrière",
+        "les potelets",
+        "l'intersection"
       ]
     },
     "post_transition_transit_verbal": {
       "phrases": {
-        "0": "Voyage à <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
+        "0": "Voyagez pendant <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
       },
       "transit_stop_count_labels": {
         "one": "arrêt",
@@ -636,16 +636,16 @@
     "post_transition_verbal": {
       "phrases": {
         "0": "Continuez pendant <LENGTH>.",
-        "1": "Continuez vers <STREET_NAMES> pendant <LENGTH>."
+        "1": "Continuez sur <STREET_NAMES> pendant <LENGTH>."
       },
       "empty_street_name_labels": [
         "l'allée",
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "metric_lengths": [
         "<KILOMETERS> kilomètres",
@@ -656,7 +656,7 @@
       "us_customary_lengths": [
         "<MILES> miles",
         "1 mile",
-        "un demi mile",
+        "un demi-mile",
         "un quart de mile",
         "<FEET> pieds",
         "moins de 10 pieds"
@@ -728,21 +728,21 @@
     },
     "sharp": {
       "phrases": {
-        "0": "Tournez tout de suite à <RELATIVE_DIRECTION>.",
-        "1": "Tournez tout de suite à <RELATIVE_DIRECTION> dans <STREET_NAMES>.",
-        "2": "Tournez tout de suite à <RELATIVE_DIRECTION> dans <BEGIN_STREET_NAMES>. Continuez sur <STREET_NAMES>.",
-        "3": "Tournez tout de suite à <RELATIVE_DIRECTION> pour rester sur <STREET_NAMES>.",
-        "4": "Tournez tout de suite à <RELATIVE_DIRECTION> à <JUNCTION_NAME>.",
-        "5": "Tournez tout de suite à <RELATIVE_DIRECTION> vers <TOWARD_SIGN>."
+        "0": "Tournez fortement à <RELATIVE_DIRECTION>.",
+        "1": "Tournez fortement à <RELATIVE_DIRECTION> dans <STREET_NAMES>.",
+        "2": "Tournez fortement à <RELATIVE_DIRECTION> dans <BEGIN_STREET_NAMES>. Continuez sur <STREET_NAMES>.",
+        "3": "Tournez fortement à <RELATIVE_DIRECTION> pour rester sur <STREET_NAMES>.",
+        "4": "Tournez fortement à <RELATIVE_DIRECTION> à <JUNCTION_NAME>.",
+        "5": "Tournez fortement à <RELATIVE_DIRECTION> vers <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "l'allée",
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -751,21 +751,21 @@
     },
     "sharp_verbal": {
       "phrases": {
-        "0": "Tournez tout de suite à <RELATIVE_DIRECTION>.",
-        "1": "Tournez tout de suite à <RELATIVE_DIRECTION> dans <STREET_NAMES>.",
-        "2": "Tournez tout de suite à <RELATIVE_DIRECTION> dans <BEGIN_STREET_NAMES>.",
-        "3": "Tournez tout de suite à <RELATIVE_DIRECTION> pour rester sur <STREET_NAMES>.",
-        "4": "Tournez tout de suite à <RELATIVE_DIRECTION> à <JUNCTION_NAME>.",
-        "5": "Tournez tout de suite à <RELATIVE_DIRECTION> vers <TOWARD_SIGN>."
+        "0": "Tournez fortement à <RELATIVE_DIRECTION>.",
+        "1": "Tournez fortement à <RELATIVE_DIRECTION> dans <STREET_NAMES>.",
+        "2": "Tournez fortement à <RELATIVE_DIRECTION> dans <BEGIN_STREET_NAMES>.",
+        "3": "Tournez fortement à <RELATIVE_DIRECTION> pour rester sur <STREET_NAMES>.",
+        "4": "Tournez fortement à <RELATIVE_DIRECTION> à <JUNCTION_NAME>.",
+        "5": "Tournez fortement à <RELATIVE_DIRECTION> vers <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "l'allée",
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -802,9 +802,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ]
     },
     "start_verbal": {
@@ -845,20 +845,20 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "metric_lengths": [
         "<KILOMETERS> kilomètres",
-        "1 kilometre",
+        "1 kilomètre",
         "<METERS> mètres",
         "moins de 10 mètres"
       ],
       "us_customary_lengths": [
         "<MILES> miles",
         "1 mile",
-        "un demi mile",
+        "un demi-mile",
         "un quart de mile",
         "<FEET> pieds",
         "moins de 10 pieds"
@@ -877,12 +877,12 @@
       },
       "empty_transit_name_labels": [
         "le tram",
-        "le metro",
+        "le métro",
         "le train",
         "le bus",
         "le ferry",
         "le téléphérique",
-        "la gondole",
+        "la télécabine",
         "le funiculaire"
       ],
       "transit_stop_count_labels": {
@@ -894,49 +894,49 @@
       "phrases": {
         "0": "Sortez de la station.",
         "1": "Sortez de <TRANSIT_STOP>.",
-        "2": "Sortez de <TRANSIT_STOP> <STATION_LABEL>."
+        "2": "Sortez de la <STATION_LABEL> <TRANSIT_STOP>."
       },
-      "station_label": "Station"
+      "station_label": "station"
     },
     "transit_connection_destination_verbal": {
       "phrases": {
         "0": "Sortez de la station.",
         "1": "Sortez de <TRANSIT_STOP>.",
-        "2": "Sortez de <TRANSIT_STOP> <STATION_LABEL>."
+        "2": "Sortez de la <STATION_LABEL> <TRANSIT_STOP>."
       },
-      "station_label": "Station"
+      "station_label": "station"
     },
     "transit_connection_start": {
       "phrases": {
-        "0": "Entez dans la station.",
-        "1": "Entez dans <TRANSIT_STOP>.",
-        "2": "Entez dans <TRANSIT_STOP> <STATION_LABEL>."
+        "0": "Entrez dans la station.",
+        "1": "Entrez dans <TRANSIT_STOP>.",
+        "2": "Entrez dans la <STATION_LABEL> <TRANSIT_STOP>."
       },
-      "station_label": "Station"
+      "station_label": "station"
     },
     "transit_connection_start_verbal": {
       "phrases": {
-        "0": "Entez dans la station.",
-        "1": "Entez dans <TRANSIT_STOP>.",
-        "2": "Entez dans <TRANSIT_STOP> <STATION_LABEL>."
+        "0": "Entrez dans la station.",
+        "1": "Entrez dans <TRANSIT_STOP>.",
+        "2": "Entrez dans la <STATION_LABEL> <TRANSIT_STOP>."
       },
-      "station_label": "Station"
+      "station_label": "station"
     },
     "transit_connection_transfer": {
       "phrases": {
-        "0": "Changez à station.",
+        "0": "Changez à la station.",
         "1": "Changez à <TRANSIT_STOP>.",
-        "2": "Changez à <TRANSIT_STOP> <STATION_LABEL>."
+        "2": "Changez à la <STATION_LABEL> <TRANSIT_STOP>."
       },
-      "station_label": "Station"
+      "station_label": "station"
     },
     "transit_connection_transfer_verbal": {
       "phrases": {
-        "0": "Changez à station.",
+        "0": "Changez à la station.",
         "1": "Changez à <TRANSIT_STOP>.",
-        "2": "Changez à <TRANSIT_STOP> <STATION_LABEL>."
+        "2": "Changez à la <STATION_LABEL> <TRANSIT_STOP>."
       },
-      "station_label": "Station"
+      "station_label": "station"
     },
     "transit_remain_on": {
       "phrases": {
@@ -945,12 +945,12 @@
       },
       "empty_transit_name_labels": [
         "le tram",
-        "le metro",
+        "le métro",
         "le train",
         "le bus",
         "le ferry",
         "le téléphérique",
-        "la gondole",
+        "la télécabine",
         "le funiculaire"
       ],
       "transit_stop_count_labels": {
@@ -965,12 +965,12 @@
       },
       "empty_transit_name_labels": [
         "le tram",
-        "le metro",
+        "le métro",
         "le train",
         "le bus",
         "le ferry",
         "le téléphérique",
-        "la gondole",
+        "la télécabine",
         "le funiculaire"
       ]
     },
@@ -981,12 +981,12 @@
       },
       "empty_transit_name_labels": [
         "le tram",
-        "le metro",
+        "le métro",
         "le train",
         "le bus",
         "le ferry",
         "le téléphérique",
-        "la gondole",
+        "la télécabine",
         "le funiculaire"
       ],
       "transit_stop_count_labels": {
@@ -1001,12 +1001,12 @@
       },
       "empty_transit_name_labels": [
         "le tram",
-        "le metro",
+        "le métro",
         "le train",
         "le bus",
         "le ferry",
         "le téléphérique",
-        "la gondole",
+        "la télécabine",
         "le funiculaire"
       ]
     },
@@ -1017,12 +1017,12 @@
       },
       "empty_transit_name_labels": [
         "le tram",
-        "le metro",
+        "le métro",
         "le train",
         "le bus",
         "le ferry",
         "le téléphérique",
-        "la gondole",
+        "la télécabine",
         "le funiculaire"
       ]
     },
@@ -1040,9 +1040,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -1063,9 +1063,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -1088,9 +1088,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -1099,7 +1099,7 @@
     },
     "uturn_verbal": {
       "phrases": {
-        "0": "Faites demi-tour à <RELATIVE_DIRECTION> un demi-tour.",
+        "0": "Faites demi-tour à <RELATIVE_DIRECTION>.",
         "1": "Faites demi-tour à <RELATIVE_DIRECTION> dans <STREET_NAMES>.",
         "2": "Faites demi-tour à <RELATIVE_DIRECTION> pour rester sur <STREET_NAMES>.",
         "3": "Faites demi-tour à <RELATIVE_DIRECTION> à <CROSS_STREET_NAMES>.",
@@ -1113,9 +1113,9 @@
         "la piste cyclable",
         "la piste de vélo de montagne",
         "le passage protégé",
-        "the stairs",
-        "the bridge",
-        "the tunnel"
+        "l'escalier",
+        "le pont",
+        "le tunnel"
       ],
       "relative_directions": [
         "gauche",
@@ -1129,14 +1129,14 @@
       },
       "metric_lengths": [
         "<KILOMETERS> kilomètres",
-        "1 kilometre",
+        "1 kilomètre",
         "<METERS> mètres",
         "moins de 10 mètres"
       ],
       "us_customary_lengths": [
         "<MILES> miles",
         "1 mile",
-        "un demi mile",
+        "un demi-mile",
         "un quart de mile",
         "<FEET> pieds",
         "moins de 10 pieds"
