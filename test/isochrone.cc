@@ -264,6 +264,31 @@ TEST(Isochrones, OriginEdge) {
   EXPECT_EQ(within(map.nodes["c"], polygon), false);
 }
 
+TEST(Isochrones, FastPedestrianContourContainsReachableNodes) {
+  const auto layout = gurka::detail::map_to_coordinates("a----b----c", 700, {0.0, 0.0});
+  const gurka::ways ways = {{"abc", {{"highway", "primary"}}}};
+  const auto map = gurka::buildtiles(layout, ways, {}, {},
+                                     VALHALLA_BUILD_DIR "test/data/isochrones/fast_pedestrian");
+
+  std::string geojson;
+  gurka::do_action(valhalla::Options::isochrone, map, {"a"}, "pedestrian",
+                   {{"/contours/0/time", "15"},
+                    {"/costing_options/pedestrian/walking_speed", "15"},
+                    {"/polygons", "true"}},
+                   {}, &geojson);
+
+  const auto ring = polygon_from_geojson(geojson);
+  ASSERT_FALSE(ring.empty()) << geojson;
+
+  bg::polygon_ll_t polygon;
+  for (const auto& point : ring) {
+    boost::geometry::append(polygon.outer(), point);
+  }
+  EXPECT_TRUE(within(map.nodes.at("a"), polygon));
+  EXPECT_TRUE(within(map.nodes.at("b"), polygon));
+  EXPECT_FALSE(within(map.nodes.at("c"), polygon));
+}
+
 TEST(Isochrones, ContoursOutOfBounds) {
   const std::string ascii_map = R"(
           c----d
