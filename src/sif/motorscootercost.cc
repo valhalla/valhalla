@@ -387,6 +387,8 @@ bool MotorScooterCost::Allowed(const baldr::DirectedEdge* edge,
                                bool* edge_destonly) const {
   // the user asked for this edge to be usable no matter what
   if (AllowedLinearFeature(edgeid)) {
+    if (edge_destonly)
+      *edge_destonly = edge->destonly();
     return true;
   }
 
@@ -421,6 +423,8 @@ bool MotorScooterCost::AllowedReverse(const baldr::DirectedEdge* edge,
                                       bool* edge_destonly) const {
   // the user asked for this edge to be usable no matter what
   if (AllowedLinearFeature(opp_edgeid)) {
+    if (edge_destonly)
+      *edge_destonly = opp_edge->destonly();
     return true;
   }
 
