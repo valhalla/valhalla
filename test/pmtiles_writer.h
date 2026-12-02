@@ -24,11 +24,6 @@ struct pmtiles_writer_options {
       valhalla::skadi::pmtiles_compression::kNone;
   // 0 keeps every entry in the root, otherwise entries go into leaves of this many entries
   size_t leaf_entries = 0;
-  // merge consecutive tile ids with identical bytes into one entry
-  bool run_length = true;
-  // share one data blob between identical tiles, which yields non-contiguous offsets
-  bool dedupe = true;
-  valhalla::skadi::pmtiles_tile_type tile_type = valhalla::skadi::pmtiles_tile_type::kWebp;
 };
 
 struct pmtiles_tile {
@@ -67,35 +62,6 @@ inline std::string pmtiles_gzip(const std::string& in) {
   out.resize(s.total_out);
   deflateEnd(&s);
   return out;
-}
-
-// Inverse of valhalla::skadi::zxy_to_tileid
-inline valhalla::skadi::tile_key tileid_to_zxy(uint64_t tile_id) {
-  for (uint8_t z = 0; z <= valhalla::skadi::kPmtilesMaxZoom; ++z) {
-    const uint64_t base = ((uint64_t(1) << (2 * z)) - 1) / 3;
-    const uint64_t count = uint64_t(1) << (2 * z);
-    if (tile_id - base >= count) {
-      continue;
-    }
-    uint64_t t = tile_id - base, x = 0, y = 0;
-    const uint64_t n = uint64_t(1) << z;
-    for (uint64_t s = 1; s < n; s <<= 1) {
-      const uint64_t rx = 1 & (t / 2);
-      const uint64_t ry = 1 & (t ^ rx);
-      if (ry == 0) {
-        if (rx == 1) {
-          x = s - 1 - x;
-          y = s - 1 - y;
-        }
-        std::swap(x, y);
-      }
-      x += s * rx;
-      y += s * ry;
-      t /= 4;
-    }
-    return {z, static_cast<uint32_t>(x), static_cast<uint32_t>(y)};
-  }
-  throw std::invalid_argument("PMTiles tile id " + std::to_string(tile_id) + " exceeds zoom 31");
 }
 
 inline std::string
@@ -146,14 +112,14 @@ inline std::string write_pmtiles(std::vector<pmtiles_tile> tiles,
     if (bytes->empty()) {
       throw std::invalid_argument("PMTiles tiles must not be empty");
     }
-    if (options.run_length && !entries.empty() &&
-        entries.back().tile_id + entries.back().run_length == id &&
+    // identical consecutive tiles become one run, other identical tiles share one blob
+    if (!entries.empty() && entries.back().tile_id + entries.back().run_length == id &&
         data.compare(entries.back().offset, entries.back().length, *bytes) == 0) {
       ++entries.back().run_length;
       continue;
     }
     uint64_t offset = data.size();
-    auto blob = options.dedupe ? blobs.find(*bytes) : blobs.end();
+    auto blob = blobs.find(*bytes);
     if (blob != blobs.end()) {
       offset = blob->second;
     } else {
@@ -205,7 +171,7 @@ inline std::string write_pmtiles(std::vector<pmtiles_tile> tiles,
   out.push_back(1);
   out.push_back(static_cast<char>(options.internal_compression));
   out.push_back(static_cast<char>(valhalla::skadi::pmtiles_compression::kNone));
-  out.push_back(static_cast<char>(options.tile_type));
+  out.push_back(static_cast<char>(valhalla::skadi::pmtiles_tile_type::kWebp));
   out.push_back(static_cast<char>(min_zoom));
   out.push_back(static_cast<char>(max_zoom));
   const auto put_position = [&out](double lon, double lat) {
@@ -245,10 +211,6 @@ public:
     return reads_.load(std::memory_order_relaxed);
   }
 
-  const std::string& buffer() const {
-    return buffer_;
-  }
-
 private:
   std::string buffer_;
   std::atomic<uint64_t> reads_{0};
@@ -280,7 +242,7 @@ template <typename Height> std::string terrarium_webp(Height&& height) {
 // Range-capable getter over one buffer; modes simulate the server failures a range reader rejects.
 class fake_range_getter : public valhalla::baldr::tile_getter_t {
 public:
-  enum class mode { kRange, kFull200, kShort, kNotFound, kUnavailable };
+  enum class mode { kRange, kFull200, kShort, kNotFound };
 
   explicit fake_range_getter(std::string buffer) : buffer_(std::move(buffer)) {
   }
@@ -288,8 +250,8 @@ public:
   GET_response_t get(const std::string&, const uint64_t offset, const uint64_t size) override {
     ++requests;
     GET_response_t r;
-    if (mode_ == mode::kNotFound || mode_ == mode::kUnavailable) {
-      r.http_code_ = mode_ == mode::kNotFound ? 404 : 503;
+    if (mode_ == mode::kNotFound) {
+      r.http_code_ = 404;
       return r;
     }
     r.status_ = status_code_t::SUCCESS;

@@ -7,7 +7,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <span>
 #include <vector>
@@ -25,15 +24,12 @@ struct pmtiles_cursor;
 class pmtiles_source final : public sample {
 public:
   // throws on a bad, non-WebP or compressed archive
-  pmtiles_source(std::unique_ptr<byte_reader> reader,
-                 size_t cache_bytes = kDefaultCacheBytes,
-                 uint8_t max_zoom = std::numeric_limits<uint8_t>::max());
+  pmtiles_source(std::unique_ptr<byte_reader> reader, size_t cache_bytes = kDefaultCacheBytes);
 
   // reader errors (remote fetches) and corrupt tiles throw
   double get(const midgard::PointLL& coord) override;
   std::vector<double> get_all(std::span<const midgard::PointLL> coords) override;
 
-  // min(max_zoom, archive max zoom, Mercator limit)
   uint8_t max_zoom() const {
     return max_zoom_;
   }

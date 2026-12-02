@@ -383,15 +383,11 @@ if(NOT WIN32)
 endif()
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/test/data)
-add_custom_command(OUTPUT test/data/sample/N00
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/sample/N00
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/sample/N40
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/samplegz/N40
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/samplelz4/N40
+add_custom_command(OUTPUT test/data/service
   COMMAND ${CMAKE_COMMAND} -E make_directory test/data/service
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
   COMMENT "Creating test directories")
-add_custom_target(test_directories DEPENDS test/data/sample/N00)
+add_custom_target(test_directories DEPENDS test/data/service)
 set_target_properties(test_directories PROPERTIES FOLDER "Tests")
 
 ## Test run targets

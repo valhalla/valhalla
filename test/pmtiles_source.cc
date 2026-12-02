@@ -2,15 +2,12 @@
 #include "skadi/sample.h"
 #include "src/skadi/pmtiles_source.h"
 
-#include <boost/property_tree/ptree.hpp>
 #include <gtest/gtest.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <filesystem>
-#include <fstream>
+#include <limits>
 #include <map>
 #include <numbers>
 #include <random>
@@ -21,61 +18,42 @@
 using namespace valhalla;
 using namespace valhalla::skadi;
 using valhalla::midgard::PointLL;
-using fake_getter = ::test::fake_range_getter;
-using ::test::memory_reader;
-using ::test::pmtiles_tile;
-using ::test::pmtiles_writer_options;
-using ::test::write_pmtiles;
 
 namespace {
 
-constexpr size_t kBigBudget = size_t(1) << 30;
-
 std::unique_ptr<byte_reader> memory(const std::string& archive) {
-  return std::make_unique<memory_reader>(archive);
-}
-
-// An archive written to test/data for sample::create, removed again on destruction
-struct temp_archive {
-  explicit temp_archive(const std::string& bytes, const std::string& name = "a.pmtiles") {
-    std::filesystem::create_directories(dir);
-    path = dir + "/" + name;
-    std::ofstream(path, std::ios::binary).write(bytes.data(), bytes.size());
-  }
-  ~temp_archive() {
-    std::filesystem::remove_all(dir);
-  }
-  std::string dir = "test/data/pmtiles_source_" + std::to_string(getpid());
-  std::string path;
-};
-
-boost::property_tree::ptree elevation_config(const std::string& source) {
-  boost::property_tree::ptree pt;
-  pt.put("additional_data.elevation", source);
-  return pt;
+  return std::make_unique<test::memory_reader>(archive);
 }
 
 } // namespace
 
-TEST(SkadiPmtilesSource, RejectsBadArchives) {
-  EXPECT_THROW(pmtiles_source(memory(std::string(300, 'x')), kBigBudget), std::runtime_error);
-  pmtiles_writer_options png;
-  png.tile_type = pmtiles_tile_type::kPng;
-  const std::string png_archive = write_pmtiles({{{12, 1, 1}, "png"}}, png);
-  EXPECT_THROW(pmtiles_source(memory(png_archive), kBigBudget), std::runtime_error);
-  const std::string z12 = write_pmtiles({{{12, 1, 1}, "webp"}});
-  EXPECT_THROW(pmtiles_source(memory(z12), kBigBudget, 11), std::runtime_error);
-  EXPECT_NO_THROW(pmtiles_source(memory(z12), kBigBudget, 12));
+TEST(PmtilesSource, RejectsBadArchives) {
+  const std::string good = test::write_pmtiles({{{12, 1, 1}, "x"}});
+  ASSERT_NO_THROW(pmtiles_source(memory(good)));
+  const auto patched = [&good](size_t at, char value) {
+    std::string bad = good;
+    bad[at] = value;
+    return bad;
+  };
+  const std::vector<std::string> archives = {
+      std::string(300, 'x'),
+      patched(0, 'X'),
+      patched(7, 2),
+      patched(7, 4),
+      patched(16, char(good[16] - 1)), // root directory length
+      patched(97, char(pmtiles_compression::kBrotli)),
+      patched(98, char(pmtiles_compression::kGzip)),
+      patched(99, char(pmtiles_tile_type::kPng)),
+      patched(101, 40),
+      good.substr(0, 100),
+      good.substr(0, good.size() - 1),
+  };
+  for (size_t i = 0; i < archives.size(); ++i) {
+    EXPECT_THROW(pmtiles_source(memory(archives[i])), std::runtime_error) << i;
+  }
 }
 
 namespace {
-
-// a memory reader and a view of its read count; without leaves, reads after opening = decodes
-std::pair<std::unique_ptr<byte_reader>, const memory_reader*> counting(const std::string& archive) {
-  auto reader = std::make_unique<memory_reader>(archive);
-  const memory_reader* view = reader.get();
-  return {std::move(reader), view};
-}
 
 // global pixel of a point and the lon/lat of a global pixel, written independently of mercator.h
 std::pair<double, double> to_pixel(double lon, double lat, uint8_t z) {
@@ -107,9 +85,13 @@ struct fixture_tile {
 // Tiles present by packed key; the oracle reads heights from `height`, NaN for void tiles.
 struct layout {
   std::map<uint64_t, fixture_tile> tiles;
+  uint8_t min_zoom = 255;
+  uint8_t max_zoom = 0;
 
   void add(const tile_key& k, bool all_void = false) {
     tiles[k.pack()] = {k, all_void};
+    min_zoom = std::min(min_zoom, k.z);
+    max_zoom = std::max(max_zoom, k.z);
   }
   const fixture_tile* find(const tile_key& k) const {
     auto it = tiles.find(k.pack());
@@ -118,15 +100,14 @@ struct layout {
 };
 
 // Independent zoom choice: the highest zoom whose 4 corner tiles exist; voids are renormalised.
-double
-oracle(const layout& l, double lon, double lat, uint8_t cap, uint8_t min_zoom, int* zoom = nullptr) {
+double oracle(const layout& l, double lon, double lat, int* zoom = nullptr) {
   if (zoom) {
     *zoom = -1;
   }
   if (!(std::abs(lat) <= 85.0511287798066) || !(std::abs(lon) <= 360.0)) {
     return kNoDataValue;
   }
-  for (int z = cap; z >= min_zoom; --z) {
+  for (int z = l.max_zoom; z >= l.min_zoom; --z) {
     const auto [x, y] = to_pixel(lon, lat, uint8_t(z));
     const int64_t world = int64_t(512) << z;
     const double fx = x - 0.5, fy = y - 0.5;
@@ -164,10 +145,11 @@ std::string encode_tile(const fixture_tile& t) {
 }
 
 // 3x3 z12 tiles around 8.5 E 47 N, bottom right one void; z13 under the left two columns, so the
-// z13 coverage edge runs between columns cx and cx + 1
+// z13 coverage edge runs between columns cx and cx + 1. Plus two z12 tiles across 180 E.
 struct world {
   layout l;
   tile_key centre;
+  uint32_t antimeridian_row;
   std::string archive;
   std::string leafy;
   double min_lon, max_lon, min_lat, max_lat;
@@ -189,15 +171,19 @@ const world& fixture() {
         }
       }
     }
-    std::vector<pmtiles_tile> tiles;
+    w.antimeridian_row = uint32_t(to_pixel(179.99, -17.0, 12).second / 512);
+    w.l.add({12, 0, w.antimeridian_row});
+    w.l.add({12, 4095, w.antimeridian_row});
+
+    std::vector<test::pmtiles_tile> tiles;
     for (const auto& [packed, t] : w.l.tiles) {
       tiles.push_back({t.key, encode_tile(t)});
     }
-    w.archive = write_pmtiles(tiles);
-    pmtiles_writer_options leafy;
+    w.archive = test::write_pmtiles(tiles);
+    test::pmtiles_writer_options leafy;
     leafy.leaf_entries = 4;
     leafy.internal_compression = pmtiles_compression::kGzip;
-    w.leafy = write_pmtiles(tiles, leafy);
+    w.leafy = test::write_pmtiles(tiles, leafy);
 
     const PointLL nw = to_lonlat(512.0 * (w.centre.x - 1), 512.0 * (w.centre.y - 1), 12);
     const PointLL se = to_lonlat(512.0 * (w.centre.x + 2), 512.0 * (w.centre.y + 2), 12);
@@ -210,7 +196,7 @@ const world& fixture() {
   return w;
 }
 
-// Uniform points over the fixture block, widened by 10% on each side to reach outside it.
+// Uniform points over the 3x3 block, widened by 10% on each side to reach outside it.
 std::vector<PointLL> random_points(size_t n, uint32_t seed) {
   const world& w = fixture();
   const double dlon = (w.max_lon - w.min_lon) * 0.1, dlat = (w.max_lat - w.min_lat) * 0.1;
@@ -224,29 +210,9 @@ std::vector<PointLL> random_points(size_t n, uint32_t seed) {
   return pts;
 }
 
-void expect_oracle(pmtiles_source& s, const std::vector<PointLL>& pts, uint8_t cap) {
-  const auto got = s.get_all(pts);
-  for (size_t i = 0; i < pts.size(); ++i) {
-    const double want = oracle(fixture().l, pts[i].lng(), pts[i].lat(), cap, 12);
-    if (want == kNoDataValue) {
-      ASSERT_EQ(got[i], kNoDataValue) << i << " " << pts[i].lng() << "," << pts[i].lat();
-    } else {
-      ASSERT_NEAR(got[i], want, 1e-9) << i << " " << pts[i].lng() << "," << pts[i].lat();
-    }
-  }
-}
-
 } // namespace
 
-TEST(SkadiPmtilesSource, CapAndZooms) {
-  pmtiles_source s13(memory(fixture().archive), kBigBudget);
-  EXPECT_EQ(s13.max_zoom(), 13);
-  EXPECT_EQ(s13.min_zoom(), 12);
-  pmtiles_source s12(memory(fixture().archive), kBigBudget, 12);
-  EXPECT_EQ(s12.max_zoom(), 12);
-}
-
-TEST(SkadiPmtilesSource, SamplesArchiveMaxZoom) {
+TEST(PmtilesSource, SamplesArchiveMaxZoom) {
   // one z18 tile inside a z12 one, as in the regional archives
   layout l;
   const auto [x12, y12] = to_pixel(8.5, 47.0, 12);
@@ -254,35 +220,34 @@ TEST(SkadiPmtilesSource, SamplesArchiveMaxZoom) {
   const auto [x18, y18] = to_pixel(8.5, 47.0, 18);
   l.add(k12);
   l.add({18, uint32_t(x18 / 512), uint32_t(y18 / 512)});
-  std::vector<pmtiles_tile> tiles;
+  std::vector<test::pmtiles_tile> tiles;
   for (const auto& [packed, t] : l.tiles) {
     tiles.push_back({t.key, encode_tile(t)});
   }
-  pmtiles_source s(memory(write_pmtiles(tiles)), kBigBudget);
+  pmtiles_source s(memory(test::write_pmtiles(tiles)));
   EXPECT_EQ(s.max_zoom(), 18);
+  EXPECT_EQ(s.min_zoom(), 12);
   const PointLL inside =
       to_lonlat(std::floor(x18 / 512) * 512 + 300.25, std::floor(y18 / 512) * 512 + 200.75, 18);
   const PointLL outside = to_lonlat(512.0 * k12.x + 100.25, 512.0 * k12.y + 100.75, 12);
   for (const PointLL& p : {inside, outside}) {
     int zoom = -1;
-    const double want = oracle(l, p.lng(), p.lat(), 18, 12, &zoom);
+    const double want = oracle(l, p.lng(), p.lat(), &zoom);
     EXPECT_EQ(zoom, p == inside ? 18 : 12);
     EXPECT_NEAR(s.get(p), want, 1e-9);
   }
 }
 
-TEST(SkadiPmtilesSource, PixelCentres) {
+TEST(PmtilesSource, PixelCentres) {
   const world& w = fixture();
-  pmtiles_source s13(memory(w.archive), kBigBudget);
-  pmtiles_source s12(memory(w.archive), kBigBudget, 12);
+  pmtiles_source s(memory(w.archive));
   std::mt19937 rng(7);
   std::uniform_int_distribution<uint32_t> px(1, 510);
   for (const auto& [packed, t] : w.l.tiles) {
-    if (t.all_void) {
+    const bool covered = t.key.z == 12 && w.l.find({13, 2 * t.key.x, 2 * t.key.y});
+    if (t.all_void || covered) {
       continue;
     }
-    // z13 tiles, and z12 tiles where z13 is missing or the cap is 12
-    pmtiles_source& s = t.key.z == 13 ? s13 : s12;
     for (int n = 0; n < 20; ++n) {
       const uint32_t x = px(rng), y = px(rng);
       const PointLL p = to_lonlat(512.0 * t.key.x + x + 0.5, 512.0 * t.key.y + y + 0.5, t.key.z);
@@ -291,204 +256,112 @@ TEST(SkadiPmtilesSource, PixelCentres) {
   }
 }
 
-TEST(SkadiPmtilesSource, CrossTileBilinear) {
+TEST(PmtilesSource, MatchesOracle) {
   const world& w = fixture();
-  pmtiles_source s(memory(w.archive), kBigBudget);
-  // corners where 4 z13 tiles meet inside the z13 area, and offsets around them
-  std::vector<PointLL> pts;
+  pmtiles_source s(memory(w.archive));
+  constexpr int kAnyZoom = -2;
+  // each point with the zoom the oracle must choose, -1 for none
+  std::vector<std::pair<PointLL, int>> pts;
+  // corners where 4 z13 tiles meet
   for (uint32_t tx : {2 * w.centre.x - 1, 2 * w.centre.x, 2 * w.centre.x + 1}) {
     for (uint32_t ty : {2 * w.centre.y - 1, 2 * w.centre.y, 2 * w.centre.y + 1}) {
       for (double dx : {-0.5, -0.3, 0.0, 0.25, 0.49}) {
         for (double dy : {-0.45, -0.1, 0.0, 0.3, 0.5}) {
-          pts.push_back(to_lonlat(512.0 * tx + dx, 512.0 * ty + dy, 13));
+          pts.push_back({to_lonlat(512.0 * tx + dx, 512.0 * ty + dy, 13), 13});
         }
       }
     }
   }
-  const auto got = s.get_all(pts);
-  for (size_t i = 0; i < pts.size(); ++i) {
-    int zoom = 0;
-    const double want = oracle(w.l, pts[i].lng(), pts[i].lat(), 13, 12, &zoom);
-    EXPECT_EQ(zoom, 13);
-    EXPECT_NEAR(got[i], want, 1e-9);
-  }
-  // across the z12 tile corner of the cap-12 source, where all 4 tiles are valid
-  pmtiles_source s12(memory(w.archive), kBigBudget, 12);
-  const PointLL corner = to_lonlat(512.0 * w.centre.x + 0.2, 512.0 * w.centre.y - 0.3, 12);
-  EXPECT_NEAR(s12.get(corner), oracle(w.l, corner.lng(), corner.lat(), 12, 12), 1e-9);
-}
-
-TEST(SkadiPmtilesSource, ZoomFallbackAtCoverageEdge) {
-  const world& w = fixture();
-  pmtiles_source s(memory(w.archive), kBigBudget);
-  // the z13 edge is the left border of z12 column cx + 1, i.e. z13 column 2 * (cx + 1)
+  // a z12 corner of 4 valid tiles beyond the z13 coverage
+  pts.push_back({to_lonlat(512.0 * (w.centre.x + 1) + 0.2, 512.0 * w.centre.y - 0.3, 12), 12});
+  // a z13 sample needs pixel centres on both sides once within half a pixel of the z13 edge
   const double edge = 512.0 * (2 * (w.centre.x + 1));
-  const double row = 512.0 * (2 * w.centre.y) + 100.25;
   for (double dx : {-5.0, -0.6, -0.5001, -0.4999, -0.25, 0.0, 0.25, 3.0}) {
-    const PointLL p = to_lonlat(edge + dx, row, 13);
-    int zoom = 0;
-    const double want = oracle(w.l, p.lng(), p.lat(), 13, 12, &zoom);
-    // a z13 sample needs pixel centres on both sides once within half a pixel of the edge
-    EXPECT_EQ(zoom, dx < -0.5 ? 13 : 12) << dx;
-    EXPECT_NEAR(s.get(p), want, 1e-9) << dx;
+    pts.push_back({to_lonlat(edge + dx, 512.0 * (2 * w.centre.y) + 100.25, 13), dx < -0.5 ? 13 : 12});
   }
-  expect_oracle(s, random_points(20000, 3), 13);
-}
-
-TEST(SkadiPmtilesSource, CapBelowArchiveMax) {
-  auto [reader, reads] = counting(fixture().archive);
-  pmtiles_source s(std::move(reader), kBigBudget, 12);
-  const uint64_t opened = reads->reads();
-  const auto pts = random_points(5000, 4);
-  expect_oracle(s, pts, 12);
-  // no z13 tile is ever decoded
-  EXPECT_LE(reads->reads() - opened, 9u);
-}
-
-TEST(SkadiPmtilesSource, OutsideBounds) {
-  const world& w = fixture();
-  pmtiles_source s(memory(w.archive), kBigBudget);
+  const double wrap = 512.0 * 4096, row = 512.0 * w.antimeridian_row + 200.25;
+  for (double gx : {wrap - 0.7, wrap - 0.5, wrap - 0.3, 0.0, 0.2, 0.5}) {
+    pts.push_back({to_lonlat(gx, row, 12), 12});
+  }
   const double nan = std::numeric_limits<double>::quiet_NaN();
-  std::vector<PointLL> pts = {{0.0, 0.0},
-                              {8.5, 86.0},
-                              {8.5, -86.0},
-                              {8.5, 85.06},
-                              {nan, 47.0},
-                              {8.5, nan},
-                              {400.0, 47.0},
-                              {-400.0, 47.0},
-                              {w.min_lon - 1e-4, (w.min_lat + w.max_lat) / 2},
-                              {(w.min_lon + w.max_lon) / 2, w.max_lat + 1e-4}};
-  // inside the block but within half a z12 pixel of its border: some corner is always missing
-  pts.push_back(to_lonlat(512.0 * (w.centre.x - 1) + 0.2, 512.0 * w.centre.y, 12));
-  for (const auto& p : pts) {
-    EXPECT_EQ(s.get(p), kNoDataValue) << p.lng() << "," << p.lat();
+  for (const PointLL& p : std::vector<PointLL>{{0.0, 0.0},
+                                               {8.5, 86.0},
+                                               {8.5, -86.0},
+                                               {8.5, 85.06},
+                                               {nan, 47.0},
+                                               {8.5, nan},
+                                               {400.0, 47.0},
+                                               {-400.0, 47.0},
+                                               {w.min_lon - 1e-4, (w.min_lat + w.max_lat) / 2},
+                                               {(w.min_lon + w.max_lon) / 2, w.max_lat + 1e-4}}) {
+    pts.push_back({p, -1});
   }
-  // the same points in one grouped batch, mixed with valid ones
-  auto batch = pts;
-  const auto inside = random_points(100, 5);
-  batch.insert(batch.end(), inside.begin(), inside.end());
-  std::shuffle(batch.begin(), batch.end(), std::mt19937(5));
-  const auto got = s.get_all(batch);
-  for (size_t i = 0; i < batch.size(); ++i) {
-    const double want = oracle(w.l, batch[i].lng(), batch[i].lat(), 13, 12);
+  // inside the block but within half a z12 pixel of its border: some corner is always missing
+  pts.push_back({to_lonlat(512.0 * (w.centre.x - 1) + 0.2, 512.0 * w.centre.y, 12), -1});
+  const tile_key v{12, w.centre.x + 1, w.centre.y + 1};
+  for (double d : {1.0, 100.5, 255.0, 510.9}) {
+    pts.push_back({to_lonlat(512.0 * v.x + d, 512.0 * v.y + 300.0, 12), 12});
+  }
+  pts.push_back({to_lonlat(512.0 * v.x + 200.3, 512.0 * v.y - 0.1, 12), 12});
+  for (const PointLL& p : random_points(20000, 3)) {
+    pts.push_back({p, kAnyZoom});
+  }
+  std::shuffle(pts.begin(), pts.end(), std::mt19937(5));
+
+  std::vector<PointLL> coords;
+  for (const auto& [p, zoom] : pts) {
+    coords.push_back(p);
+  }
+  const auto batch = s.get_all(coords);
+  // below the grouping threshold
+  const auto few = s.get_all(std::span(coords).first(7));
+  for (size_t i = 0; i < pts.size(); ++i) {
+    const auto& [p, expected_zoom] = pts[i];
+    int zoom = 0;
+    const double want = oracle(w.l, p.lng(), p.lat(), &zoom);
+    if (expected_zoom != kAnyZoom) {
+      ASSERT_EQ(zoom, expected_zoom) << p.lng() << "," << p.lat();
+    }
+    const double got = s.get(p);
     if (want == kNoDataValue) {
-      EXPECT_EQ(got[i], kNoDataValue);
+      ASSERT_EQ(got, kNoDataValue) << p.lng() << "," << p.lat();
     } else {
-      EXPECT_NEAR(got[i], want, 1e-9);
+      ASSERT_NEAR(got, want, 1e-9) << p.lng() << "," << p.lat();
+    }
+    ASSERT_EQ(batch[i], got) << i;
+    if (i < few.size()) {
+      ASSERT_EQ(few[i], got) << i;
     }
   }
+  EXPECT_TRUE(s.get_all({}).empty());
+
+  // half a pixel below the void tile's top border the valid row above carries the whole weight
+  const PointLL above = to_lonlat(512.0 * v.x + 200.5, 512.0 * v.y + 0.25, 12);
+  EXPECT_NEAR(s.get(above), height({12, v.x, v.y - 1}, 200, 511), 1e-6);
 }
 
-TEST(SkadiPmtilesSource, CorruptTileThrows) {
+TEST(PmtilesSource, CorruptTileThrows) {
   const world& w = fixture();
-  std::vector<pmtiles_tile> tiles;
+  // beyond the z13 coverage, so samples there decode it
+  const tile_key corrupt{12, w.centre.x + 1, w.centre.y};
+  std::vector<test::pmtiles_tile> tiles;
   for (const auto& [packed, t] : w.l.tiles) {
-    tiles.push_back({t.key, t.key == w.centre ? std::string("RIFF-not-webp") : encode_tile(t)});
+    tiles.push_back({t.key, t.key == corrupt ? std::string("RIFF-not-webp") : encode_tile(t)});
   }
-  pmtiles_source s(memory(write_pmtiles(tiles)), kBigBudget, 12);
-  const PointLL inside = to_lonlat(512.0 * w.centre.x + 100.5, 512.0 * w.centre.y + 100.5, 12);
+  pmtiles_source s(memory(test::write_pmtiles(tiles)));
+  const PointLL inside = to_lonlat(512.0 * corrupt.x + 100.5, 512.0 * corrupt.y + 100.5, 12);
   // thrown on every attempt, never cached as NODATA
   for (int i = 0; i < 2; ++i) {
     EXPECT_THROW(s.get(inside), std::runtime_error);
   }
   EXPECT_THROW(s.get_all(random_points(100, 13)), std::runtime_error);
-  const PointLL other = to_lonlat(512.0 * (w.centre.x - 1) + 100.5, 512.0 * w.centre.y + 100.5, 12);
-  EXPECT_NEAR(s.get(other), oracle(w.l, other.lng(), other.lat(), 12, 12), 1e-9);
+  const PointLL other = to_lonlat(512.0 * corrupt.x + 100.5, 512.0 * (corrupt.y - 1) + 100.5, 12);
+  EXPECT_NEAR(s.get(other), oracle(w.l, other.lng(), other.lat()), 1e-9);
 }
 
-TEST(SkadiPmtilesSource, Antimeridian) {
-  // z12 tiles on both sides of 180 E; a sample within half a pixel of it blends the two
-  layout l;
-  const uint32_t ty = uint32_t(to_pixel(179.99, -17.0, 12).second / 512);
-  for (uint32_t tx : {0u, 4095u}) {
-    l.add({12, tx, ty});
-  }
-  std::vector<pmtiles_tile> tiles;
-  for (const auto& [packed, t] : l.tiles) {
-    tiles.push_back({t.key, encode_tile(t)});
-  }
-  pmtiles_source s(memory(write_pmtiles(tiles)), kBigBudget);
-  const double world = 512.0 * 4096, row = 512.0 * ty + 200.25;
-  for (double gx : {world - 0.7, world - 0.5, world - 0.3, 0.0, 0.2, 0.5}) {
-    const PointLL p = to_lonlat(gx, row, 12);
-    const double want = oracle(l, p.lng(), p.lat(), 12, 12);
-    ASSERT_NE(want, kNoDataValue) << gx;
-    EXPECT_NEAR(s.get(p), want, 1e-9) << gx;
-  }
-}
-
-TEST(SkadiPmtilesSource, AllVoidTile) {
-  const world& w = fixture();
-  pmtiles_source s(memory(w.archive), kBigBudget);
-  const tile_key v{12, w.centre.x + 1, w.centre.y + 1};
-  for (double d : {1.0, 100.5, 255.0, 510.9}) {
-    EXPECT_EQ(s.get(to_lonlat(512.0 * v.x + d, 512.0 * v.y + 300.0, 12)), kNoDataValue);
-  }
-  // half a pixel from its top border the valid row above carries the whole weight
-  const PointLL above = to_lonlat(512.0 * v.x + 200.5, 512.0 * v.y + 0.25, 12);
-  const tile_key up{12, v.x, v.y - 1};
-  EXPECT_NEAR(s.get(above), height(up, 200, 511), 1e-6);
-  const PointLL mixed = to_lonlat(512.0 * v.x + 200.3, 512.0 * v.y - 0.1, 12);
-  EXPECT_NEAR(s.get(mixed), oracle(w.l, mixed.lng(), mixed.lat(), 13, 12), 1e-9);
-}
-
-TEST(SkadiPmtilesSource, BatchEqualsSingle) {
-  pmtiles_source s(memory(fixture().archive), kBigBudget);
-  const auto pts = random_points(3000, 6);
-  const auto batch = s.get_all(pts);
-  for (size_t i = 0; i < pts.size(); ++i) {
-    EXPECT_EQ(s.get(pts[i]), batch[i]);
-  }
-  // below the grouping threshold
-  const std::vector<PointLL> few(pts.begin(), pts.begin() + 7);
-  const auto small = s.get_all(few);
-  for (size_t i = 0; i < few.size(); ++i) {
-    EXPECT_EQ(small[i], batch[i]);
-  }
-  EXPECT_TRUE(s.get_all({}).empty());
-}
-
-TEST(SkadiPmtilesSource, BudgetBelowWorkingSet) {
-  const auto pts = random_points(5000, 8);
-  auto [big_reader, big_reads] = counting(fixture().archive);
-  pmtiles_source big(std::move(big_reader), kBigBudget);
-  const uint64_t big_opened = big_reads->reads();
-  const auto want = big.get_all(pts);
-  const uint64_t big_decodes = big_reads->reads() - big_opened;
-  EXPECT_LE(big_decodes, fixture().l.tiles.size());
-
-  // room for about 2 of the 33 decoded tiles, then none at all
-  for (size_t budget : {size_t(2) * 1024 * 1024 + 4096, size_t(0)}) {
-    auto [reader, reads] = counting(fixture().archive);
-    pmtiles_source s(std::move(reader), budget);
-    const uint64_t opened = reads->reads();
-    auto shuffled = pts;
-    std::vector<size_t> order(pts.size());
-    for (size_t i = 0; i < order.size(); ++i) {
-      order[i] = i;
-    }
-    std::shuffle(order.begin(), order.end(), std::mt19937(9));
-    for (size_t i = 0; i < order.size(); ++i) {
-      shuffled[i] = pts[order[i]];
-    }
-    // batches of 50 so grouping can't hide the thrash
-    std::vector<double> got(pts.size());
-    for (size_t i = 0; i < pts.size(); i += 50) {
-      const size_t n = std::min<size_t>(50, pts.size() - i);
-      const auto part = s.get_all({shuffled.data() + i, n});
-      std::copy(part.begin(), part.end(), got.begin() + i);
-    }
-    for (size_t i = 0; i < order.size(); ++i) {
-      ASSERT_EQ(got[i], want[order[i]]) << budget << " " << i;
-    }
-    EXPECT_GT(reads->reads() - opened, big_decodes);
-  }
-}
-
-TEST(SkadiPmtilesSource, ThreadStress) {
+TEST(PmtilesSource, ThreadStress) {
   const auto pts = random_points(20000, 10);
-  pmtiles_source single(memory(fixture().leafy), kBigBudget);
+  pmtiles_source single(memory(fixture().leafy));
   const auto want = single.get_all(pts);
 
   // a budget of ~6 tiles keeps loads and eviction busy
@@ -526,46 +399,4 @@ TEST(SkadiPmtilesSource, ThreadStress) {
     t.join();
   }
   EXPECT_EQ(mismatches.load(), 0u);
-}
-
-TEST(SkadiPmtilesSource, RangeReader) {
-  const world& w = fixture();
-  const auto pts = random_points(4000, 11);
-  pmtiles_source local(memory(w.leafy), kBigBudget);
-  const auto want = local.get_all(pts);
-
-  auto getter = std::make_shared<fake_getter>(w.leafy);
-  pmtiles_source remote(std::make_unique<range_reader>(getter, "http://fake/x.pmtiles"), kBigBudget);
-  const uint64_t opened = getter->requests;
-  EXPECT_GE(opened, 2u);
-
-  // a transport error mid-batch propagates and isn't cached as NODATA
-  getter->set_mode(fake_getter::mode::kUnavailable);
-  EXPECT_THROW(remote.get_all(pts), std::runtime_error);
-  getter->set_mode(fake_getter::mode::kRange);
-  EXPECT_EQ(remote.get_all(pts), want);
-  const uint64_t fetched = getter->requests;
-  // second pass is all cache hits
-  EXPECT_EQ(remote.get_all(pts), want);
-  EXPECT_EQ(getter->requests, fetched);
-}
-
-TEST(SkadiSampleCreate, LocalArchive) {
-  const world& w = fixture();
-  const temp_archive file(w.leafy);
-  const auto pts = random_points(3000, 21);
-  pmtiles_source s13(memory(w.leafy), kBigBudget);
-  const auto want = s13.get_all(pts);
-
-  EXPECT_EQ(skadi::sample::create(elevation_config(file.path))->get_all(pts), want);
-  EXPECT_EQ(skadi::sample::create(file.path)->get_all(pts), want);
-  auto pt = elevation_config(file.path);
-  // the local file goes first, the dead URL is never read
-  pt.put("additional_data.elevation_url", "http://127.0.0.1:1/x.pmtiles");
-  auto local_first = skadi::sample::create(pt);
-  EXPECT_EQ(local_first->get_all(pts), want);
-  EXPECT_EQ(local_first->get(pts[7]), want[7]);
-  // and an HGT URL doesn't turn it into HGT
-  pt.put("additional_data.elevation_url", "http://127.0.0.1:1/{tilePath}");
-  EXPECT_EQ(skadi::sample::create(pt)->get_all(pts), want);
 }

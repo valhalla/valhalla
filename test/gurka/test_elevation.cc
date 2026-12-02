@@ -684,7 +684,10 @@ std::string write_archive(const std::string& dir) {
 
 TEST(ElevationSources, LocalPmtiles) {
   const auto dir = fresh_dir("local_pmtiles");
-  expect_height(build_with_elevation(dir, {{"additional_data.elevation", write_archive(dir)}}));
+  // an existing local archive wins over the URL
+  expect_height(
+      build_with_elevation(dir, {{"additional_data.elevation", write_archive(dir)},
+                                 {"additional_data.elevation_url", "http://127.0.0.1:1/x.pmtiles"}}));
 }
 #endif
 
