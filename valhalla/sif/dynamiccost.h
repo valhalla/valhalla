@@ -1671,7 +1671,10 @@ protected:
     // todo: That hack with `edge_destonly` and `pred_destonly` is needed to have this function
     // callable with `predecessor_t == DirectedEdge` and to pass conditional destonly if it's active
     const bool is_destonly = edge_destonly || (is_hgv() ? edge->destonly_hgv() : edge->destonly());
-    c.cost += destination_only_penalty_ * (is_destonly && !(pred_destonly || pred->destonly()));
+    // Allowed() already keeps paths out while destination only is enforced, so skip the penalty
+    // there to not punish "allow_all" linear feature edges the user explicitly asked for
+    c.cost += destination_only_penalty_ * allow_destination_only_ *
+              (is_destonly && !(pred_destonly || pred->destonly()));
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost += maneuver_penalty_ * (!edge->link() && !edge->name_consistency(idx));
