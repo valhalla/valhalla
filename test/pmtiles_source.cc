@@ -58,14 +58,14 @@ boost::property_tree::ptree elevation_config(const std::string& source) {
 } // namespace
 
 TEST(SkadiPmtilesSource, RejectsBadArchives) {
-  EXPECT_THROW(pmtiles_source(memory(std::string(300, 'x')), 13, kBigBudget), std::runtime_error);
+  EXPECT_THROW(pmtiles_source(memory(std::string(300, 'x')), kBigBudget), std::runtime_error);
   pmtiles_writer_options png;
   png.tile_type = pmtiles_tile_type::kPng;
   const std::string png_archive = write_pmtiles({{{12, 1, 1}, "png"}}, png);
-  EXPECT_THROW(pmtiles_source(memory(png_archive), 13, kBigBudget), std::runtime_error);
+  EXPECT_THROW(pmtiles_source(memory(png_archive), kBigBudget), std::runtime_error);
   const std::string z12 = write_pmtiles({{{12, 1, 1}, "webp"}});
-  EXPECT_THROW(pmtiles_source(memory(z12), 11, kBigBudget), std::runtime_error);
-  EXPECT_NO_THROW(pmtiles_source(memory(z12), 12, kBigBudget));
+  EXPECT_THROW(pmtiles_source(memory(z12), kBigBudget, 11), std::runtime_error);
+  EXPECT_NO_THROW(pmtiles_source(memory(z12), kBigBudget, 12));
 }
 
 namespace {
@@ -239,17 +239,42 @@ void expect_oracle(pmtiles_source& s, const std::vector<PointLL>& pts, uint8_t c
 } // namespace
 
 TEST(SkadiPmtilesSource, CapAndZooms) {
-  pmtiles_source s13(memory(fixture().archive), 20, kBigBudget);
+  pmtiles_source s13(memory(fixture().archive), kBigBudget);
   EXPECT_EQ(s13.max_zoom(), 13);
   EXPECT_EQ(s13.min_zoom(), 12);
-  pmtiles_source s12(memory(fixture().archive), 12, kBigBudget);
+  pmtiles_source s12(memory(fixture().archive), kBigBudget, 12);
   EXPECT_EQ(s12.max_zoom(), 12);
+}
+
+TEST(SkadiPmtilesSource, SamplesArchiveMaxZoom) {
+  // one z18 tile inside a z12 one, as in the regional archives
+  layout l;
+  const auto [x12, y12] = to_pixel(8.5, 47.0, 12);
+  const tile_key k12{12, uint32_t(x12 / 512), uint32_t(y12 / 512)};
+  const auto [x18, y18] = to_pixel(8.5, 47.0, 18);
+  l.add(k12);
+  l.add({18, uint32_t(x18 / 512), uint32_t(y18 / 512)});
+  std::vector<pmtiles_tile> tiles;
+  for (const auto& [packed, t] : l.tiles) {
+    tiles.push_back({t.key, encode_tile(t)});
+  }
+  pmtiles_source s(memory(write_pmtiles(tiles)), kBigBudget);
+  EXPECT_EQ(s.max_zoom(), 18);
+  const PointLL inside =
+      to_lonlat(std::floor(x18 / 512) * 512 + 300.25, std::floor(y18 / 512) * 512 + 200.75, 18);
+  const PointLL outside = to_lonlat(512.0 * k12.x + 100.25, 512.0 * k12.y + 100.75, 12);
+  for (const PointLL& p : {inside, outside}) {
+    int zoom = -1;
+    const double want = oracle(l, p.lng(), p.lat(), 18, 12, &zoom);
+    EXPECT_EQ(zoom, p == inside ? 18 : 12);
+    EXPECT_NEAR(s.get(p), want, 1e-9);
+  }
 }
 
 TEST(SkadiPmtilesSource, PixelCentres) {
   const world& w = fixture();
-  pmtiles_source s13(memory(w.archive), 13, kBigBudget);
-  pmtiles_source s12(memory(w.archive), 12, kBigBudget);
+  pmtiles_source s13(memory(w.archive), kBigBudget);
+  pmtiles_source s12(memory(w.archive), kBigBudget, 12);
   std::mt19937 rng(7);
   std::uniform_int_distribution<uint32_t> px(1, 510);
   for (const auto& [packed, t] : w.l.tiles) {
@@ -268,7 +293,7 @@ TEST(SkadiPmtilesSource, PixelCentres) {
 
 TEST(SkadiPmtilesSource, CrossTileBilinear) {
   const world& w = fixture();
-  pmtiles_source s(memory(w.archive), 13, kBigBudget);
+  pmtiles_source s(memory(w.archive), kBigBudget);
   // corners where 4 z13 tiles meet inside the z13 area, and offsets around them
   std::vector<PointLL> pts;
   for (uint32_t tx : {2 * w.centre.x - 1, 2 * w.centre.x, 2 * w.centre.x + 1}) {
@@ -288,14 +313,14 @@ TEST(SkadiPmtilesSource, CrossTileBilinear) {
     EXPECT_NEAR(got[i], want, 1e-9);
   }
   // across the z12 tile corner of the cap-12 source, where all 4 tiles are valid
-  pmtiles_source s12(memory(w.archive), 12, kBigBudget);
+  pmtiles_source s12(memory(w.archive), kBigBudget, 12);
   const PointLL corner = to_lonlat(512.0 * w.centre.x + 0.2, 512.0 * w.centre.y - 0.3, 12);
   EXPECT_NEAR(s12.get(corner), oracle(w.l, corner.lng(), corner.lat(), 12, 12), 1e-9);
 }
 
 TEST(SkadiPmtilesSource, ZoomFallbackAtCoverageEdge) {
   const world& w = fixture();
-  pmtiles_source s(memory(w.archive), 13, kBigBudget);
+  pmtiles_source s(memory(w.archive), kBigBudget);
   // the z13 edge is the left border of z12 column cx + 1, i.e. z13 column 2 * (cx + 1)
   const double edge = 512.0 * (2 * (w.centre.x + 1));
   const double row = 512.0 * (2 * w.centre.y) + 100.25;
@@ -312,7 +337,7 @@ TEST(SkadiPmtilesSource, ZoomFallbackAtCoverageEdge) {
 
 TEST(SkadiPmtilesSource, CapBelowArchiveMax) {
   auto [reader, reads] = counting(fixture().archive);
-  pmtiles_source s(std::move(reader), 12, kBigBudget);
+  pmtiles_source s(std::move(reader), kBigBudget, 12);
   const uint64_t opened = reads->reads();
   const auto pts = random_points(5000, 4);
   expect_oracle(s, pts, 12);
@@ -322,7 +347,7 @@ TEST(SkadiPmtilesSource, CapBelowArchiveMax) {
 
 TEST(SkadiPmtilesSource, OutsideBounds) {
   const world& w = fixture();
-  pmtiles_source s(memory(w.archive), 13, kBigBudget);
+  pmtiles_source s(memory(w.archive), kBigBudget);
   const double nan = std::numeric_limits<double>::quiet_NaN();
   std::vector<PointLL> pts = {{0.0, 0.0},
                               {8.5, 86.0},
@@ -361,7 +386,7 @@ TEST(SkadiPmtilesSource, CorruptTileThrows) {
   for (const auto& [packed, t] : w.l.tiles) {
     tiles.push_back({t.key, t.key == w.centre ? std::string("RIFF-not-webp") : encode_tile(t)});
   }
-  pmtiles_source s(memory(write_pmtiles(tiles)), 12, kBigBudget);
+  pmtiles_source s(memory(write_pmtiles(tiles)), kBigBudget, 12);
   const PointLL inside = to_lonlat(512.0 * w.centre.x + 100.5, 512.0 * w.centre.y + 100.5, 12);
   // thrown on every attempt, never cached as NODATA
   for (int i = 0; i < 2; ++i) {
@@ -383,7 +408,7 @@ TEST(SkadiPmtilesSource, Antimeridian) {
   for (const auto& [packed, t] : l.tiles) {
     tiles.push_back({t.key, encode_tile(t)});
   }
-  pmtiles_source s(memory(write_pmtiles(tiles)), 13, kBigBudget);
+  pmtiles_source s(memory(write_pmtiles(tiles)), kBigBudget);
   const double world = 512.0 * 4096, row = 512.0 * ty + 200.25;
   for (double gx : {world - 0.7, world - 0.5, world - 0.3, 0.0, 0.2, 0.5}) {
     const PointLL p = to_lonlat(gx, row, 12);
@@ -395,7 +420,7 @@ TEST(SkadiPmtilesSource, Antimeridian) {
 
 TEST(SkadiPmtilesSource, AllVoidTile) {
   const world& w = fixture();
-  pmtiles_source s(memory(w.archive), 13, kBigBudget);
+  pmtiles_source s(memory(w.archive), kBigBudget);
   const tile_key v{12, w.centre.x + 1, w.centre.y + 1};
   for (double d : {1.0, 100.5, 255.0, 510.9}) {
     EXPECT_EQ(s.get(to_lonlat(512.0 * v.x + d, 512.0 * v.y + 300.0, 12)), kNoDataValue);
@@ -409,7 +434,7 @@ TEST(SkadiPmtilesSource, AllVoidTile) {
 }
 
 TEST(SkadiPmtilesSource, BatchEqualsSingle) {
-  pmtiles_source s(memory(fixture().archive), 13, kBigBudget);
+  pmtiles_source s(memory(fixture().archive), kBigBudget);
   const auto pts = random_points(3000, 6);
   const auto batch = s.get_all(pts);
   for (size_t i = 0; i < pts.size(); ++i) {
@@ -427,7 +452,7 @@ TEST(SkadiPmtilesSource, BatchEqualsSingle) {
 TEST(SkadiPmtilesSource, BudgetBelowWorkingSet) {
   const auto pts = random_points(5000, 8);
   auto [big_reader, big_reads] = counting(fixture().archive);
-  pmtiles_source big(std::move(big_reader), 13, kBigBudget);
+  pmtiles_source big(std::move(big_reader), kBigBudget);
   const uint64_t big_opened = big_reads->reads();
   const auto want = big.get_all(pts);
   const uint64_t big_decodes = big_reads->reads() - big_opened;
@@ -436,7 +461,7 @@ TEST(SkadiPmtilesSource, BudgetBelowWorkingSet) {
   // room for about 2 of the 33 decoded tiles, then none at all
   for (size_t budget : {size_t(2) * 1024 * 1024 + 4096, size_t(0)}) {
     auto [reader, reads] = counting(fixture().archive);
-    pmtiles_source s(std::move(reader), 13, budget);
+    pmtiles_source s(std::move(reader), budget);
     const uint64_t opened = reads->reads();
     auto shuffled = pts;
     std::vector<size_t> order(pts.size());
@@ -463,11 +488,11 @@ TEST(SkadiPmtilesSource, BudgetBelowWorkingSet) {
 
 TEST(SkadiPmtilesSource, ThreadStress) {
   const auto pts = random_points(20000, 10);
-  pmtiles_source single(memory(fixture().leafy), 13, kBigBudget);
+  pmtiles_source single(memory(fixture().leafy), kBigBudget);
   const auto want = single.get_all(pts);
 
   // a budget of ~6 tiles keeps loads and eviction busy
-  pmtiles_source s(memory(fixture().leafy), 13, 6 * 1024 * 1024 + 8192);
+  pmtiles_source s(memory(fixture().leafy), 6 * 1024 * 1024 + 8192);
   std::atomic<size_t> mismatches{0};
   std::vector<std::thread> threads;
   for (uint32_t t = 0; t < 16; ++t) {
@@ -506,12 +531,11 @@ TEST(SkadiPmtilesSource, ThreadStress) {
 TEST(SkadiPmtilesSource, RangeReader) {
   const world& w = fixture();
   const auto pts = random_points(4000, 11);
-  pmtiles_source local(memory(w.leafy), 13, kBigBudget);
+  pmtiles_source local(memory(w.leafy), kBigBudget);
   const auto want = local.get_all(pts);
 
   auto getter = std::make_shared<fake_getter>(w.leafy);
-  pmtiles_source remote(std::make_unique<range_reader>(getter, "http://fake/x.pmtiles"), 13,
-                        kBigBudget);
+  pmtiles_source remote(std::make_unique<range_reader>(getter, "http://fake/x.pmtiles"), kBigBudget);
   const uint64_t opened = getter->requests;
   EXPECT_GE(opened, 2u);
 
@@ -530,7 +554,7 @@ TEST(SkadiSampleCreate, LocalArchive) {
   const world& w = fixture();
   const temp_archive file(w.leafy);
   const auto pts = random_points(3000, 21);
-  pmtiles_source s13(memory(w.leafy), 13, kBigBudget);
+  pmtiles_source s13(memory(w.leafy), kBigBudget);
   const auto want = s13.get_all(pts);
 
   EXPECT_EQ(skadi::sample::create(elevation_config(file.path))->get_all(pts), want);

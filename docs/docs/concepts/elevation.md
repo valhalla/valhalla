@@ -51,7 +51,7 @@ valhalla_build_config --additional-data-elevation-url https://download.mapterhor
 
 ### Higher resolution where available (z13)
 
-Where Mapterhorn has a high-resolution source such as LiDAR, it publishes zoom 13 and up in regional archives `6-{x}-{y}.pmtiles`. Merge z12 of the planet with the regional archives covering your area into one file.
+Where Mapterhorn has a high-resolution source such as LiDAR, it publishes zoom 13 and up in regional archives `6-{x}-{y}.pmtiles`. Merge z12 of the planet with the regional archives covering your area into one file. `Z` is the max zoom, see [Choosing a max zoom](#choosing-a-max-zoom).
 
 ```bash
 B=5.57,45.67,10.74,48.12    # min_lon,min_lat,max_lon,max_lat of your OSM extract, here Switzerland
@@ -70,7 +70,24 @@ pmtiles merge z12.pmtiles $(for f in "${files[@]}"; do echo ${f%.pmtiles}-z$Z.pm
 valhalla_build_config --additional-data-elevation $PWD/region.pmtiles > config.json
 ```
 
-If `files` is empty, Mapterhorn has no high-resolution data for your area and z12 is all there is. Valhalla uses the highest available zoom, up to 13, at each point, so outside the regional archives the merged file falls back to z12.
+If `files` is empty, Mapterhorn has no high-resolution data for your area and z12 is all there is. Valhalla uses the highest zoom available at each point, so outside the regional archives the merged file falls back to z12.
+
+### Choosing a max zoom
+
+z12 can use Mapterhorn's `planet.pmtiles` directly. Higher zooms need the merge recipe above: they give more precise elevation, but the download is bigger and the elevation build takes longer. The graph tiles stay the same size. Regional archives go up to z18 where the source data allows.
+
+The table below comes from Switzerland, where the terrain is steep enough for elevation to matter, measured on 1340 km of sample routes against Mapterhorn's z17 LiDAR data.
+
+| Max zoom | Pixel size at 47°N | Download (Switzerland) | Elevation error | Slope error | Elevation build time |
+|----------|--------------------|------------------------|-----------------|-------------|----------------------|
+| 12       | 13 m               | 0.3 GB                 | 0.38 m          | 0.40%       | 1x                   |
+| 13       | 6.5 m              | 1.5 GB                 | 0.21 m          | 0.20%       | 1.1x                 |
+| 14       | 3.3 m              | 3.5 GB                 | 0.17 m          | 0.14%       | 3.1x                 |
+| 15       | 1.6 m              | 11 GB                  | 0.16 m          | 0.14%       | 7.8x                 |
+
+Elevation error is the mean difference from the LiDAR data every 30 m along the routes, and slope error is the same over 90 m stretches. Build times are relative to z12. For comparison, the `valhalla_build_elevation` tiles (about 30 m per pixel) are off by 4.0 m and 3.0%.
+
+z13 halves the error of z12. Higher zooms add little on most roads, because Valhalla stores road elevation at most every 32 m. Roads next to steep terrain are the exception: on [a road between the Walensee and a cliff](https://www.openstreetmap.org/way/80574280), z14 cuts the z13 error by more than half.
 
 ## See Also
 

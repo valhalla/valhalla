@@ -24,13 +24,7 @@ std::unique_ptr<baldr::curl_tile_getter_t> make_getter(const boost::property_tre
 
 #ifdef ENABLE_WEBP
 std::unique_ptr<sample> open_pmtiles(std::unique_ptr<byte_reader> reader, const std::string& source) {
-  // Terrarium's vertical step reaches 0.25 m at z13, the step graph tiles store elevation with
-  constexpr uint8_t kMaxElevationZoom = 13;
-  // 1024 decoded PMTiles tiles of 1 MiB each
-  constexpr size_t kPmtilesCacheBytes = size_t(1) << 30;
-
-  auto pmtiles =
-      std::make_unique<pmtiles_source>(std::move(reader), kMaxElevationZoom, kPmtilesCacheBytes);
+  auto pmtiles = std::make_unique<pmtiles_source>(std::move(reader));
   LOG_INFO("Elevation from PMTiles {}: zooms {}-{}", source, int(pmtiles->min_zoom()),
            int(pmtiles->max_zoom()));
   return pmtiles;

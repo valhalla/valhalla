@@ -7,12 +7,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <span>
 #include <vector>
 
 namespace valhalla {
 namespace skadi {
+
+// 1024 decoded tiles of 1 MiB each
+constexpr size_t kDefaultCacheBytes = size_t(1) << 30;
 
 struct pmtiles_cursor;
 
@@ -21,7 +25,9 @@ struct pmtiles_cursor;
 class pmtiles_source final : public sample {
 public:
   // throws on a bad, non-WebP or compressed archive
-  pmtiles_source(std::unique_ptr<byte_reader> reader, uint8_t max_zoom, size_t cache_bytes);
+  pmtiles_source(std::unique_ptr<byte_reader> reader,
+                 size_t cache_bytes = kDefaultCacheBytes,
+                 uint8_t max_zoom = std::numeric_limits<uint8_t>::max());
 
   // reader errors (remote fetches) and corrupt tiles throw
   double get(const midgard::PointLL& coord) override;

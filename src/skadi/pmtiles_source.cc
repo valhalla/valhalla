@@ -193,8 +193,8 @@ struct pmtiles_cursor {
 };
 
 pmtiles_source::pmtiles_source(std::unique_ptr<byte_reader> reader,
-                               uint8_t max_zoom,
-                               size_t cache_bytes)
+                               size_t cache_bytes,
+                               uint8_t max_zoom)
     : reader_(std::move(reader)), archive_(*reader_), cache_(cache_bytes) {
   const pmtiles_header& h = archive_.header();
   if (h.tile_type != pmtiles_tile_type::kWebp) {
@@ -209,8 +209,9 @@ pmtiles_source::pmtiles_source(std::unique_ptr<byte_reader> reader,
   max_zoom_ = std::min({max_zoom, h.max_zoom, kMaxMercatorZoom});
   min_zoom_ = h.min_zoom;
   if (max_zoom_ < min_zoom_) {
-    throw std::runtime_error("Elevation max zoom " + std::to_string(int(max_zoom_)) +
-                             " is below the archive's min zoom " + std::to_string(int(min_zoom_)));
+    throw std::runtime_error("PMTiles elevation archive has no zoom between " +
+                             std::to_string(int(min_zoom_)) + " and " +
+                             std::to_string(int(max_zoom_)));
   }
 }
 
