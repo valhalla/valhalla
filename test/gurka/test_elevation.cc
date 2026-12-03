@@ -700,11 +700,11 @@ void serve(const std::string& url, const std::string& dir, const std::string& ar
 
 TEST(ElevationSources, RemoteHgt) {
   const auto dir = fresh_dir("remote_hgt");
-  serve("127.0.0.1:48007", write_hgt(dir), "");
+  serve("127.0.0.1:28007", write_hgt(dir), "");
   std::filesystem::create_directories(dir + "/fetched");
   const auto map = build_with_elevation(dir, {{"additional_data.elevation", dir + "/fetched"},
                                               {"additional_data.elevation_url",
-                                               "http://127.0.0.1:48007/route-tile/v1/{tilePath}"}});
+                                               "http://127.0.0.1:28007/route-tile/v1/{tilePath}"}});
   EXPECT_TRUE(std::filesystem::exists(dir + "/fetched/N47/N47E010.hgt"));
   expect_height(map);
 }
@@ -712,9 +712,9 @@ TEST(ElevationSources, RemoteHgt) {
 #ifdef ENABLE_WEBP
 TEST(ElevationSources, RemotePmtiles) {
   const auto dir = fresh_dir("remote_pmtiles");
-  serve("127.0.0.1:48008", "", write_archive(dir));
+  serve("127.0.0.1:28008", "", write_archive(dir));
   build_with_elevation(dir, {{"additional_data.elevation_url",
-                              "http://127.0.0.1:48008/route-tar/elevation.pmtiles"}});
+                              "http://127.0.0.1:28008/route-tar/elevation.pmtiles"}});
 }
 #endif
 #endif
