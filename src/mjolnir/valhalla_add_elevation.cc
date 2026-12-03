@@ -32,8 +32,6 @@ std::deque<GraphId> get_tile_ids(const boost::property_tree::ptree& pt,
     return {};
   }
 
-  std::unordered_set<std::string> tiles_set{tiles.begin(), tiles.end()};
-
   std::deque<GraphId> tilequeue;
   GraphReader reader(pt.get_child("mjolnir"));
   std::for_each(std::begin(tiles), std::end(tiles), [&](const auto& tile) {
@@ -125,7 +123,7 @@ int main(int argc, char** argv) {
 
   // we don't want this executable to emit statsd
   config.erase("statsd");
-  ElevationBuilder::Build(config, tile_ids);
+  ElevationBuilder::Build(config, std::move(tile_ids));
   build_stats::get().log_stage(BuildStage::kElevation, config);
 
   // the builder refreshed each touched tile's data hash

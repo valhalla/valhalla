@@ -37,6 +37,11 @@ if(ENABLE_DATA_TOOLS)
     add_dependencies(run-gurka run-${TESTNAME})
   endforeach()
 
+  if(ENABLE_HTTP AND ENABLE_SERVICES)
+    # the remote elevation tests run against test/tile_server.cc
+    target_compile_definitions(gurka_elevation PRIVATE VALHALLA_TEST_TILE_SERVER)
+  endif()
+
   add_dependencies(tests gurka)
   add_dependencies(check run-gurka)
 endif()

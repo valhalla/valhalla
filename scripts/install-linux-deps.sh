@@ -41,6 +41,7 @@ env DEBIAN_FRONTEND=noninteractive sudo apt install --yes --quiet \
     libsqlite3-dev \
     libsqlite3-mod-spatialite \
     libtool \
+    libwebp-dev \
     libzmq3-dev \
     lld \
     locales \
