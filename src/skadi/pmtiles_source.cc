@@ -24,13 +24,8 @@ constexpr uint32_t kTileSize = 512;
 constexpr double kMaxMercatorLat = 85.0511287798066;
 constexpr uint8_t kMaxMercatorZoom = 24;
 constexpr size_t kPixels = size_t(kTileSize) * kTileSize;
-// Smaller batches skip grouping by tile: the deferred list costs more than the lookups it saves
+// Smaller batches skip grouping by tile: sorting costs more than it saves
 constexpr size_t kMinTileGroupedBatch = 16;
-// A deferred point packs its z12 tile x, y (12 bits each) above its index, so one uint64 sorts
-constexpr uint8_t kGroupZoom = 12;
-constexpr int kIndexBits = 40;
-constexpr uint64_t kIndexMask = (uint64_t(1) << kIndexBits) - 1;
-constexpr uint64_t kNoGroup = std::numeric_limits<uint64_t>::max();
 constexpr uint64_t kNoTile = std::numeric_limits<uint64_t>::max();
 constexpr size_t kCursorSlots = 8;
 
@@ -161,15 +156,6 @@ double bilinear(const float v[4], double fu, double fv) {
   return adjust == 0 ? kNoDataValue : value / adjust;
 }
 
-uint64_t group_of(const midgard::PointLL& coord) {
-  const auto p = to_global_pixel(coord.lng(), coord.lat(), kGroupZoom);
-  if (!p) {
-    return kNoGroup;
-  }
-  const tile_key k = tile_of(*p, kGroupZoom);
-  return (uint64_t(k.x) << kGroupZoom | k.y) << kIndexBits;
-}
-
 } // namespace
 
 // Per-batch state, never shared between threads: pinned decoded tiles and memoised availability
@@ -215,28 +201,29 @@ double pmtiles_source::get(const midgard::PointLL& coord) {
 
 std::vector<double> pmtiles_source::get_all(std::span<const midgard::PointLL> coords) {
   std::vector<double> out(coords.size());
-  pmtiles_cursor cursor;
-  if (coords.size() < kMinTileGroupedBatch || coords.size() > kIndexMask) {
+  pmtiles_cursor cursor; // thread-local cache with a few recent tiles
+
+  // Spatial grouping is not possible or not reasonable
+  if (coords.size() < kMinTileGroupedBatch || coords.size() > std::numeric_limits<uint32_t>::max()) {
     for (size_t i = 0; i < coords.size(); ++i) {
       out[i] = get(coords[i], cursor);
     }
     return out;
   }
 
-  // points in other z12 tiles go after, sorted by tile, so the cursor pins one area at a time
-  std::vector<uint64_t> deferred;
-  const uint64_t first_group = group_of(coords[0]);
-  for (size_t i = 0; i < coords.size(); ++i) {
-    const uint64_t group = group_of(coords[i]);
-    if (group == first_group || group == kNoGroup) {
-      out[i] = get(coords[i], cursor);
-    } else {
-      deferred.push_back(group | i);
-    }
+  // Group samples spatially to match underlying tiles for better read locality
+  const uint8_t zoom = std::min(max_zoom_, uint8_t(16)); // uint32_t can hold both (x,y) up to z16
+  std::vector<std::pair<uint32_t, uint32_t>> tile_index_map;
+  tile_index_map.reserve(coords.size());
+  for (uint32_t i = 0; i < coords.size(); ++i) {
+    // a point beyond the Mercator range samples no data in any order
+    const auto p = to_global_pixel(coords[i].lng(), coords[i].lat(), zoom);
+    const tile_key k = p ? tile_of(*p, zoom) : tile_key{};
+    tile_index_map.emplace_back(k.x << zoom | k.y, i);
   }
-  std::sort(deferred.begin(), deferred.end());
-  for (const uint64_t d : deferred) {
-    const size_t i = d & kIndexMask;
+  std::sort(tile_index_map.begin(), tile_index_map.end());
+
+  for (const auto& [group, i] : tile_index_map) {
     out[i] = get(coords[i], cursor);
   }
   return out;
