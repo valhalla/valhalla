@@ -751,6 +751,7 @@ void build_layers(const std::shared_ptr<GraphReader>& reader,
     GraphId opp_edge_id = reader->GetOpposingEdgeId(edge_id, opp_edge, opp_tile);
 
     // add turn restrictions
+    // skip shortcuts which would only duplicate turn restrictions
     if (!edge->is_shortcut()) {
       build_turn_restrictions_layer(turn_restriction_builder, *reader, edge_id, edge, edge_tile, z,
                                     mercator_line, clip_box, generalize, projection);
