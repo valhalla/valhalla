@@ -149,27 +149,6 @@
       }
     },
     {
-      "id": "turn_restrictions_chevrons",
-      "type": "symbol",
-      "source": "valhalla",
-      "source-layer": "turn_restrictions",
-      "minzoom": 17,
-      "maxzoom": 22,
-      "filter": ["==", ["geometry-type"], "LineString"],
-      "layout": {
-        "symbol-placement": "line",
-        "symbol-spacing": 24,
-        "text-field": "›",
-        "text-font": ["Open Sans Bold"],
-        "text-size": 12,
-        "text-offset": [0, 0.25],
-        "text-keep-upright": false,
-        "text-allow-overlap": true,
-        "text-ignore-placement": true
-      },
-      "paint": {"text-color": "#ffffff"}
-    },
-    {
       "id": "turn_restrictions_heads",
       "type": "symbol",
       "source": "valhalla",
