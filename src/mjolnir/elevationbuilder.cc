@@ -270,6 +270,7 @@ sample_tile(GraphTileBuilder& tilebuilder, valhalla::skadi::sample& sample) {
 
   for (auto& [offset, elevation] : edges) {
     const DirectedEdge& directededge = tilebuilder.directededge_builder(elevation.edge);
+    // Get the shape and length
     auto shape = tilebuilder.edgeinfo(&directededge).shape();
     auto length = directededge.length();
 
@@ -368,12 +369,17 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
   uint32_t new_offset = 0;
   for (auto& [offset, elevation] : edges) {
     const DirectedEdge& directededge = tilebuilder.directededge_builder(elevation.edge);
+    auto length = directededge.length();
     const auto first = samples.begin() + elevation.first_point;
+
+    // Grade estimation and max slopes
+    std::tuple<double, double, double, double> forward_grades(0.0, 0.0, 0.0, 0.0);
+    std::tuple<double, double, double, double> reverse_grades(0.0, 0.0, 0.0, 0.0);
 
     // Get the heights at each sampled point.
     std::vector<double> heights(elevation.grade_points);
     if (elevation.interpolated) {
-      // Interpolate between the heights at the beginning and end of the edge
+      // Get height at beginning and end of the edge
       heights[0] = first[0];
       float dh = (first[1] - heights[0]) / heights.size();
       for (size_t i = 1; i < heights.size(); ++i) {
@@ -383,12 +389,11 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
       std::copy_n(first, heights.size(), heights.begin());
     }
 
-    // Compute "weighted" grades and max grades in both directions. Weighted grades between -10
-    // and +15 are mapped to 0..15 for use in costing.
-    std::tuple<double, double, double, double> forward_grades(0.0, 0.0, 0.0, 0.0);
-    std::tuple<double, double, double, double> reverse_grades(0.0, 0.0, 0.0, 0.0);
+    // Compute "weighted" grades as well as max grades in both directions. Valid range
+    // for weighted grades is between -10 and +15 which is then mapped to a value
+    // between 0 to 15 for use in costing.
     auto grades = valhalla::skadi::weighted_grade(heights, POSTING_INTERVAL);
-    if (directededge.length() < kMinimumInterval) {
+    if (length < kMinimumInterval) {
       // Keep the default grades - but set the mean elevation
       forward_grades = std::make_tuple(0.0, 0.0, 0.0, std::get<3>(grades));
       reverse_grades = std::make_tuple(0.0, 0.0, 0.0, std::get<3>(grades));
@@ -399,25 +404,35 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
       std::reverse(heights.begin(), heights.end());
       reverse_grades = valhalla::skadi::weighted_grade(heights, POSTING_INTERVAL);
     }
-    elevation.weighted_grade = {static_cast<uint32_t>(std::get<0>(forward_grades) * .6 + 6.5),
-                                static_cast<uint32_t>(std::get<0>(reverse_grades) * .6 + 6.5)};
+
+    float mean_elevation = std::get<3>(forward_grades);
+    uint32_t forward_grade = static_cast<uint32_t>(std::get<0>(forward_grades) * .6 + 6.5);
+    uint32_t reverse_grade = static_cast<uint32_t>(std::get<0>(reverse_grades) * .6 + 6.5);
+    elevation.weighted_grade = {forward_grade, reverse_grade};
     elevation.max_up_slope = {float(std::get<1>(forward_grades)), float(std::get<1>(reverse_grades))};
     elevation.max_down_slope = {float(std::get<2>(forward_grades)),
                                 float(std::get<2>(reverse_grades))};
 
+    // Store the new edge info offset
+    elevation.new_offset = new_offset;
+
     // Encode elevation along the edge and add to EdgeInfo along with the mean elevation.
+    // Skip for shortcuts as they are resolved into underlying edges before reading elevation.
+    // Skip for bridges, tunnels and ferries/rail-shuttles as elevation for them should be
+    // linearly interpolated between nodes and runtime does this.
+    // Increment the new edge info offset.
     std::vector<int8_t> encoded;
     if (elevation.profile_points > 0) {
       auto wayid = tilebuilder.edgeinfo(&directededge).wayid();
       const auto profile = first + elevation.grade_points;
       encoded = encode_edge_elevation({profile, profile + elevation.profile_points}, wayid);
     }
-    float mean_elevation = std::get<3>(forward_grades);
-    elevation.new_offset = new_offset;
     new_offset += tilebuilder.set_elevation(offset, mean_elevation, std::move(encoded));
   }
 
+  // Iterate through the directed edges
   for (uint32_t i = 0; i < tilebuilder.header()->directededgecount(); ++i) {
+    // Get a writeable reference to the directed edge
     DirectedEdge& directededge = tilebuilder.directededge_builder(i);
     const EdgeElevation& elevation = edges.at(directededge.edgeinfo_offset());
 
