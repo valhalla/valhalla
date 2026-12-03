@@ -69,12 +69,13 @@ void TimeDistanceBSSMatrix::Expand(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es =
+  EdgeStatusTile& tile_status =
       (mode == travel_mode_t::kPedestrian ? pedestrian_edgestatus_ : bicycle_edgestatus_)
-          .GetPtr(edgeid, tile);
+          .GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
 
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
       continue;

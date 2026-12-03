@@ -81,9 +81,10 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile);
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
       continue;
