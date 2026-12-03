@@ -2,6 +2,7 @@
 
 #include <valhalla/baldr/graphid.h>
 #include <valhalla/baldr/graphtile.h>
+#include <valhalla/midgard/sequence.h>
 
 #include <unordered_map>
 
@@ -59,28 +60,13 @@ public:
    */
   EdgeStatus() = default;
 
-  // in order no to delete objects twice in destructor we should explicitly
-  // forbid copying
-  EdgeStatus(const EdgeStatus&) = delete;
-  EdgeStatus& operator=(const EdgeStatus&) = delete;
   EdgeStatus(EdgeStatus&&) = default;
   EdgeStatus& operator=(EdgeStatus&&) = default;
-
-  /**
-   * Destructor. Delete any allocated EdgeStatusInfo arrays.
-   */
-  ~EdgeStatus() {
-    clear();
-  }
 
   /**
    * Clear the EdgeStatusInfo arrays and the edge status map.
    */
   void clear() {
-    // Delete any allocated arrays for tiles within the map.
-    for (auto& iter : edgestatus_) {
-      delete[] iter.second;
-    }
     edgestatus_.clear();
   }
 
@@ -105,9 +91,9 @@ public:
     } else {
       // Tile is not in the map. Add an array of EdgeStatusInfo, sized to
       // the number of directed edges in the specified tile.
-      auto inserted = edgestatus_.emplace(edgeid.tile_value() | SHIFT_path_id(path_id),
-                                          new EdgeStatusInfo[tile->header()->directededgecount()]);
-      inserted.first->second[edgeid.id()] = {set, index};
+      auto& statuses = edgestatus_[edgeid.tile_value() | SHIFT_path_id(path_id)];
+      statuses.map_anonymous(tile->header()->directededgecount());
+      statuses[edgeid.id()] = {set, index};
     }
   }
 
@@ -161,17 +147,18 @@ public:
     } else {
       // Tile is not in the map. Add an array of EdgeStatusInfo, sized to
       // the number of directed edges in the specified tile.
-      auto inserted = edgestatus_.emplace(edgeid.tile_value() | SHIFT_path_id(path_id),
-                                          new EdgeStatusInfo[tile->header()->directededgecount()]);
-      return &(inserted.first->second)[edgeid.id()];
+      auto& statuses = edgestatus_[edgeid.tile_value() | SHIFT_path_id(path_id)];
+      statuses.map_anonymous(tile->header()->directededgecount());
+      return &statuses[edgeid.id()];
     }
   }
 
 private:
   // Edge status - keys are the tile Ids (level and tile Id) and the
-  // values are dynamically allocated arrays of EdgeStatusInfo (sized
-  // based on the directed edge count within the tile).
-  std::unordered_map<uint32_t, EdgeStatusInfo*> edgestatus_;
+  // values are arrays of EdgeStatusInfo (sized based on the directed edge
+  // count within the tile). They are anonymous mappings, zero (unreached)
+  // until written, so only the pages a search writes take memory.
+  std::unordered_map<uint32_t, midgard::mem_map<EdgeStatusInfo>> edgestatus_;
 };
 
 } // namespace thor

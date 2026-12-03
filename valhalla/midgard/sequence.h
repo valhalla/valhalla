@@ -73,7 +73,8 @@ inline void* mmap(void* addr, size_t length, int prot, int flags, int fd, long l
   DWORD access = 0;
   DWORD protect = 0;
   if ((prot & PROT_WRITE)) {
-    if ((flags & MAP_PRIVATE)) {
+    // nothing else can see an anonymous mapping, so it needs no copy-on-write
+    if ((flags & MAP_PRIVATE) && !(flags & MAP_ANONYMOUS)) {
       access = FILE_MAP_COPY;
       protect = PAGE_WRITECOPY;
     } else {
@@ -91,7 +92,11 @@ inline void* mmap(void* addr, size_t length, int prot, int flags, int fd, long l
   }
 
   void* map = nullptr;
-  HANDLE mapped_handle = ::CreateFileMapping(file_handle, nullptr, protect, 0, 0, nullptr);
+  // a size of 0 maps the whole file, but an anonymous mapping has no file, so pass its length
+  const unsigned long long size = file_handle == INVALID_HANDLE_VALUE ? length : 0;
+  HANDLE mapped_handle =
+      ::CreateFileMapping(file_handle, nullptr, protect, (DWORD)((size >> 32) & 0xffffffffUL),
+                          (DWORD)(size & 0xffffffffUL), nullptr);
   if (mapped_handle) {
     map = ::MapViewOfFile(mapped_handle, access, (DWORD)((offset >> 32) & 0xffffffffUL),
                           (DWORD)(offset & 0xffffffffUL), 0);
@@ -204,6 +209,20 @@ public:
   void
   map_readonly(const std::string& new_file_name, size_t new_count, int advice = POSIX_MADV_NORMAL) {
     map(new_file_name, new_count, advice, true /* readonly */);
+  }
+
+  // map zeroed memory not backed by a file, pages only take memory once written
+  void map_anonymous(size_t new_count) {
+    unmap();
+    if (new_count > 0) {
+      ptr = mmap(nullptr, new_count * sizeof(T), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS,
+                 -1, 0);
+      if (ptr == MAP_FAILED) {
+        ptr = nullptr;
+        throw std::runtime_error(std::string("mmap: ") + strerror(errno));
+      }
+      count = new_count;
+    }
   }
 
   // drop the map
