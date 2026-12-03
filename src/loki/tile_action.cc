@@ -470,7 +470,7 @@ void add_turn_restriction(TurnRestrictionLayerBuilder& tr_builder,
 }
 
 // adds the restrictions whose from or to edge is this edge or its opposing edge, so every tile
-// with either of them has the restriction
+// with either of them renders the restriction
 void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
                                    GraphReader& reader,
                                    const GraphId edge_id,
@@ -500,11 +500,14 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
   auto add_simple_restriction = [&](const GraphId from_edge_id, const DirectedEdge* from_edge,
                                     const graph_tile_ptr& from_tile, const GraphId to_edge_id,
                                     const DirectedEdge* to_edge, const graph_tile_ptr& to_tile) {
+    uint64_t vt_id = from_edge_id.value * kMaxTurnRestrictionEdges + to_edge->localedgeidx();
     const TurnRestrictionProps props{
-        .id = from_edge_id.value * kMaxTurnRestrictionEdges + to_edge->localedgeidx(),
+        .id = vt_id,
         .from_edge_id = from_edge_id,
         .to_edge_id = to_edge_id,
     };
+
+    // there'll be duplicates across MVT tile borders
     if (!tr_builder.add_unique_id(props.id)) {
       return;
     }
@@ -556,7 +559,7 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
       via_edge_ids += ",";
     }
 
-    // only include the to edge in the bearing computation
+    // for bearing computation we only want to consider the "to" edge
     const size_t head_start = full_shape.size() - 1;
     const DirectedEdge* to_edge = reader.directededge(to_edge_id, tile);
     if (!to_edge) {
@@ -597,7 +600,8 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
     GraphId opp_edge_id;
     if (!node_in_tile) {
       opp_edge_id = reader.GetOpposingEdgeId(edge_id, opp_edge, opp_tile);
-      if (opp_edge && opp_edge->localedgeidx() >= kMaxTurnRestrictionEdges) {
+      if (opp_edge && (opp_edge->localedgeidx() >= kMaxTurnRestrictionEdges ||
+                       !(opp_edge->forwardaccess() & kSimpleTurnRestrictionAccess))) {
         opp_edge = nullptr;
       }
     }
@@ -612,13 +616,17 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
         }
         const GraphId out_edge_id(node_id.tileid(), node_id.level(), node->edge_index() + i);
 
-        // turning from our edge onto this one
+        // turning from our edge onto this one. only_* restrictions forbid every other edge,
+        // which also includes the from's opposing, so we need to check if the opposing is
+        // not a oneway
         const auto local_idx = out_edge.localedgeidx();
-        if (local_idx < kMaxTurnRestrictionEdges && (mask & (1 << local_idx))) {
+        if (local_idx < kMaxTurnRestrictionEdges && (mask & (1 << local_idx)) &&
+            (out_edge.forwardaccess() & kSimpleTurnRestrictionAccess)) {
           add_simple_restriction(edge_id, edge, edge_tile, out_edge_id, &out_edge, node_tile);
         }
 
         // turning from this outgoing's opposing edge onto our opposing edge
+        // only in case the via node is outside of the tile
         if (opp_edge) {
           graph_tile_ptr in_tile = node_tile;
           const DirectedEdge* in_edge = nullptr;
@@ -665,10 +673,12 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
       std::vector<GraphId> vias;
       vias.reserve(cr.via_count());
       bool vias_complete = true;
+      auto opp_tile = edge_tile;
       cr.WalkVias([&](const GraphId* via) {
-        const GraphId opp_via = reader.GetOpposingEdgeId(*via);
+        const GraphId opp_via = reader.GetOpposingEdgeId(*via, opp_tile);
         vias_complete = opp_via.is_valid();
         vias.push_back(opp_via);
+        // stop walking if the opposing tile doesn't exist anymore
         return vias_complete ? WalkingVia::KeepWalking : WalkingVia::StopWalking;
       });
       const GraphId from_edge_id = reader.GetOpposingEdgeId(edge_id);

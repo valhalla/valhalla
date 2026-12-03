@@ -289,7 +289,7 @@ TEST(VectorTilesTurnRestrictions, Simple) {
   )";
   const gurka::ways ways = {
       {"AB", {{"highway", "residential"}}},
-      {"BC", {{"highway", "residential"}}},
+      {"BC", {{"highway", "residential"}, {"oneway", "-1"}}},
       {"FB", {{"highway", "residential"}}},
       {"BH", {{"highway", "residential"}}},
   };
@@ -298,7 +298,7 @@ TEST(VectorTilesTurnRestrictions, Simple) {
         {gurka::node_member, "B", "via"},
         {gurka::way_member, "FB", "to"}},
        {{"type", "restriction"}, {"restriction", "no_left_turn"}}},
-      // becomes a prohibition onto every other edge at B, including the U-turn
+      // becomes a prohibition onto every other edge at B, including the U-turn, B->C isn't drivable
       {{{gurka::way_member, "BH", "from"},
         {gurka::node_member, "B", "via"},
         {gurka::way_member, "FB", "to"}},
@@ -321,7 +321,6 @@ TEST(VectorTilesTurnRestrictions, Simple) {
   const std::set<std::pair<uint64_t, uint64_t>> expected = {
       {edge_id("A", "B"), edge_id("B", "F")},
       {edge_id("H", "B"), edge_id("B", "A")},
-      {edge_id("H", "B"), edge_id("B", "C")},
       {edge_id("H", "B"), edge_id("B", "H")},
   };
   for (const auto* features : {&lines, &heads}) {
@@ -337,7 +336,7 @@ TEST(VectorTilesTurnRestrictions, Simple) {
   // arrow heads point along the restricted edge
   const auto north = heads.at({edge_id("A", "B"), edge_id("B", "F")}).bearing;
   EXPECT_TRUE(north <= 1 || north >= 359) << north;
-  EXPECT_NEAR(heads.at({edge_id("H", "B"), edge_id("B", "C")}).bearing, 90, 1);
+  EXPECT_NEAR(heads.at({edge_id("H", "B"), edge_id("B", "A")}).bearing, 270, 1);
   EXPECT_NEAR(heads.at({edge_id("H", "B"), edge_id("B", "H")}).bearing, 180, 1);
 
   // and the layer can be excluded
