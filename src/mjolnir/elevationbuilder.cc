@@ -414,7 +414,7 @@ void add_elevations_to_single_tile(GraphReader& graphreader,
     }
     float mean_elevation = std::get<3>(forward_grades);
     elevation.new_offset = new_offset;
-    new_offset += tilebuilder.set_elevation(offset, mean_elevation, encoded);
+    new_offset += tilebuilder.set_elevation(offset, mean_elevation, std::move(encoded));
   }
 
   for (uint32_t i = 0; i < tilebuilder.header()->directededgecount(); ++i) {
