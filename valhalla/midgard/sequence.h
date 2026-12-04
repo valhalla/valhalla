@@ -127,9 +127,20 @@ namespace midgard {
 
 template <class T> class mem_map {
 public:
-  // non-copyable
-  mem_map(mem_map&&) = default;
-  mem_map& operator=(mem_map&&) = default;
+  // non-copyable, a move empties the source so only one unmaps
+  mem_map(mem_map&& other) noexcept
+      : ptr(std::exchange(other.ptr, nullptr)), count(std::exchange(other.count, 0)),
+        file_name(std::move(other.file_name)) {
+  }
+  mem_map& operator=(mem_map&& other) {
+    if (this != &other) {
+      unmap();
+      ptr = std::exchange(other.ptr, nullptr);
+      count = std::exchange(other.count, 0);
+      file_name = std::move(other.file_name);
+    }
+    return *this;
+  }
   mem_map(const mem_map&) = delete;
   mem_map& operator=(const mem_map&) = delete;
 
