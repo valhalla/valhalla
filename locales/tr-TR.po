@@ -572,12 +572,12 @@ msgstr "Feribota binin."
 #. e.g. Take the Millersburg Ferry.
 msgctxt "instructions.enter_ferry.phrases.1"
 msgid "Take the <STREET_NAMES>."
-msgstr "<STREET_NAMES> yönüne dönün."
+msgstr "Feribota binin: <STREET_NAMES>."
 
 #. e.g. Take the Bridgeport - Port Jefferson Ferry.
 msgctxt "instructions.enter_ferry.phrases.2"
 msgid "Take the <STREET_NAMES> <FERRY_LABEL>."
-msgstr "<STREET_NAMES> yönüne dönün <FERRY_LABEL>."
+msgstr "<FERRY_LABEL>a binin: <STREET_NAMES>."
 
 #. e.g. Take the ferry toward Cape May.
 msgctxt "instructions.enter_ferry.phrases.3"
@@ -624,12 +624,12 @@ msgstr "Feribota binin."
 #. e.g. Take the Millersburg Ferry.
 msgctxt "instructions.enter_ferry_verbal.phrases.1"
 msgid "Take the <STREET_NAMES>."
-msgstr "<STREET_NAMES> yönüne dönün."
+msgstr "Feribota binin: <STREET_NAMES>."
 
 #. e.g. Take the Bridgeport - Port Jefferson Ferry.
 msgctxt "instructions.enter_ferry_verbal.phrases.2"
 msgid "Take the <STREET_NAMES> <FERRY_LABEL>."
-msgstr "<STREET_NAMES> yönüne dönün <FERRY_LABEL>."
+msgstr "<FERRY_LABEL>a binin: <STREET_NAMES>."
 
 #. e.g. Take the ferry toward Cape May.
 msgctxt "instructions.enter_ferry_verbal.phrases.3"
@@ -710,7 +710,7 @@ msgstr "Döner kavşağa girin ve <ROUNDABOUT_EXIT_STREET_NAMES> yönüne çık�
 #. e.g. Enter the roundabout and take the exit onto US 322/Main Street. Continue on US 322.
 msgctxt "instructions.enter_roundabout.phrases.6"
 msgid "Enter the roundabout and take the exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continue on <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Döner kavşağa girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın.<ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin."
+msgstr "Döner kavşağa girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın. <ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin."
 
 #. e.g. Enter the roundabout and take the exit toward Baltimore.
 msgctxt "instructions.enter_roundabout.phrases.7"
@@ -750,7 +750,7 @@ msgstr "<STREET_NAMES> yoluna girin ve <ROUNDABOUT_EXIT_STREET_NAMES> yönüne �
 #. e.g. Enter Dupont Circle and take the exit onto US 322/Main Street. Continue on US 322.
 msgctxt "instructions.enter_roundabout.phrases.14"
 msgid "Enter <STREET_NAMES> and take the exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continue on <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "<STREET_NAMES> yoluna girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın.<ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin."
+msgstr "<STREET_NAMES> yoluna girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın. <ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin."
 
 #. e.g. Enter Dupont Circle and take the exit toward Baltimore.
 msgctxt "instructions.enter_roundabout.phrases.15"
@@ -2324,7 +2324,7 @@ msgstr "<STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne yürüyün."
 #. e.g. Walk south on North Prince Street/US 222/PA 272. Continue on US 222/PA 272.
 msgctxt "instructions.start.phrases.10"
 msgid "Walk <CARDINAL_DIRECTION> on <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "<BEGIN_STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne yürüyün.<STREET_NAMES> üzerinde devam edin."
+msgstr "<BEGIN_STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne yürüyün. <STREET_NAMES> üzerinde devam edin."
 
 #. e.g. Bike east.
 #. e.g. Bike north.
@@ -3030,7 +3030,7 @@ msgstr "<STREET_NAMES> yönüne <RELATIVE_DIRECTION>a dönün."
 #. e.g. Turn left onto North Bond Street/US 1 Business/MD 924. Continue on MD 924.
 msgctxt "instructions.turn.phrases.2"
 msgid "Turn <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "<BEGIN_STREET_NAMES> yönüne <RELATIVE_DIRECTION>a dönün.<STREET_NAMES> üzerinde devam edin."
+msgstr "<BEGIN_STREET_NAMES> yönüne <RELATIVE_DIRECTION>a dönün. <STREET_NAMES> üzerinde devam edin."
 
 #. e.g. Turn right to stay on Sunstone Drive.
 msgctxt "instructions.turn.phrases.3"
