@@ -225,8 +225,8 @@
     "enter_ferry": {
       "phrases": {
         "0": "Feribota binin.",
-        "1": "<STREET_NAMES> yönüne dönün.",
-        "2": "<STREET_NAMES> yönüne dönün <FERRY_LABEL>.",
+        "1": "Feribota binin: <STREET_NAMES>.",
+        "2": "<FERRY_LABEL>a binin: <STREET_NAMES>.",
         "3": "<TOWARD_SIGN> işaretine doğru feribota binin."
       },
       "empty_street_name_labels": [
@@ -243,8 +243,8 @@
     "enter_ferry_verbal": {
       "phrases": {
         "0": "Feribota binin.",
-        "1": "<STREET_NAMES> yönüne dönün.",
-        "2": "<STREET_NAMES> yönüne dönün <FERRY_LABEL>.",
+        "1": "Feribota binin: <STREET_NAMES>.",
+        "2": "<FERRY_LABEL>a binin: <STREET_NAMES>.",
         "3": "<TOWARD_SIGN> işaretine doğru feribota binin."
       },
       "empty_street_name_labels": [
@@ -266,7 +266,7 @@
         "3": "Döner kavşağa girin ve <ORDINAL_VALUE> çıkıştan <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın. <ROUNDABOUT_EXIT_STREET_NAMES> yönüne devam edin.",
         "4": "Döner kavşağa girin ve <ORDINAL_VALUE> çıkıştan <TOWARD_SIGN> işaretine doğru çıkın.",
         "5": "Döner kavşağa girin ve <ROUNDABOUT_EXIT_STREET_NAMES> yönüne çıkın.",
-        "6": "Döner kavşağa girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın.<ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin.",
+        "6": "Döner kavşağa girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın. <ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin.",
         "7": "Döner kavşağa girin ve <TOWARD_SIGN> işaretine doğru çıkın.",
         "8": "<STREET_NAMES> yoluna girin",
         "9": "<STREET_NAMES> yoluna girin ve <ORDINAL_VALUE> çıkıştan çıkın.",
@@ -274,7 +274,7 @@
         "11": "<STREET_NAMES> yoluna girin ve <ORDINAL_VALUE> çıkıştan <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın. <ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin.",
         "12": "<STREET_NAMES> yoluna girin ve <ORDINAL_VALUE> çıkıştan <TOWARD_SIGN> işaretine doğru çıkın.",
         "13": "<STREET_NAMES> yoluna girin ve <ROUNDABOUT_EXIT_STREET_NAMES> yönüne çıkın.",
-        "14": "<STREET_NAMES> yoluna girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın.<ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin.",
+        "14": "<STREET_NAMES> yoluna girin ve <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> yönüne çıkın. <ROUNDABOUT_EXIT_STREET_NAMES> üzerinde devam edin.",
         "15": "<STREET_NAMES> yoluna girin ve <TOWARD_SIGN> işaretine doğru çıkın."
       },
       "empty_street_name_labels": [
@@ -782,7 +782,7 @@
         "6": "<BEGIN_STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne doğru sürün. <STREET_NAMES> üzerinde devam edin.",
         "8": "<CARDINAL_DIRECTION> yönüne yürüyün.",
         "9": "<STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne yürüyün.",
-        "10": "<BEGIN_STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne yürüyün.<STREET_NAMES> üzerinde devam edin.",
+        "10": "<BEGIN_STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne yürüyün. <STREET_NAMES> üzerinde devam edin.",
         "16": "<CARDINAL_DIRECTION> yönüne bisikletinizle ilerleyin.",
         "17": "<STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne bisikletinizle ilerleyin.",
         "18": "<BEGIN_STREET_NAMES> üzerinde <CARDINAL_DIRECTION> yönüne bisikletinizle ilerleyin. <STREET_NAMES> üzerinde devam edin."
@@ -1030,7 +1030,7 @@
       "phrases": {
         "0": "<RELATIVE_DIRECTION>a dönün.",
         "1": "<STREET_NAMES> yönüne <RELATIVE_DIRECTION>a dönün.",
-        "2": "<BEGIN_STREET_NAMES> yönüne <RELATIVE_DIRECTION>a dönün.<STREET_NAMES> üzerinde devam edin.",
+        "2": "<BEGIN_STREET_NAMES> yönüne <RELATIVE_DIRECTION>a dönün. <STREET_NAMES> üzerinde devam edin.",
         "3": "<STREET_NAMES> üzerinde kalmak için <RELATIVE_DIRECTION>a dönün.",
         "4": "<JUNCTION_NAME> kavşağında <RELATIVE_DIRECTION>a dönün.",
         "5": "<TOWARD_SIGN> işaretine doğru <RELATIVE_DIRECTION>a dönün."
