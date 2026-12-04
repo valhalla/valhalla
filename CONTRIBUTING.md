@@ -11,14 +11,21 @@ There are many ways to make meaningful contributions to the project:
 
 ## Generative AI usage
 
-While we absolutely accept AI usage for Valhalla (and its related projects), we require the following guidelines to be followed:
+We accept AI usage for Valhalla and its related projects, but require the following guidelines to be followed:
 
-1. The human developer understood every line of code written and verifies that the proposed implementation is actually working
-2. PR description (re-)written by a human is non-negotiable
-3. contrived AI logic with weird generic variable names should be rewritten to match human perception
-4. non-obvious code changes should be commented on _inline_ (not in the PR description!)
+### Code 
 
-2. & 3. are pretty subjective, where we have a lot more patience. However, PRs ignoring these guidelines entirely, might be closed without further notice. And the worst offenders might get blocked from the Valhalla organization.
+We think it is absolutely necessary for the contributor to understand submitted code changes, and to verify that the proposed code changes work as intended before submitting a pull request. Besides that, please read the changes your LLM made and reflect for a minute before submitting: would a human have made similar code changes? Do the patterns and naming conventions used follow human logic? 
+
+Also, please comment on any non self-explanatory changes _inline_ instead of the PR description. 
+
+### Issue and descriptions 
+
+These _have_ to be written by you, a human. We would like to know what motivated you to open the issue/PR. You are allowed to include LLM generated output alongside it, but put it in a collapsible `<detail></detail>` section so that we can focus on the human part of the conversation. 
+
+### Violating these guidelines 
+
+If we think you violated any of these guidelines, we may close your issue/PR without warning. Repeated offenders may be blocked from the Valhalla organization. 
 
 ## Code contributions
 
