@@ -93,7 +93,7 @@ inline void* mmap(void* addr, size_t length, int prot, int flags, int fd, long l
 
   void* map = nullptr;
   // a size of 0 maps the whole file, but an anonymous mapping has no file, so pass its length
-  const unsigned long long size = file_handle == INVALID_HANDLE_VALUE ? length : 0;
+  const unsigned long long size = (flags & MAP_ANONYMOUS) ? length : 0;
   HANDLE mapped_handle =
       ::CreateFileMapping(file_handle, nullptr, protect, (DWORD)((size >> 32) & 0xffffffffUL),
                           (DWORD)(size & 0xffffffffUL), nullptr);

@@ -4,6 +4,7 @@
 #include <valhalla/baldr/graphtile.h>
 #include <valhalla/midgard/sequence.h>
 
+#include <type_traits>
 #include <unordered_map>
 
 // handy macro for shifting the 7bit path index value so that it can be or'd with the tile/level id
@@ -45,6 +46,9 @@ struct EdgeStatusInfo {
     return static_cast<EdgeSet>(set_);
   }
 };
+
+// mapped arrays skip construction
+static_assert(std::is_trivially_copyable_v<EdgeStatusInfo>);
 
 /**
  * Class to define / lookup the status and index of an edge in the edge label
@@ -89,11 +93,7 @@ public:
     if (p != edgestatus_.end()) {
       p->second[edgeid.id()] = {set, index};
     } else {
-      // Tile is not in the map. Add an array of EdgeStatusInfo, sized to
-      // the number of directed edges in the specified tile.
-      auto& statuses = edgestatus_[edgeid.tile_value() | SHIFT_path_id(path_id)];
-      statuses.map_anonymous(tile->header()->directededgecount());
-      statuses[edgeid.id()] = {set, index};
+      Map(edgeid.tile_value() | SHIFT_path_id(path_id), tile)[edgeid.id()] = {set, index};
     }
   }
 
@@ -145,15 +145,23 @@ public:
     if (p != edgestatus_.end()) {
       return &p->second[edgeid.id()];
     } else {
-      // Tile is not in the map. Add an array of EdgeStatusInfo, sized to
-      // the number of directed edges in the specified tile.
-      auto& statuses = edgestatus_[edgeid.tile_value() | SHIFT_path_id(path_id)];
-      statuses.map_anonymous(tile->header()->directededgecount());
-      return &statuses[edgeid.id()];
+      return &Map(edgeid.tile_value() | SHIFT_path_id(path_id), tile)[edgeid.id()];
     }
   }
 
 private:
+  EdgeStatusInfo* Map(const uint32_t key, const baldr::graph_tile_ptr& tile) {
+    auto& statuses = edgestatus_[key];
+    try {
+      statuses.map_anonymous(tile->header()->directededgecount());
+    } catch (...) {
+      // don't leave a null array behind
+      edgestatus_.erase(key);
+      throw;
+    }
+    return statuses.get();
+  }
+
   // Edge status - keys are the tile Ids (level and tile Id) and the
   // values are arrays of EdgeStatusInfo (sized based on the directed edge
   // count within the tile). They are anonymous mappings, zero (unreached)
