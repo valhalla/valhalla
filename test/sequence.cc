@@ -225,6 +225,20 @@ TEST(Sequence, Iterator) {
   EXPECT_EQ(i.position(), 0) << "Pre-decrement operator wasn't right";
 }
 
+TEST(Sequence, MemMapMove) {
+  mem_map<int> a;
+  a.map_anonymous(1024);
+  int* data = a.get();
+  mem_map<int> b(std::move(a));
+  EXPECT_EQ(a.get(), nullptr);
+  EXPECT_EQ(b.get(), data);
+  mem_map<int> c;
+  c = std::move(b);
+  EXPECT_EQ(b.get(), nullptr);
+  EXPECT_EQ(c.get(), data);
+  EXPECT_EQ(c.size(), 1024);
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
