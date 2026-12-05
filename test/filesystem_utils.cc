@@ -4,7 +4,9 @@
 
 #include <array>
 #include <filesystem>
+#include <future>
 #include <list>
+#include <shared_mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -110,4 +112,25 @@ TEST(Filesystem, save_file_invalid_input) {
 
   for (const auto& test : tests)
     EXPECT_FALSE(vfs::save<std::string>(test)) << "FAILED " << test;
+}
+
+TEST(Filesystem, RenameReplaceWaitsForReaders) {
+  const auto base = stdfs::temp_directory_path() / "rename_replace_lock";
+  stdfs::create_directories(base);
+  ASSERT_TRUE(vfs::save(base / "from", std::string("new")));
+  ASSERT_TRUE(vfs::save(base / "to", std::string("old")));
+
+  std::shared_lock reader(vfs::rename_mutex());
+  auto renamed =
+      std::async(std::launch::async, [&] { vfs::rename_replace(base / "from", base / "to"); });
+  EXPECT_EQ(renamed.wait_for(std::chrono::milliseconds(100)), std::future_status::timeout);
+  EXPECT_TRUE(stdfs::exists(base / "from"));
+
+  reader.unlock();
+  renamed.get();
+  EXPECT_FALSE(stdfs::exists(base / "from"));
+  std::ifstream in(base / "to");
+  EXPECT_EQ(std::string(std::istreambuf_iterator<char>(in), {}), "new");
+
+  stdfs::remove_all(base);
 }
