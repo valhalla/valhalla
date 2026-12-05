@@ -4,6 +4,7 @@
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
+   * FIXED: Link reclassification no longer cuts a link short at minor roads below the exit road's hierarchy level [#6572](https://github.com/valhalla/valhalla/pull/6572)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
 
