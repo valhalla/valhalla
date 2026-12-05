@@ -112,7 +112,14 @@ graph_tile_ptr GraphTile::Create(const std::string& tile_dir,
   file_location /= FileSuffix(graphid.tile_base());
 
   // first try to open uncompressed, then try compressed file
-  std::ifstream file(file_location, std::ios::in | std::ios::binary | std::ios::ate);
+  std::ifstream file;
+  {
+    // reader-writer lock so that rename_replace can only occur in one thread at a time, concurrent
+    // reads from file.open are still allowed. In certain environments e.g. Docker Desktop with bind
+    // mounted host filesystem an open during rename can fail with ENOENT.
+    std::shared_lock lock(filesystem_utils::rename_mutex());
+    file.open(file_location, std::ios::in | std::ios::binary | std::ios::ate);
+  }
   if (file.is_open()) {
     // Read binary file into memory. TODO - protect against failure to allocate memory
     size_t filesize = file.tellg();

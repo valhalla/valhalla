@@ -1,5 +1,7 @@
 #include "filesystem_utils.h"
 
+#include <mutex>
+
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN 1
@@ -15,9 +17,15 @@
 
 namespace valhalla::filesystem_utils {
 
+std::shared_mutex& rename_mutex() {
+  static std::shared_mutex mutex;
+  return mutex;
+}
+
 void rename_replace(const std::filesystem::path& from,
                     const std::filesystem::path& to,
                     std::error_code& ec) {
+  std::unique_lock lock(rename_mutex());
 #ifdef _WIN32
   // POSIX-semantics rename: atomic and, like Linux, tolerant of readers holding the
   // old target open. Needs Windows 10 1709+ at runtime; older systems hit the fallback.

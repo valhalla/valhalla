@@ -5,6 +5,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <shared_mutex>
 #include <thread>
 
 #ifdef _WIN32
@@ -29,6 +30,13 @@ inline std::time_t last_write_time_t(const std::filesystem::path& p) {
 template <typename T> concept has_data = requires(const T& t) {
   t.data();
 };
+
+/**
+ * Held exclusively by rename_replace. Hold it shared while opening a file that another thread
+ * may be replacing: some filesystems (e.g. Docker Desktop bind mounts) let an open() fail with
+ * ENOENT while a rename over the target is in flight.
+ */
+std::shared_mutex& rename_mutex();
 
 /**
  * Renames `from` to `to`, replacing `to` if it exists, mirroring POSIX rename:
