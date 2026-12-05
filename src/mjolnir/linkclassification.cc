@@ -1,3 +1,4 @@
+#include "baldr/tilehierarchy.h"
 #include "midgard/util.h"
 #include "mjolnir/node_expander.h"
 #include "mjolnir/osmdata.h"
@@ -379,8 +380,11 @@ struct LinkGraphBuilder {
     // Add new edge to the graph
     AddGraphEdge(parent, graph_idx, in_edge_idx);
 
-    // Check "stop criterions" only if this link intersects a "major" road
-    if (bundle.node.non_link_edge_ && rc <= static_cast<uint32_t>(RoadClass::kResidential)) {
+    // Check "stop criterions" only if this link intersects a "major" road on the exit road's
+    // hierarchy level (or above), so a minor road can't demote a ramp to a finer level
+    if (bundle.node.non_link_edge_ && rc <= static_cast<uint32_t>(RoadClass::kResidential) &&
+        TileHierarchy::get_level(static_cast<RoadClass>(rc)) <=
+            TileHierarchy::get_level(static_cast<RoadClass>(graph_.front().classification))) {
       const auto edge_tags = WayTags::Parse(*data_.ways[in_edge.wayindex_], data_.osmdata);
       // We should stop if this node contains a destination road or if it doesn't belong
       // to any path from the root to a destination road
