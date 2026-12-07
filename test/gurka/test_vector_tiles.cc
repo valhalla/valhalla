@@ -45,8 +45,25 @@ struct linestring_handler_t {
 } // namespace
 
 TEST(VectorTilesBasic, ConfigFail) {
-  // zoom config with descending levels fails
   auto config = test::make_config(std::filesystem::temp_directory_path().generic_string());
+
+  // a max zoom at or above the last road class' min zoom works, below fails
+  config.put("loki.service_defaults.mvt_max_zoom", 14);
+  EXPECT_NO_THROW(loki::loki_worker_t loki_worker(config));
+  config.put("loki.service_defaults.mvt_max_zoom", 13);
+  EXPECT_THROW(
+      {
+        try {
+          loki::loki_worker_t loki_worker(config);
+        } catch (const std::runtime_error& e) {
+          EXPECT_STREQ(e.what(), "mvt_min_zoom_road_class can't exceed mvt_max_zoom of 13");
+          throw;
+        }
+      },
+      std::runtime_error);
+  config.get_child("loki.service_defaults").erase("mvt_max_zoom");
+
+  // zoom config with descending levels fails
   auto& mvt_min_zoom_road_class = config.get_child("loki.service_defaults.mvt_min_zoom_road_class");
   auto it = mvt_min_zoom_road_class.begin();
   it->second.put_value(30);

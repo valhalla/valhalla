@@ -19,7 +19,7 @@ We support the usual GET & POST with the common "Slippy Map"/XYZ request pattern
 
 | Option | Description |
 | :------------------ | :----------- |
-| `tile.z` | The zoom level, max 30. Which zoom levels render which road classes depends on the `loki.service_defaults.mvt_min_zoom_road_class` server configuration. |
+| `tile.z` | The zoom level, max 30. Which zoom levels render which road classes depends on the `loki.service_defaults.mvt_min_zoom_road_class` server configuration, zoom levels above `loki.service_defaults.mvt_max_zoom` are rejected so clients can overzoom. |
 | `tile.x` | The "slippy map" X coordinate. |
 | `tile.y` | The "slippy map" Y coordinate. |
 | `tile_options.exclude_layers` |  An array of layers to exclude in the response, one of ["edges", "nodes", "shortcuts", "access_restrictions"]. Default none. |
