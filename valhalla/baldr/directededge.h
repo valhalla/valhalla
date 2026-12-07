@@ -1263,7 +1263,7 @@ protected:
   uint64_t indoor_ : 1 = 0;         // Is this edge indoor
   uint64_t lit_ : 1 = 0;            // Is the edge lit?
   uint64_t dest_only_hgv_ : 1 = 0;  // destonly for HGV specifically
-  uint64_t edgeinfo_hi_ : 1 = 0;    // High bit of edgeinfo_offset_ (2nd word is full)
+  uint64_t edgeinfo_hi_ : 1 = 0;    // high bit of edgeinfo_offset_
   uint64_t spare4_ : 2 = 0;
 
   // 5th 8-byte word
