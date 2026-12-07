@@ -185,6 +185,9 @@ constexpr uint8_t kLcn = 4; // Part of local bicycle network
 constexpr uint8_t kMcn = 8; // Part of mountain bicycle network
 constexpr uint8_t kMaxBicycleNetwork = 15;
 
+// Width of DirectedEdge::edgeinfo_offset_, the low part of the edge info offset
+constexpr uint32_t kEdgeInfoOffsetBits = 25;
+
 // Maximum offset to edge information
 constexpr uint32_t kMaxEdgeInfoOffset = 67108863; // 2^26 bytes
 
