@@ -85,15 +85,24 @@ void LabelSet::put(const uint16_t dest,
     queue_.add(idx);
     dest_status_.emplace(dest, idx);
   } else {
-    // Decrease cost of the existing label
     const auto& status = it->second;
-    if (!status.permanent && sortcost < labels_[status.label_idx].sortcost()) {
-      // Update queue first since it uses the label cost within the decrease
-      // method to determine the current bucket.
-      queue_.decrease(status.label_idx, sortcost);
-      labels_[status.label_idx] = {inv,         dest, edgeid,     source,
-                                   target,      cost, turn_cost,  sortcost,
-                                   predecessor, edge, travelmode, restriction_idx};
+    auto& existing = labels_[status.label_idx];
+    const bool lower_sortcost = sortcost < existing.sortcost();
+    // Keep the incoming edge when staying in place costs the same in both directions.
+    const bool continues_in_place = sortcost == 0.f && existing.sortcost() == 0.f &&
+                                    source == target && existing.source() == existing.target() &&
+                                    turn_cost == existing.turn_cost() &&
+                                    existing.edgeid() != edgeid &&
+                                    predecessor == existing.predecessor() &&
+                                    predecessor != baldr::kInvalidLabel &&
+                                    labels_[predecessor].edgeid() == edgeid;
+    if (!status.permanent && (lower_sortcost || continues_in_place)) {
+      // The queue only needs to move the label when its sort cost changes.
+      if (lower_sortcost)
+        queue_.decrease(status.label_idx, sortcost);
+      existing = {inv,         dest, edgeid,     source,
+                  target,      cost, turn_cost,  sortcost,
+                  predecessor, edge, travelmode, restriction_idx};
     }
   }
 }

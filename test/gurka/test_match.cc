@@ -1,3 +1,4 @@
+#include "baldr/rapidjson_utils.h"
 #include "gurka.h"
 #include "midgard/encoded.h"
 #include "midgard/util.h"
@@ -36,6 +37,40 @@ TEST(Standalone, BasicMatch) {
                                                 DirectionsLeg::Maneuver::kDestination});
 
   gurka::assert::raw::expect_path_length(result, 0.100, 0.001);
+}
+
+TEST(MapMatch, DuplicateFinalPoint) {
+  const auto layout = gurka::detail::map_to_coordinates("A-1-2-3-4-B", 20);
+  const gurka::ways ways = {{"AB", {{"highway", "residential"}}}};
+  const auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/duplicate_final_point");
+  const std::unordered_map<std::string, std::string> options = {{"/shape_match", "map_snap"}};
+  const auto route_cost = [&](const std::vector<std::string>& points) {
+    auto route = gurka::do_action(Options::trace_route, map, points, "bicycle", options, {}, nullptr,
+                                  "via");
+    return route.trip().routes(0).legs(0).node().rbegin()->cost().elapsed_cost().cost();
+  };
+  EXPECT_FLOAT_EQ(route_cost({"4", "3", "2", "1"}), route_cost({"4", "3", "2", "1", "1"}));
+
+  baldr::GraphReader reader(map.config.get_child("mjolnir"));
+  const auto inbound = std::get<0>(gurka::findEdgeByNodes(reader, map.nodes, "B", "A"));
+  const auto outbound = std::get<0>(gurka::findEdgeByNodes(reader, map.nodes, "A", "B"));
+  std::vector<std::string> points = {"4", "3", "2", "1", "1"};
+  for (bool turns_back : {false, true}) {
+    if (turns_back)
+      points.push_back("2");
+    std::string json;
+    gurka::do_action(Options::trace_attributes, map, points, "bicycle", options, {}, &json, "via");
+    rapidjson::Document result;
+    result.Parse(json);
+    const auto matched = result["matched_points"].GetArray();
+    ASSERT_EQ(matched.Size(), points.size());
+    const auto& last = matched[matched.Size() - 1];
+    ASSERT_TRUE(last.HasMember("edge_index")) << json;
+    const auto edges = result["edges"].GetArray();
+    const auto index = last["edge_index"].GetUint();
+    ASSERT_LT(index, edges.Size());
+    EXPECT_EQ(edges[index]["id"].GetUint64(), (turns_back ? outbound : inbound).value) << json;
+  }
 }
 
 TEST(Standalone, UturnMatch) {
