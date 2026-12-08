@@ -67,14 +67,9 @@ bool IsCandidateUseForName(Use use) {
     case Use::kRamp:
     case Use::kTurnChannel:
     case Use::kTrack:
-    case Use::kDriveway:
     case Use::kAlley:
-    case Use::kParkingAisle:
-    case Use::kEmergencyAccess:
-    case Use::kDriveThru:
     case Use::kCuldesac:
     case Use::kLivingStreet:
-    case Use::kServiceRoad:
     case Use::kFootway:
     case Use::kPedestrian:
     case Use::kPath:
