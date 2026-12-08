@@ -857,6 +857,14 @@ bool build_tile_set(const boost::property_tree::ptree& original_config,
     log_stage(BuildStage::kBss);
   }
 
+  // Enrich unnamed pedestrian edges
+  if (start_stage <= BuildStage::kEnrichNames && BuildStage::kEnrichNames <= end_stage) {
+    if (config.get<bool>("mjolnir.enrich_pedestrian_names", false)) {
+      EnrichPedestrianEdgeNames(config);
+      log_stage(BuildStage::kEnrichNames);
+    }
+  }
+
   // Builds additional hierarchies if specified within config file. Connections
   // (directed edges) are formed between nodes at adjacent levels.
   auto build_hierarchy = config.get<bool>("mjolnir.hierarchy", true);
@@ -894,14 +902,6 @@ bool build_tile_set(const boost::property_tree::ptree& original_config,
   if (start_stage <= BuildStage::kRestrictions && BuildStage::kRestrictions <= end_stage) {
     RestrictionBuilder::Build(config, cr_from_bin, cr_to_bin);
     log_stage(BuildStage::kRestrictions);
-  }
-
-  // Enrich unnamed pedestrian edges
-  if (start_stage <= BuildStage::kEnrichNames && BuildStage::kEnrichNames <= end_stage) {
-    if (config.get<bool>("mjolnir.enrich_pedestrian_names", false)) {
-      EnrichPedestrianEdgeNames(config);
-      log_stage(BuildStage::kEnrichNames);
-    }
   }
 
   // Validate the graph and add information that cannot be added until full graph is formed.
