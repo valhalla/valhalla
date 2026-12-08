@@ -45,8 +45,8 @@ TEST(MapMatch, DuplicateFinalPoint) {
   const auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/duplicate_final_point");
   const std::unordered_map<std::string, std::string> options = {{"/shape_match", "map_snap"}};
   const auto route_cost = [&](const std::vector<std::string>& points) {
-    auto route = gurka::do_action(Options::trace_route, map, points, "bicycle", options, {}, nullptr,
-                                  "via");
+    auto route =
+        gurka::do_action(Options::trace_route, map, points, "bicycle", options, {}, nullptr, "via");
     return route.trip().routes(0).legs(0).node().rbegin()->cost().elapsed_cost().cost();
   };
   EXPECT_FLOAT_EQ(route_cost({"4", "3", "2", "1"}), route_cost({"4", "3", "2", "1", "1"}));
