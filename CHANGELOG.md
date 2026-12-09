@@ -1,6 +1,6 @@
 ## UNRELEASED
 * **Removed**
-   * REMOVED: `destonly` and `destonly_hgv` properties of the `/tile` edges layer, replaced by their `:fwd`/`:bwd` variants [#6551](https://github.com/valhalla/valhalla/pull/6551)
+   * BREAKING: removed `destonly` and `destonly_hgv` properties of the `/tile` edges layer, replaced by their `:fwd`/`:bwd` variants [#6551](https://github.com/valhalla/valhalla/pull/6551)
 * **Bug Fix**
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
