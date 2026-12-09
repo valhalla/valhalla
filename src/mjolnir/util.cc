@@ -14,9 +14,9 @@
 #include "mjolnir/graphvalidator.h"
 #include "mjolnir/hierarchybuilder.h"
 #include "mjolnir/pbfgraphparser.h"
-#include "mjolnir/pedestrian_name_enricher.h"
 #include "mjolnir/restrictionbuilder.h"
 #include "mjolnir/shortcutbuilder.h"
+#include "mjolnir/sidepath_name_enricher.h"
 #include "mjolnir/transitbuilder.h"
 #include "scoped_timer.h"
 
@@ -857,10 +857,10 @@ bool build_tile_set(const boost::property_tree::ptree& original_config,
     log_stage(BuildStage::kBss);
   }
 
-  // Enrich unnamed pedestrian edges
+  // Enrich unnamed sidepath edges
   if (start_stage <= BuildStage::kEnrichNames && BuildStage::kEnrichNames <= end_stage) {
-    if (config.get<bool>("mjolnir.enrich_pedestrian_names", false)) {
-      EnrichPedestrianEdgeNames(config);
+    if (config.get<bool>("mjolnir.enrich_sidepath_names", false)) {
+      EnrichSidepathEdgeNames(config);
       log_stage(BuildStage::kEnrichNames);
     }
   }

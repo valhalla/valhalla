@@ -6,8 +6,8 @@ namespace valhalla {
 namespace mjolnir {
 
 /**
- * Enriches unnamed pedestrian edges with the name of the nearest
- * road edge. For each unnamed pedestrian edge, finds the best matching
+ * Enriches unnamed sidepath edges with the name of the nearest
+ * road edge. For each unnamed edge, finds the best matching
  * named road using spatial proximity (R-tree) refined by average polyline distance.
  *
  * Processes all local-level tiles in parallel using work-stealing (atomic tile counter)
@@ -15,7 +15,7 @@ namespace mjolnir {
  *
  * @param pt  Full configuration property tree (reads mjolnir.tile_dir, mjolnir.concurrency).
  */
-void EnrichPedestrianEdgeNames(const boost::property_tree::ptree& pt);
+void EnrichSidepathEdgeNames(const boost::property_tree::ptree& pt);
 
 } // namespace mjolnir
 } // namespace valhalla

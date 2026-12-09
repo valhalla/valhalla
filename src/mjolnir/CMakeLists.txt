@@ -54,10 +54,10 @@ set(sources
   osmway.cc
   pbfadminparser.cc
   pbfgraphparser.cc
-  pedestrian_name_enricher.cc
   restrictionbuilder.cc
   servicedays.cc
   shortcutbuilder.cc
+  sidepath_name_enricher.cc
   speed_assigner.h
   sqlite3.cc
   timeparsing.cc

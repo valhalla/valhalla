@@ -7,7 +7,7 @@
 #include "midgard/pointll.h"
 #include "midgard/util.h"
 #include "mjolnir/graphtilebuilder.h"
-#include "mjolnir/pedestrian_name_enricher.h"
+#include "mjolnir/sidepath_name_enricher.h"
 #include "third_party/flatbush/flatbush.h"
 
 #include <boost/property_tree/ptree.hpp>
@@ -28,7 +28,7 @@ namespace {
 
 // Spacing (in meters) used to resample named road edges into points before indexing
 // them in the R-tree. A long road is thus represented by many points along its whole
-// length instead of a single midpoint, so a nearby pedestrian edge always finds it.
+// length instead of a single midpoint, so a nearby sidepath edge always finds it.
 constexpr double kSampleStepMeters = 10.0;
 
 // Number of nearest sample points to retrieve from the R-tree. Since each named road
@@ -36,10 +36,10 @@ constexpr double kSampleStepMeters = 10.0;
 // and then deduplicate to obtain up to distinct edges.
 constexpr unsigned int kMaxSamplePointsToTest = 100;
 
-// Maximum search distance in meters between a named road and a sidewalk
+// Maximum search distance in meters between a named road and a sidepath
 constexpr unsigned long kMaxEnrichDistance = 50;
 
-// Minimum pedestrian edge length (in meters) to enrich. Very short fragments (e.g. the
+// Minimum sidepath edge length (in meters) to enrich. Very short fragments (e.g. the
 // 1-6 m connectors flanking a pedestrian crossing) sit right next to the perpendicular
 // street they meet, so a single static name is ambiguous and misleading. Leaving them
 // unnamed lets Odin adopt the continuing street's name when it builds the maneuver.
@@ -109,7 +109,7 @@ PointLL PolylineMidpoint(const std::vector<PointLL>& shape) {
   return PointLL(midpoints.front());
 }
 
-// Builds an R-tree of named road candidates near the target pedestrian edges.
+// Builds an R-tree of named road candidates near the target sidepath edges.
 // Loads existing tiles intersecting candidate bounding box across all hierarchy levels,
 // rejects road shapes outside candidate bounding box, and indexes only samples inside
 // sample bounding box. Candidate names/shapes are stored for later scoring.
@@ -180,7 +180,7 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
 
       shapes_intersecting_candidate_bb++;
 
-      // resample the road and index only points close enough to the target pedestrian edges;
+      // resample the road and index only points close enough to the target sidepath edges;
       // each retained sample points back to the compact candidate index
       const uint32_t candidate_idx = static_cast<uint32_t>(tree.candidates.size());
       const size_t values_before = tree.sample_to_candidate.size();
@@ -252,12 +252,12 @@ float DirectionDifferencePenalizationFactor(const std::vector<PointLL>& from,
 //
 // Comparing 'from' against several polylines at once matters because Valhalla splits a
 // street into several named road edges sharing one name: grouping them here lets a long
-// pedestrian edge match the whole street instead of being rejected because no single road
+// sidepath edge match the whole street instead of being rejected because no single road
 // edge spans its full length.
 //
 // NB: This is a non-symmetrical "distance".
 //
-// Example: pedestrian polyline 'from' = [A, B, C], scored against a single road in 'tos'
+// Example: sidepath polyline 'from' = [A, B, C], scored against a single road in 'tos'
 //
 //                            C            A--B is long, B--C is short.
 //                           /|            a, b, c = closest distances from
@@ -309,22 +309,22 @@ float AverageDistanceToPolylines(const std::vector<PointLL>& from,
   return weighted_sum / total_len;
 }
 
-/// Finds the best matching street name for a pedestrian edge by querying the nearest
+/// Finds the best matching street name for a sidepath edge by querying the nearest
 // sampled points in the R-tree. Candidate road edges are deduplicated and grouped by
 // name (a street is often split into several edges), then each street is scored against
-// the pedestrian edge with the length-weighted polyline distance; the closest one wins.
+// the sidepath edge with the length-weighted polyline distance; the closest one wins.
 std::string FindNearestName(const NamedEdgesTree& tree,
-                            const std::vector<PointLL>& pedestrian_shape,
+                            const std::vector<PointLL>& sidepath_shape,
                             const float cos_lat) {
-  if (!tree.rtree || pedestrian_shape.empty())
+  if (!tree.rtree || sidepath_shape.empty())
     return {};
 
-  PointLL center = PolylineMidpoint(pedestrian_shape);
+  PointLL center = PolylineMidpoint(sidepath_shape);
 
-  // resample the pedestrian edge so long straight segments are sampled too, giving a
+  // resample the sidepath edge so long straight segments are sampled too, giving a
   // more accurate polyline distance (the metric only projects vertices of 'from')
-  auto sampled_pedestrian =
-      valhalla::midgard::resample_spherical_polyline(pedestrian_shape, kSampleStepMeters, true);
+  auto sampled_sidepath =
+      valhalla::midgard::resample_spherical_polyline(sidepath_shape, kSampleStepMeters, true);
 
   // find the nearest candidate sample points in the rtree
   const auto results = tree.rtree->neighbors(rtree_point_t(center.lng() * cos_lat, center.lat()),
@@ -350,7 +350,7 @@ std::string FindNearestName(const NamedEdgesTree& tree,
   float second_score = std::numeric_limits<float>::max();
   std::string best_name;
   for (const auto& [name, shapes] : shapes_by_name) {
-    float score = AverageDistanceToPolylines(sampled_pedestrian, shapes);
+    float score = AverageDistanceToPolylines(sampled_sidepath, shapes);
     if (score < best_score) {
       second_score = best_score;
       best_score = score;
@@ -371,15 +371,15 @@ std::string FindNearestName(const NamedEdgesTree& tree,
   return best_name; // can be empty if all tested streets are > kMaxEnrichDistance or ambiguous
 }
 
-// Unit pedestrian enrichment of an edge
+// Unit sidepath enrichment of an edge
 // All enrichments are bulk-loaded in one pass at the end
 struct Enrichment {
   uint32_t edge_num;
   std::string name;
 };
 
-// Returns true if the edge `use` is a pedestrian-specific type that should be enriched
-bool IsPedestrianUseToEnrich(Use use) {
+// Returns true if the edge `use` is a type that should be enriched
+bool IsSidepathUseToEnrich(Use use) {
   switch (use) {
     case Use::kSidewalk:
       return true;
@@ -388,21 +388,21 @@ bool IsPedestrianUseToEnrich(Use use) {
   }
 }
 
-// Stores target pedestrian edges indices and their aggregate geographic bounding box.
-struct PedestrianTargets {
+// Stores target sidepath edges indices and their aggregated geographic bounding boxes.
+struct SidepathTargets {
   std::vector<uint32_t> edge_indices;
   std::optional<AABB2<PointLL>> bounding_box;
 };
 
-// Collects unnamed pedestrian edges to enrich and computes their aggregate bounding box.
-PedestrianTargets CollectPedestrianTargets(const graph_tile_ptr& tile) {
-  PedestrianTargets targets;
+// Collects unnamed sidepath edges to enrich and computes their aggregated bounding boxes.
+SidepathTargets CollectSidepathTargets(const graph_tile_ptr& tile) {
+  SidepathTargets targets;
 
   for (uint32_t edge_idx = 0; edge_idx < tile->header()->directededgecount(); ++edge_idx) {
     const auto* edge = tile->directededge(edge_idx);
 
     // skip shortcuts and edge uses that are not eligible for enrichment
-    if (edge->is_shortcut() || !IsPedestrianUseToEnrich(edge->use()))
+    if (edge->is_shortcut() || !IsSidepathUseToEnrich(edge->use()))
       continue;
 
     // skip very short fragments: their nearest named road is ambiguous, so we leave them unnamed and
@@ -412,11 +412,11 @@ PedestrianTargets CollectPedestrianTargets(const graph_tile_ptr& tile) {
 
     auto edge_info = tile->edgeinfo(edge);
 
-    // skip pedestrian edges that already have a name
+    // skip edges that already have a name
     if (!edge_info.GetNames().empty())
       continue;
 
-    // skip pedestrian edges without usable geometry
+    // skip edges without usable geometry
     const auto& shape = edge_info.shape();
     if (shape.empty())
       continue;
@@ -424,10 +424,10 @@ PedestrianTargets CollectPedestrianTargets(const graph_tile_ptr& tile) {
     targets.edge_indices.push_back(edge_idx);
     AABB2<PointLL> shape_bb(shape);
     if (targets.bounding_box) {
-      // extend the aggregate bounding box with the current pedestrian shape
+      // extend the aggregate bounding box with the current shape
       targets.bounding_box->Expand(shape_bb);
     } else {
-      // initialize the aggregate bounding box from the first pedestrian shape
+      // initialize the aggregate bounding box from the first shape
       targets.bounding_box = shape_bb;
     }
   }
@@ -468,9 +468,9 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
         continue;
       }
 
-      // collect target pedestrian edges and their aggregate bounding box
-      auto targets = CollectPedestrianTargets(tile);
-      LOG_DEBUG("Target tile level={}, tileid={}: sidewalks_to_enrich={}",
+      // collect target sidepath edges and their aggregated bounding boxes
+      auto targets = CollectSidepathTargets(tile);
+      LOG_DEBUG("Target tile level={}, tileid={}: sidepaths_to_enrich={}",
                 static_cast<unsigned int>(tile_id.level()), tile_id.tileid(),
                 targets.edge_indices.size());
       if (targets.edge_indices.empty())
@@ -490,19 +490,19 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
       enrichments.reserve(targets.edge_indices.size());
 
       [[maybe_unused]] auto t_build_start = std::chrono::steady_clock::now();
-      // build one candidate tree shared by all target pedestrian edges in this tile
+      // build one candidate tree shared by all target sidepath edges in this tile
       NamedEdgesTree tree = BuildNamedEdgesTree(reader, candidate_bb, sample_bb, cos_lat);
       [[maybe_unused]] auto t_build_end = std::chrono::steady_clock::now();
 
       [[maybe_unused]] size_t queries_with_name = 0;
       [[maybe_unused]] size_t queries_without_name = 0;
 
-      // find the best road name for each previously collected pedestrian edge
+      // find the best road name for each previously collected sidepath edge
       for (const uint32_t edge_num : targets.edge_indices) {
         const DirectedEdge* directed_edge = tile->directededge(edge_num);
         EdgeInfo edge_info = tile->edgeinfo(directed_edge);
 
-        // only process unnamed pedestrian edges
+        // only process unnamed edges
         if (!edge_info.GetNames().empty())
           continue;
 
@@ -560,7 +560,7 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
     }
 
     LOG_DEBUG("Thread " + std::to_string(thread_num) + " finished: it enriched " +
-              std::to_string(enriched_edges) + " pedestrian edges in " +
+              std::to_string(enriched_edges) + " sidepath edges in " +
               std::to_string(nb_tiles_treated) + " tile(s)");
 
     total_enriched += enriched_edges;
@@ -574,8 +574,8 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
 namespace valhalla {
 namespace mjolnir {
 
-void EnrichPedestrianEdgeNames(const boost::property_tree::ptree& pt) {
-  LOG_INFO("Starting pedestrian edge name enrichment...");
+void EnrichSidepathEdgeNames(const boost::property_tree::ptree& pt) {
+  LOG_INFO("Starting sidepath edge name enrichment...");
 
   const size_t total_threads =
       pt.get<size_t>("mjolnir.concurrency", std::thread::hardware_concurrency());
@@ -614,8 +614,8 @@ void EnrichPedestrianEdgeNames(const boost::property_tree::ptree& pt) {
     thread.join();
   }
 
-  LOG_INFO("Pedestrian edge name enrichment complete. Enriched " +
-           std::to_string(total_enriched.load()) + " pedestrian edges.");
+  LOG_INFO("Sidepath edge name enrichment complete. Enriched " +
+           std::to_string(total_enriched.load()) + " edges.");
 }
 
 } // namespace mjolnir
