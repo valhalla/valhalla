@@ -637,9 +637,7 @@ void legs(valhalla::Api& api, int route_index, rapidjson::writer_wrapper_t& writ
       for (auto& level_change : directions_leg.level_changes()) {
         writer.start_array();
         writer(level_change.shape_index());
-        writer.set_precision(std::max(level_change.precision(), static_cast<uint32_t>(1)));
-        writer(level_change.level());
-        writer.set_precision(tyr::kDefaultPrecision);
+        writer.write_decimal(level_change.level(), std::max(level_change.precision(), 1u));
         writer.end_array();
       }
       writer.end_array();

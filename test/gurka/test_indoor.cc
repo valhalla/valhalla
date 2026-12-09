@@ -524,6 +524,38 @@ TEST(Standalone, MultiEdgeSteps) {
                                             "Take the stairs to Level 4. Then Continue on Dx.",
                                             "Continue for less than 10 meters.");
 }
+TEST(Standalone, StepsToFractionalLevel) {
+  const auto layout = gurka::detail::map_to_coordinates("A---B---C---D", 10);
+  for (const std::string level : {"3.5", "0.25", "0.7", "0.53", "-0.53"}) {
+    SCOPED_TRACE(level);
+    const gurka::ways ways = {
+        {"AB", {{"highway", "footway"}, {"level", "0"}}},
+        {"BC", {{"highway", "steps"}, {"level", "0;" + level}}},
+        {"CD", {{"highway", "footway"}, {"level", level}}},
+    };
+    auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_fractional_levels_" + level,
+                                 build_config);
+
+    std::string route_json;
+    auto result = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, "pedestrian", {}, {},
+                                   &route_json);
+    gurka::assert::raw::expect_path(result, {"AB", "BC", "CD"});
+    EXPECT_EQ(result.directions().routes(0).legs(0).maneuver(1).text_instruction(),
+              "Take the stairs to Level " + level + ".");
+    auto response = rapidjson::Document{};
+    response.Parse(route_json.c_str());
+    const auto expected_level = std::stof(level);
+    ASSERT_FALSE(response.HasParseError());
+    const auto& summary = response["trip"]["legs"][0]["summary"];
+    ASSERT_TRUE(summary.HasMember("level_changes"));
+    const auto levels = summary["level_changes"].GetArray();
+    ASSERT_EQ(levels.Size(), 2);
+    ASSERT_TRUE(levels[0][1].IsNumber());
+    ASSERT_TRUE(levels[1][1].IsNumber());
+    EXPECT_FLOAT_EQ(levels[0][1].GetFloat(), 0.0f);
+    EXPECT_FLOAT_EQ(levels[1][1].GetFloat(), expected_level);
+  }
+}
 /****************************************************************************************/
 
 class TestLevels : public ::testing::Test {
