@@ -8,6 +8,7 @@
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
+   * ADDED: `mvt_max_zoom` config option [#6578](https://github.com/valhalla/valhalla/pull/6578)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**

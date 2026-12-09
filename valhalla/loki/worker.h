@@ -127,6 +127,7 @@ protected:
   // for /tile requests
   meili::CandidateGridQuery candidate_query_;
   ZoomConfig min_zoom_road_class_;
+  uint32_t mvt_max_zoom_;
   std::string mvt_cache_dir_;
   uint32_t mvt_cache_min_zoom_;
 

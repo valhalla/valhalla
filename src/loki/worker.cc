@@ -366,6 +366,12 @@ loki_worker_t::loki_worker_t(const boost::property_tree::ptree& config,
         std::format("mvt_min_zoom_road_class out of bounds, expected {} elements but got {}",
                     max_road_classes, i));
   }
+  mvt_max_zoom_ =
+      config.get<uint32_t>("loki.service_defaults.mvt_max_zoom", min_zoom_road_class_.back());
+  if (min_zoom_road_class_.back() > mvt_max_zoom_) {
+    throw std::runtime_error(
+        std::format("mvt_min_zoom_road_class can't exceed mvt_max_zoom of {}", mvt_max_zoom_));
+  }
 
   mvt_headers.emplace_back("Cache-Control",
                            std::format("public, max-age={}",
