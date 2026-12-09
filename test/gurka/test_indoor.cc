@@ -423,6 +423,29 @@ TEST_F(Indoor, TrivialMultiLevel) {
   check_level_changes(doc, {{0, 3.f}, {1, 4.f}});
 }
 
+TEST(Standalone, FractionalRouteEndpointsOnLevelRange) {
+  const auto layout = gurka::detail::map_to_coordinates("A---S---T---B", 10);
+  const gurka::ways ways = {{"AB", {{"highway", "steps"}, {"level", "0.0-1.0"}}}};
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_fractional_level_endpoints",
+                               build_config);
+
+  std::string route_json;
+  auto result = gurka::do_action(valhalla::Options::route, map, {"S", "T"}, "pedestrian",
+                                 {{"/locations/0/search_filter/level", "0.25"},
+                                  {"/locations/1/search_filter/level", "0.75"}},
+                                 {}, &route_json);
+  gurka::assert::raw::expect_path(result, {"AB"});
+  const auto& levels = result.directions().routes(0).legs(0).level_changes();
+  ASSERT_EQ(levels.size(), 2);
+  EXPECT_FLOAT_EQ(levels[0].level(), 0.25f);
+  EXPECT_FLOAT_EQ(levels[1].level(), 0.75f);
+
+  rapidjson::Document response;
+  response.Parse(route_json.c_str());
+  ASSERT_FALSE(response.HasParseError());
+  check_level_changes(response, {{0, 0.25f}, {1, 0.75f}});
+}
+
 TEST(StandAlone, ElevatorMultiCueInstructions) {
   constexpr double gridsize_metres = 1;
 
