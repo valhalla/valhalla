@@ -8,11 +8,8 @@
 #include "midgard/util.h"
 #include "mjolnir/graphtilebuilder.h"
 #include "mjolnir/pedestrian_name_enricher.h"
+#include "third_party/flatbush/flatbush.h"
 
-#include <boost/geometry.hpp>
-#include <boost/geometry/core/cs.hpp>
-#include <boost/geometry/index/parameters.hpp>
-#include <boost/geometry/index/rtree.hpp>
 #include <boost/property_tree/ptree.hpp>
 
 #include <algorithm>
@@ -20,6 +17,7 @@
 #include <cmath>
 #include <map>
 #include <optional>
+#include <set>
 #include <thread>
 
 using namespace valhalla::baldr;
@@ -53,12 +51,17 @@ constexpr uint32_t kMinEnrichLengthMeters = 6;
 constexpr float kMaxScoreRatio = 0.75f;
 
 // R-tree types for spatial indexing of named edges
-// We use cartesian coordinates instead geographical because it is clearly faster.
+// We use approximated cartesian coordinates instead geographical because it is clearly faster.
 // To approximate coordinates, we just multiply the longitudes by a tile-constant cos(lat).
 // Moreover, we use float in the tree (not double) because it increases search and build speed.
-using rtree_point_t = boost::geometry::model::point<float, 2, boost::geometry::cs::cartesian>;
-using rtree_value_t = std::pair<rtree_point_t, uint32_t>; // point + candidate_idx
-using rtree_t = boost::geometry::index::rtree<rtree_value_t, boost::geometry::index::rstar<16>>;
+using rtree_point_t = flatbush::Point<float>;
+using rtree_t = flatbush::Flatbush<float>;
+
+constexpr float kEarthRadiusMeters = 6371000.0f;
+
+// Scale kMaxEnrichDistance in the approximated euclidean space,
+// It must be used by flatbush neighbors() function to define a max search "distance".
+constexpr float kMaxScaledEnrichDistance = (kMaxEnrichDistance / kEarthRadiusMeters) * 180.0f / M_PI;
 
 // Returns true if the edge `use` is a candidate to give its name
 bool IsCandidateUseForName(Use use) {
@@ -87,7 +90,8 @@ struct NamedEdgeCandidate {
 
 // R-tree struct with associated candidates
 struct NamedEdgesTree {
-  rtree_t rtree;
+  std::optional<rtree_t> rtree;
+  std::vector<uint32_t> sample_to_candidate; // maps flatbush point IDs to candidate IDs
   std::vector<NamedEdgeCandidate> candidates;
 };
 
@@ -129,7 +133,7 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
   [[maybe_unused]] size_t retained_samples = 0;
   [[maybe_unused]] size_t candidates_without_retained_sample = 0;
 
-  std::vector<rtree_value_t> named_edge_values;
+  flatbush::FlatbushBuilder<float> builder;
 
   for (const auto& candidate_tile_id : candidate_tile_ids) {
     // skip hierarchy tiles that do not exist at the current build stage
@@ -179,7 +183,7 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
       // resample the road and index only points close enough to the target pedestrian edges;
       // each retained sample points back to the compact candidate index
       const uint32_t candidate_idx = static_cast<uint32_t>(tree.candidates.size());
-      const size_t values_before = named_edge_values.size();
+      const size_t values_before = tree.sample_to_candidate.size();
 
       const auto sampled_points =
           resample_spherical_polyline(candidate_shape, kSampleStepMeters, true);
@@ -191,12 +195,14 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
           continue;
 
         ++retained_samples;
-        named_edge_values.emplace_back(rtree_point_t(sample.lng() * cos_lat, sample.lat()),
-                                       candidate_idx);
+        builder.add(flatbush::Point<float>{static_cast<float>(sample.lng() * cos_lat),
+                                           static_cast<float>(sample.lat())});
+
+        tree.sample_to_candidate.push_back(candidate_idx);
       }
 
       // discard candidates with no sampled point inside the buffered sample area
-      if (named_edge_values.size() == values_before) {
+      if (tree.sample_to_candidate.size() == values_before) {
         ++candidates_without_retained_sample;
         continue;
       }
@@ -216,7 +222,10 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
             candidates_without_retained_sample, tree.candidates.size());
 
   // bulk-load the R-tree (faster than individual inserts in the for loop)
-  tree.rtree = rtree_t(named_edge_values.begin(), named_edge_values.end());
+  if (!tree.sample_to_candidate.empty()) {
+    tree.rtree.emplace(builder.finish());
+  }
+
   return tree;
 }
 
@@ -306,10 +315,11 @@ float AverageDistanceToPolylines(const std::vector<PointLL>& from,
 // the pedestrian edge with the length-weighted polyline distance; the closest one wins.
 std::string FindNearestName(const NamedEdgesTree& tree,
                             const std::vector<PointLL>& pedestrian_shape,
-                            std::vector<rtree_value_t>& results,
                             const float cos_lat) {
+  if (!tree.rtree || pedestrian_shape.empty())
+    return {};
+
   PointLL center = PolylineMidpoint(pedestrian_shape);
-  results.clear(); // clear content but memory is kept
 
   // resample the pedestrian edge so long straight segments are sampled too, giving a
   // more accurate polyline distance (the metric only projects vertices of 'from')
@@ -317,20 +327,18 @@ std::string FindNearestName(const NamedEdgesTree& tree,
       valhalla::midgard::resample_spherical_polyline(pedestrian_shape, kSampleStepMeters, true);
 
   // find the nearest candidate sample points in the rtree
-  tree.rtree.query(boost::geometry::index::nearest(rtree_point_t(center.lng() * cos_lat,
-                                                                 center.lat()),
-                                                   kMaxSamplePointsToTest),
-                   std::back_inserter(results));
+  const auto results = tree.rtree->neighbors(rtree_point_t(center.lng() * cos_lat, center.lat()),
+                                             kMaxSamplePointsToTest, kMaxScaledEnrichDistance);
 
   // group distinct candidates by street name; several samples may map to the
   // same candidate, and several candidates may share the same street name
   std::set<uint32_t> tested_candidates;
   std::map<std::string, std::vector<const std::vector<PointLL>*>> shapes_by_name;
-  for (const auto& [pt, candidate_idx] : results) {
-    // already grouped this edge through another sample point
-    if (tested_candidates.count(candidate_idx))
+  for (const size_t sample_idx : results) {
+    const uint32_t candidate_idx = tree.sample_to_candidate[sample_idx];
+
+    if (!tested_candidates.insert(candidate_idx).second)
       continue;
-    tested_candidates.insert(candidate_idx);
 
     const auto& candidate = tree.candidates[candidate_idx];
     shapes_by_name[candidate.name].push_back(&candidate.shape);
@@ -486,10 +494,7 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
       NamedEdgesTree tree = BuildNamedEdgesTree(reader, candidate_bb, sample_bb, cos_lat);
       [[maybe_unused]] auto t_build_end = std::chrono::steady_clock::now();
 
-      std::vector<rtree_value_t> results;
-      results.reserve(kMaxSamplePointsToTest);
-
-      [[maybe_unused]] size_t queries_with_results = 0;
+      [[maybe_unused]] size_t queries_with_name = 0;
       [[maybe_unused]] size_t queries_without_name = 0;
 
       // find the best road name for each previously collected pedestrian edge
@@ -507,23 +512,21 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
           continue;
         }
 
-        auto name = FindNearestName(tree, shape, results, cos_lat);
-
-        if (!results.empty())
-          ++queries_with_results;
+        auto name = FindNearestName(tree, shape, cos_lat);
 
         if (name.empty()) {
           ++queries_without_name;
           continue;
-        } else {
-          enrichments.push_back({edge_num, name});
         }
+
+        ++queries_with_name;
+        enrichments.push_back({edge_num, name});
       }
 
-      LOG_DEBUG("Target tile level={}, tileid={}: targets={}, queries_with_results={}, "
+      LOG_DEBUG("Target tile level={}, tileid={}: targets={}, queries_with_name={}, "
                 "queries_without_name={}, enrichments={}",
                 static_cast<unsigned int>(tile_id.level()), tile_id.tileid(),
-                targets.edge_indices.size(), queries_with_results, queries_without_name,
+                targets.edge_indices.size(), queries_with_name, queries_without_name,
                 enrichments.size());
 
       [[maybe_unused]] auto t_search_end = std::chrono::steady_clock::now();
