@@ -3,6 +3,7 @@
 #include "baldr/graphconstants.h"
 #include "baldr/graphreader.h"
 #include "baldr/tilehierarchy.h"
+#include "midgard/constants.h"
 #include "midgard/logging.h"
 #include "midgard/pointll.h"
 #include "midgard/util.h"
@@ -58,11 +59,9 @@ constexpr float kMaxScoreRatio = 0.75f;
 using rtree_point_t = flatbush::Point<float>;
 using rtree_t = flatbush::Flatbush<float>;
 
-constexpr float kEarthRadiusMeters = 6371000.0f;
-
 // Scale kMaxEnrichDistance in the approximated euclidean space,
 // It must be used by flatbush neighbors() function to define a max search "distance".
-constexpr float kMaxScaledEnrichDistance = (kMaxEnrichDistance / kEarthRadiusMeters) * 180.0f / M_PI;
+constexpr float kMaxScaledEnrichDistance = (kMaxEnrichDistance / kRadEarthMeters) * kDegPerRad;
 
 // Returns true if the edge `use` is a candidate to give its name
 bool IsCandidateUseForName(Use use) {
@@ -485,7 +484,7 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
       // tile-constant cos_lat to approximate coord as cartesian coordinates,
       // using the center of the target tile
       auto bounds = TileHierarchy::levels().back().tiles.TileBounds(tile_id.tileid());
-      const float cos_lat = std::cos((bounds.miny() + bounds.maxy()) * 0.5 * M_PI / 180.0);
+      const float cos_lat = std::cos((bounds.miny() + bounds.maxy()) * 0.5 / kDegPerRad);
 
       std::vector<Enrichment> enrichments;
       enrichments.reserve(targets.edge_indices.size());
