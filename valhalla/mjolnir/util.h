@@ -37,11 +37,11 @@ enum class BuildStage : int8_t {
   kFilter = 9,
   kTransit = 10,
   kBss = 11,
-  kEnrichNames = 12,
-  kHierarchy = 13,
-  kShortcuts = 14,
-  kRestrictions = 15,
-  kElevation = 16,
+  kHierarchy = 12,
+  kShortcuts = 13,
+  kRestrictions = 14,
+  kElevation = 15,
+  kEnrichNames = 16,
   kValidate = 17,
   kCleanup = 18
 };
