@@ -8,6 +8,7 @@
 #include "midgard/util.h"
 #include "mjolnir/graphtilebuilder.h"
 #include "mjolnir/sidepath_name_enricher.h"
+#include "src/mjolnir/scoped_timer.h"
 #include "third_party/flatbush/flatbush.h"
 
 #include <boost/property_tree/ptree.hpp>
@@ -575,6 +576,7 @@ namespace valhalla {
 namespace mjolnir {
 
 void EnrichSidepathEdgeNames(const boost::property_tree::ptree& pt) {
+  SCOPED_TIMER();
   LOG_INFO("Starting sidepath edge name enrichment...");
 
   const size_t total_threads =
