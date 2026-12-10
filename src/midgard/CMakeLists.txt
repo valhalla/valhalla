@@ -13,6 +13,10 @@ set(sources
   ellipse.cc
   logging.cc)
 
+if(WIN32)
+  list(APPEND sources sequence.cc)
+endif()
+
 valhalla_module(NAME midgard
   SOURCES ${sources}
   HEADERS ${headers}
