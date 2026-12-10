@@ -44,87 +44,39 @@
 #endif
 
 #ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN 1
-#endif
-#ifndef VC_EXTRALEAN
-#define VC_EXTRALEAN 1
-#endif
-#ifndef _CRT_SECURE_NO_DEPRECATE
-#define _CRT_SECURE_NO_DEPRECATE 1
-#endif
-#ifndef _CRT_NONSTDC_NO_WARNINGS
-#define _CRT_NONSTDC_NO_WARNINGS 1
-#endif
-#include <windows.h>
-
 #define PROT_READ 0x01
 #define PROT_WRITE 0x02
 #define MAP_SHARED 0x01
 #define MAP_PRIVATE 0x02
 #define MAP_ANONYMOUS 0x20
-#define MAP_FAILED (reinterpret_cast<void*>(static_cast<LONG_PTR>(-1)))
+#define MAP_FAILED (reinterpret_cast<void*>(static_cast<intptr_t>(-1)))
 #define POSIX_MADV_NORMAL 0     // ignored
 #define POSIX_MADV_SEQUENTIAL 2 // ignored
 
-inline void* mmap(void* addr, size_t length, int prot, int flags, int fd, long long offset) {
-  (void)addr; // ignored
-
-  DWORD access = 0;
-  DWORD protect = 0;
-  if ((prot & PROT_WRITE)) {
-    if ((flags & MAP_PRIVATE)) {
-      access = FILE_MAP_COPY;
-      protect = PAGE_WRITECOPY;
-    } else {
-      access = FILE_MAP_WRITE;
-      protect = PAGE_READWRITE;
-    }
-  } else if ((prot & PROT_READ)) {
-    access = FILE_MAP_READ;
-    protect = PAGE_READONLY;
-  }
-
-  HANDLE file_handle = INVALID_HANDLE_VALUE;
-  if ((fd != -1) && (flags & MAP_ANONYMOUS) == 0) {
-    file_handle = reinterpret_cast<HANDLE>(_get_osfhandle(fd));
-  }
-
-  void* map = nullptr;
-  HANDLE mapped_handle = ::CreateFileMapping(file_handle, nullptr, protect, 0, 0, nullptr);
-  if (mapped_handle) {
-    map = ::MapViewOfFile(mapped_handle, access, (DWORD)((offset >> 32) & 0xffffffffUL),
-                          (DWORD)(offset & 0xffffffffUL), 0);
-
-    BOOL rc = FALSE;
-    rc = ::CloseHandle(mapped_handle); // release internal reference to mapped view
-  }
-
-  if (!map) {
-    return static_cast<void*>(static_cast<char*>(MAP_FAILED));
-  }
-
-  return static_cast<void*>(static_cast<char*>(map));
-}
-
-inline int munmap(void* addr, size_t length) {
-  (void)length; // ignored
-  if (::UnmapViewOfFile(addr) == 0) {
-    return -1;
-  }
-  return 0;
-}
-
-#endif // _MSC_VER
+// defined in src/midgard/sequence.cc to keep windows.h out of this widely included header
+void* mmap(void* addr, size_t length, int prot, int flags, int fd, long long offset);
+int munmap(void* addr, size_t length);
+#endif // _WIN32
 
 namespace valhalla {
 namespace midgard {
 
 template <class T> class mem_map {
 public:
-  // non-copyable
-  mem_map(mem_map&&) = default;
-  mem_map& operator=(mem_map&&) = default;
+  // non-copyable, a move empties the source so only one unmaps
+  mem_map(mem_map&& other) noexcept
+      : ptr(std::exchange(other.ptr, nullptr)), count(std::exchange(other.count, 0)),
+        file_name(std::move(other.file_name)) {
+  }
+  mem_map& operator=(mem_map&& other) {
+    if (this != &other) {
+      unmap();
+      ptr = std::exchange(other.ptr, nullptr);
+      count = std::exchange(other.count, 0);
+      file_name = std::move(other.file_name);
+    }
+    return *this;
+  }
   mem_map(const mem_map&) = delete;
   mem_map& operator=(const mem_map&) = delete;
 
@@ -204,6 +156,20 @@ public:
   void
   map_readonly(const std::string& new_file_name, size_t new_count, int advice = POSIX_MADV_NORMAL) {
     map(new_file_name, new_count, advice, true /* readonly */);
+  }
+
+  // map zeroed memory not backed by a file, pages only take memory once written
+  void map_anonymous(size_t new_count) {
+    unmap();
+    if (new_count > 0) {
+      ptr = mmap(nullptr, new_count * sizeof(T), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS,
+                 -1, 0);
+      if (ptr == MAP_FAILED) {
+        ptr = nullptr;
+        throw std::runtime_error(std::string("mmap: ") + strerror(errno));
+      }
+      count = new_count;
+    }
   }
 
   // drop the map

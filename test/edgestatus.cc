@@ -3,6 +3,9 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
+#include <cstdint>
+
 using namespace std;
 using namespace valhalla::baldr;
 using namespace valhalla::thor;
@@ -50,6 +53,7 @@ TEST(EdgeStatus, TestStatus) {
   TryGet(edgestatus, GraphId(555, 1, 1), EdgeSet::kPermanent);
   TryGet(edgestatus, GraphId(555, 2, 1), EdgeSet::kPermanent);
   TryGet(edgestatus, GraphId(555, 3, 1), EdgeSet::kPermanent);
+  TryGet(edgestatus, GraphId(555, 1, 2), EdgeSet::kUnreachedOrReset);
 
   // Clear and make sure all status are kUnreachedOrReset
   edgestatus.clear();
@@ -62,6 +66,11 @@ TEST(EdgeStatus, TestStatus) {
   TryGet(edgestatus, GraphId(555, 1, 1), EdgeSet::kUnreachedOrReset);
   TryGet(edgestatus, GraphId(555, 2, 1), EdgeSet::kUnreachedOrReset);
   TryGet(edgestatus, GraphId(555, 3, 1), EdgeSet::kUnreachedOrReset);
+}
+
+TEST(EdgeStatus, ZeroBytesAreDefault) {
+  // clang can't constexpr bit_cast a bit-field
+  EXPECT_EQ(std::bit_cast<uint32_t>(EdgeStatusInfo()), 0u);
 }
 
 } // namespace
