@@ -55,9 +55,8 @@ constexpr float kMaxScoreRatio = 0.75f;
 // R-tree types for spatial indexing of named edges
 // We use approximated cartesian coordinates instead geographical because it is clearly faster.
 // To approximate coordinates, we just multiply the longitudes by a tile-constant cos(lat).
-// Moreover, we use float in the tree (not double) because it increases search and build speed.
-using rtree_point_t = flatbush::Point<float>;
-using rtree_t = flatbush::Flatbush<float>;
+using rtree_point_t = flatbush::Point<double>;
+using rtree_t = flatbush::Flatbush<double>;
 
 // Scale kMaxEnrichDistance in the approximated euclidean space,
 // It must be used by flatbush neighbors() function to define a max search "distance".
@@ -120,7 +119,7 @@ PointLL PolylineMidpoint(const std::vector<PointLL>& shape) {
 NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
                                    const AABB2<PointLL>& candidate_bb,
                                    const AABB2<PointLL>& sample_bb,
-                                   float cos_lat) {
+                                   double cos_lat) {
   NamedEdgesTree tree;
 
   const auto candidate_tile_ids = TileHierarchy::GetGraphIds(sample_bb);
@@ -133,7 +132,7 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
   [[maybe_unused]] size_t retained_samples = 0;
   [[maybe_unused]] size_t candidates_without_retained_sample = 0;
 
-  flatbush::FlatbushBuilder<float> builder;
+  flatbush::FlatbushBuilder<double> builder;
 
   for (const auto& candidate_tile_id : candidate_tile_ids) {
     // skip hierarchy tiles that do not exist at the current build stage
@@ -195,8 +194,8 @@ NamedEdgesTree BuildNamedEdgesTree(GraphReader& reader,
           continue;
 
         ++retained_samples;
-        builder.add(flatbush::Point<float>{static_cast<float>(sample.lng() * cos_lat),
-                                           static_cast<float>(sample.lat())});
+        builder.add(flatbush::Point<double>{static_cast<float>(sample.lng() * cos_lat),
+                                            static_cast<float>(sample.lat())});
 
         tree.sample_to_candidate.push_back(candidate_idx);
       }
@@ -315,7 +314,7 @@ float AverageDistanceToPolylines(const std::vector<PointLL>& from,
 // the sidepath edge with the length-weighted polyline distance; the closest one wins.
 std::string FindNearestName(const NamedEdgesTree& tree,
                             const std::vector<PointLL>& sidepath_shape,
-                            const float cos_lat) {
+                            const double cos_lat) {
   if (!tree.rtree || sidepath_shape.empty())
     return {};
 
@@ -484,7 +483,7 @@ void EnrichWorker(const boost::property_tree::ptree& pt,
       // tile-constant cos_lat to approximate coord as cartesian coordinates,
       // using the center of the target tile
       auto bounds = TileHierarchy::levels().back().tiles.TileBounds(tile_id.tileid());
-      const float cos_lat = std::cos((bounds.miny() + bounds.maxy()) * 0.5 / kDegPerRad);
+      const double cos_lat = std::cos((bounds.miny() + bounds.maxy()) * 0.5 / kDegPerRadD);
 
       std::vector<Enrichment> enrichments;
       enrichments.reserve(targets.edge_indices.size());
