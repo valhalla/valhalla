@@ -16,7 +16,13 @@ The default logic for the OpenStreetMap tags, keys, and values used when routing
 
 ## Integration into MVT compatible clients/SDKs etc
 
-Most often software supporting MVT lets you specify a URL pattern expecting placeholders like `{z}/{x}/{y}?<query_params>`. For consistency's sake, we use our common `/?json=<post_json>` notation. Sadly that inteferes with placeholder parsing and the `<post_json>` usually has to be URL encoded for use in Maplibre/QGIS et al, e.g. `http://localhost:8002/tile?json=%7B%22tile%22%3A%7B%22z%22%3A{z}%2C%22x%22%3A{x}%2C%22y%22%3A{y}%7D%7D`. Note how x/y/z `{}` placeholders aren't encoded.
+Most often software supporting MVT lets you specify a URL pattern expecting placeholders like `{z}/{x}/{y}?<query_params>`. For consistency's sake, we use our common `/?json=<post_json>` notation. Sadly that inteferes with placeholder parsing and the `<post_json>` usually has to be URL encoded for use in Maplibre/QGIS et al, e.g. 
+
+```
+http://localhost:8002/tile?json=%7B%22tile%22%3A%7B%22z%22%3A{z}%2C%22x%22%3A{x}%2C%22y%22%3A{y}%7D%7D
+```
+
+Note how x/y/z `{}` placeholders aren't encoded.
 
 See an example `style.json` [here](https://github.com/valhalla/valhalla/blob/master/docs/docs/api/tile/default_style.json).
 
@@ -132,7 +138,7 @@ TODO: describe other layers
 
 Each feature in `turn_restrictions` is one prohibited path from an edge onto another edge. For each restriction we return a `LineString` reaching a few meters into the "from" and "to" edges, plus a `Point` at its end with the same feature id for drawing an arrow head.
 
-Simple restrictions onto edges none of their modes can enter are left out, e.g. onto the wrong direction of a oneway, which `only_*` restrictions implicitly forbid.
+Simple restrictions onto edges none of their modes can enter are left out, e.g. onto the wrong direction of a oneway, which [`only_*`](https://wiki.openstreetmap.org/wiki/Relation:restriction#Mandatory_restriction) restrictions implicitly forbid.
 
 `filters` don't apply to this layer. Attributes marked "complex only" are only present on complex restrictions:
 
@@ -143,7 +149,7 @@ Simple restrictions onto edges none of their modes can enter are left out, e.g. 
 | `from_edge_id` | GraphId of the "from" edge. |
 | `to_edge_id` | GraphId of the "to" edge, which is the prohibited one. |
 | `bearing` | Only on the `Point` features: the direction of the "to" edge at the arrow head, in degrees clockwise from north. |
-| `type` | Complex only: the restriction type, see `RestrictionType` in [graphconstants.h](https://github.com/valhalla/valhalla/blob/master/valhalla/baldr/graphconstants.h). For `only_*` types the feature is one of the prohibited paths derived from it. |
+| `type` | Complex only: the restriction type, see `RestrictionType` in [graphconstants.h](https://github.com/valhalla/valhalla/blob/master/valhalla/baldr/graphconstants.h). For [`kOnly*`](https://wiki.openstreetmap.org/wiki/Relation:restriction#Mandatory_restriction) types the feature is one of the restricted paths derived from it. |
 | `via_edge_ids` | Complex only, if it has via ways: GraphIds of the via edges in travel order, comma separated and wrapped in commas (e.g. `",123,456,"`), so `["in", ",123,", ["get", "via_edge_ids"]]` matches exactly. |
 
 See the [example style](https://github.com/valhalla/valhalla/blob/master/docs/docs/api/tile/default_style.json) as our default for https://valhalla.openstreetmap.de/tiles.

@@ -500,7 +500,7 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
   auto add_simple_restriction = [&](const GraphId from_edge_id, const DirectedEdge* from_edge,
                                     const graph_tile_ptr& from_tile, const GraphId to_edge_id,
                                     const DirectedEdge* to_edge, const graph_tile_ptr& to_tile) {
-    uint64_t vt_id = from_edge_id.value * kMaxTurnRestrictionEdges + to_edge->localedgeidx();
+    uint64_t vt_id = (from_edge_id.value << 3) | to_edge->localedgeidx();
     const TurnRestrictionProps props{
         .id = vt_id,
         .from_edge_id = from_edge_id,
@@ -617,8 +617,8 @@ void build_turn_restrictions_layer(TurnRestrictionLayerBuilder& tr_builder,
         const GraphId out_edge_id(node_id.tileid(), node_id.level(), node->edge_index() + i);
 
         // turning from our edge onto this one. only_* restrictions forbid every other edge,
-        // which also includes the from's opposing, so we need to check if the opposing is
-        // not a oneway
+        // which also includes the from's opposing, so we check if the opposing is not a oneway
+        // note: in theory one could set ignore_oneways and expect to see these restrictions too
         const auto local_idx = out_edge.localedgeidx();
         if (local_idx < kMaxTurnRestrictionEdges && (mask & (1 << local_idx)) &&
             (out_edge.forwardaccess() & kSimpleTurnRestrictionAccess)) {

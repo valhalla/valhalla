@@ -298,13 +298,13 @@ TEST(VectorTilesTurnRestrictions, Simple) {
         {gurka::node_member, "B", "via"},
         {gurka::way_member, "FB", "to"}},
        {{"type", "restriction"}, {"restriction", "no_left_turn"}}},
-      // becomes a prohibition onto every other edge at B, including the U-turn, B->C isn't drivable
+      // becomes a TR onto every other edge at B, including the U-turn, B->C isn't drivable
       {{{gurka::way_member, "BH", "from"},
         {gurka::node_member, "B", "via"},
         {gurka::way_member, "FB", "to"}},
        {{"type", "restriction"}, {"restriction", "only_straight_on"}}},
   };
-  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 20, {2.315260, 48.869168});
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 20);
   auto map = gurka::buildtiles(layout, ways, {}, relations,
                                VALHALLA_BUILD_DIR "test/data/gurka_vt_turn_restrictions_simple");
   auto reader = test::make_clean_graphreader(map.config.get_child("mjolnir"));
@@ -333,7 +333,7 @@ TEST(VectorTilesTurnRestrictions, Simple) {
     EXPECT_EQ(found, expected);
   }
 
-  // arrow heads point along the restricted edge
+  // arrow heads point along the to edge
   const auto north = heads.at({edge_id("A", "B"), edge_id("B", "F")}).bearing;
   EXPECT_TRUE(north <= 1 || north >= 359) << north;
   EXPECT_NEAR(heads.at({edge_id("H", "B"), edge_id("B", "A")}).bearing, 270, 1);
@@ -365,7 +365,7 @@ TEST(VectorTilesTurnRestrictions, Complex) {
       {"IJ", {{"highway", "residential"}}},
   };
   const gurka::relations relations = {
-      // via way
+      // via ways
       {{{gurka::way_member, "AB", "from"},
         {gurka::way_member, "BC", "via"},
         {gurka::way_member, "CD", "via"},
@@ -382,13 +382,13 @@ TEST(VectorTilesTurnRestrictions, Complex) {
         {gurka::way_member, "CI", "to"}},
        {{"type", "restriction"},
         {"restriction:conditional", "no_straight_on @ (Mo-Fr 07:00-09:00)"}}},
-      // via way only_*, becomes a prohibition onto every other edge along the via
+      // via way only_*, becomes a restriction onto every other edge along the via
       {{{gurka::way_member, "DE", "from"},
         {gurka::way_member, "CD", "via"},
         {gurka::way_member, "CI", "to"}},
        {{"type", "restriction"}, {"restriction", "only_left_turn"}}},
   };
-  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 20, {2.315260, 48.869168});
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 20);
   auto map = gurka::buildtiles(layout, ways, {}, relations,
                                VALHALLA_BUILD_DIR "test/data/gurka_vt_turn_restrictions_complex");
   auto reader = test::make_clean_graphreader(map.config.get_child("mjolnir"));
@@ -416,21 +416,18 @@ TEST(VectorTilesTurnRestrictions, Complex) {
   };
   constexpr auto kOnlyLeft = static_cast<uint32_t>(baldr::RestrictionType::kOnlyLeftTurn);
   constexpr auto kNoStraight = static_cast<uint32_t>(baldr::RestrictionType::kNoStraightOn);
+  // clang-format off
   const std::map<std::pair<uint64_t, uint64_t>, Expected> expected = {
-      {{edge_id("A", "B"), edge_id("D", "E")},
-       {kNoStraight, baldr::kSimpleTurnRestrictionAccess, vias({{"B", "C"}, {"C", "D"}})}},
+      {{edge_id("A", "B"), edge_id("D", "E")}, {kNoStraight, baldr::kSimpleTurnRestrictionAccess, vias({{"B", "C"}, {"C", "D"}})}},
       {{edge_id("F", "B"), edge_id("B", "H")}, {kNoStraight, baldr::kTruckAccess, ""}},
-      {{edge_id("G", "C"), edge_id("C", "I")},
-       {kNoStraight, baldr::kSimpleTurnRestrictionAccess, ""}},
+      {{edge_id("G", "C"), edge_id("C", "I")}, {kNoStraight, baldr::kSimpleTurnRestrictionAccess, ""}},
       // the only_left_turn from E prohibits everything but turning into CI at C, incl. U-turns
       {{edge_id("E", "D"), edge_id("D", "E")}, {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, ""}},
-      {{edge_id("E", "D"), edge_id("C", "B")},
-       {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, vias({{"D", "C"}})}},
-      {{edge_id("E", "D"), edge_id("C", "G")},
-       {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, vias({{"D", "C"}})}},
-      {{edge_id("E", "D"), edge_id("C", "D")},
-       {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, vias({{"D", "C"}})}},
+      {{edge_id("E", "D"), edge_id("C", "B")}, {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, vias({{"D", "C"}})}},
+      {{edge_id("E", "D"), edge_id("C", "G")}, {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, vias({{"D", "C"}})}},
+      {{edge_id("E", "D"), edge_id("C", "D")}, {kOnlyLeft, baldr::kSimpleTurnRestrictionAccess, vias({{"D", "C"}})}},
   };
+  // clang-format on
 
   for (const auto* features : {&lines, &heads}) {
     EXPECT_EQ(features->size(), expected.size());
@@ -449,7 +446,7 @@ TEST(VectorTilesTurnRestrictions, Complex) {
   EXPECT_NEAR(heads.at({edge_id("A", "B"), edge_id("D", "E")}).bearing, 90, 1);
 }
 
-TEST(VectorTilesTurnRestrictions, TileSeam) {
+TEST(VectorTilesTurnRestrictions, TileBoundary) {
   // N sits just west of a z14 seam, B east of it: the "from AN" and the "to NA" restrictions
   // are only found via their other edge in the eastern tile
   const std::string ascii_map = R"(
@@ -470,18 +467,12 @@ TEST(VectorTilesTurnRestrictions, TileSeam) {
        {{"type", "restriction"}, {"restriction:hgv", "no_straight_on"}}},
   };
 
-  // move the map so N is 5 m west of its tile's eastern edge
+  // N lands a few meters west of a z14 boundary between tiles @ x=8297 and x=8298
   constexpr uint32_t z = 14;
-  const double tiles_per_degree = (1 << z) / 360.;
-  PointLL topleft{2.315260, 48.869168};
-  const auto initial_n = gurka::detail::map_to_coordinates(ascii_map, 10, topleft).at("N");
-  const double seam_lng =
-      (std::floor((initial_n.lng() + 180.) * tiles_per_degree) + 1.) / tiles_per_degree - 180.;
-  const double five_meters = 5. / (kMetersPerDegreeLat * std::cos(initial_n.lat() * kRadPerDegD));
-  topleft.set_x(topleft.lng() + seam_lng - initial_n.lng() - five_meters);
-  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, topleft);
-  ASSERT_LT(layout.at("N").lng(), seam_lng);
-  ASSERT_GT(layout.at("B").lng(), seam_lng);
+  constexpr double z14_bndry_lng = 8298 * 360. / (1 << z) - 180.;
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {2.3285, 48.869168});
+  ASSERT_LT(layout.at("N").lng(), z14_bndry_lng);
+  ASSERT_GT(layout.at("B").lng(), z14_bndry_lng);
 
   auto map = gurka::buildtiles(layout, ways, {}, relations,
                                VALHALLA_BUILD_DIR "test/data/gurka_vt_turn_restrictions_seam");
