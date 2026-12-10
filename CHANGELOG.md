@@ -10,6 +10,7 @@
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * CHANGED: higher max edgeinfo offset [#6552](https://github.com/valhalla/valhalla/pull/6552)
    * CHANGED: Faster `DoubleBucketQueue::clear()` [#6589](https://github.com/valhalla/valhalla/pull/6589)
+   * ADDED: `docker/manylinux` recipe to build the image for the Python Linux packaging [#6528](https://github.com/valhalla/valhalla/pull/6528)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**
@@ -19,7 +20,6 @@
 * **Enhancement**
    * ADDED: Simplified Chinese (`zh-CN`) narrative language [#6509](https://github.com/valhalla/valhalla/pull/6509)
    * CHANGED: Multithreaded `GraphFilter` [#6374](https://github.com/valhalla/valhalla/pull/6374)
-   * ADDED: `docker/manylinux` recipe to build the image for the Python Linux packaging [#6528](https://github.com/valhalla/valhalla/pull/6528)
 
 ## Release Date: 2026-11-12 Valhalla 3.9.2
 * **Removed**
