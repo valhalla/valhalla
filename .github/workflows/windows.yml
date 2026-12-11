@@ -89,7 +89,7 @@ jobs:
           echo "VCPKG_DEFAULT_BINARY_CACHE=${workspace}/vcpkg/archives" >> $GITHUB_ENV
 
       - name: Install GNU make, awk, grep
-        run: choco install -y --no-progress --source="https://community.chocolatey.org/api/v2/" gawk make grep
+        run: choco install -y --no-progress --source="https://community.chocolatey.org/api/v2/" gawk make grep unzip
 
       - name: Install vcpkg
         shell: bash
@@ -317,9 +317,3 @@ jobs:
           export PATH="$PATH:${vcpkg_bin}/bin:${vcpkg_bin}/tools/spatialite-tools"
           # -k 0: run every test/target before giving up so one run surfaces all failures
           cmake --build build --target check -- -k 0
-
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@v3
-        if: ${{ env.SETUP_TMATE == 'true' || failure() }}
-        with:
-          detached: true

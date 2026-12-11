@@ -2,6 +2,7 @@
 #include "baldr/graphconstants.h"
 #include "baldr/tilehierarchy.h"
 #include "loki/reach.h"
+#include "loki/street_name.h"
 #include "midgard/distanceapproximator.h"
 #include "midgard/util.h"
 
@@ -44,6 +45,7 @@ CircleInBbox circle_intersects_bounds(const PointLL& center,
 }
 
 bool search_filter(const DirectedEdge* edge,
+                   const GraphId& edge_id,
                    const DynamicCost& costing,
                    const graph_tile_ptr& tile,
                    const valhalla::SearchFilter& filter) {
@@ -63,7 +65,8 @@ bool search_filter(const DirectedEdge* edge,
          (filter.exclude_steps() && edge->use() == Use::kSteps) ||
          (filter.exclude_closures() && (costing.flow_mask() & kCurrentFlowMask) &&
           tile->IsClosed(edge)) ||
-         (filter.level() != kMaxLevel && !tile->edgeinfo(edge).includes_level(filter.level()));
+         (filter.level() != kMaxLevel && !tile->edgeinfo(edge).includes_level(filter.level())) ||
+         (filter.exclude_restricted() && !costing.MeetsAccessRestrictions(edge, tile, edge_id));
 }
 
 bool side_filter(const valhalla::PathEdge& edge, const Location& location, GraphReader& reader) {
@@ -213,6 +216,7 @@ struct projector_wrapper {
       : binner(make_binner(point_ll_from_latlng(location->ll()))), location(location),
         bin_center_approximator(bin_center), sq_radius(midgard::sqr(double(location->radius()))),
         sq_cutoff(midgard::sqr(double(location->search_cutoff()))),
+        hint_radius(location->street().empty() ? 0. : location->street_radius()),
         project(point_ll_from_latlng(location->ll())) {
     // TODO: something more empirical based on radius
     unreachable.reserve(64);
@@ -256,7 +260,7 @@ struct projector_wrapper {
       double distance;
       std::tie(tile_index, bin_index, distance) = binner();
       if (distance > location->search_cutoff() ||
-          (reachable.size() && distance > location->radius() &&
+          (reachable.size() && distance > location->radius() && distance > hint_radius &&
            distance > std::sqrt(reachable.back().sq_distance))) {
         cur_tile = nullptr;
         break;
@@ -290,6 +294,9 @@ struct projector_wrapper {
   std::vector<candidate_t> reachable;
   double closest_external_reachable = std::numeric_limits<double>::max();
   double sq_cutoff;
+  double hint_radius;
+  // every candidate within the hint radius, regardless of what the radius rules keep
+  std::vector<candidate_t> hint_pool;
 
   // critical data
   projector_t project;
@@ -355,8 +362,8 @@ struct bin_handler_t {
         auto layer = info.layer();
         // do we want this edge, note we have to re-evaluate the filter check because we may be
         // seeing these edges a second time (filtered out before)
-        if (costing->Allowed(edge, tile, kDisallowShortcut) &&
-            !search_filter(edge, *costing, tile, location.search_filter())) {
+        if (costing->Allowed(edge, tile, id, kDisallowShortcut) &&
+            !search_filter(edge, id, *costing, tile, location.search_filter())) {
           auto reach = get_reach(id, edge);
           valhalla::PathEdge path_edge;
           path_edge.set_graph_id(id);
@@ -390,8 +397,8 @@ struct bin_handler_t {
         if (!other_edge)
           continue;
 
-        if (costing->Allowed(other_edge, other_tile, kDisallowShortcut) &&
-            !search_filter(other_edge, *costing, other_tile, location.search_filter())) {
+        if (costing->Allowed(other_edge, other_tile, other_id, kDisallowShortcut) &&
+            !search_filter(other_edge, other_id, *costing, other_tile, location.search_filter())) {
           auto opp_angle = std::fmod(angle + 180.f, 360.f);
           auto reach = get_reach(other_id, other_edge);
 
@@ -492,8 +499,8 @@ struct bin_handler_t {
       bc->set_radius(candidate.bounding_circle.second);
 
       // correlate the edge we found if its not filtered out
-      bool hard_filtered =
-          search_filter(candidate.edge, *costing, candidate.tile, location.search_filter());
+      bool hard_filtered = search_filter(candidate.edge, candidate.edge_id, *costing, candidate.tile,
+                                         location.search_filter());
       if (!hard_filtered && (side_filter(path_edge, location, reader) ||
                              heading_filter(location, angle) || layer_filter(location, layer))) {
         location.mutable_correlation()->mutable_filtered_edges()->Add(std::move(path_edge));
@@ -506,8 +513,10 @@ struct bin_handler_t {
       graph_tile_ptr other_tile;
       auto opposing_edge_id = reader.GetOpposingEdgeId(candidate.edge_id, other_edge, other_tile);
 
-      if (other_edge && costing->Allowed(other_edge, other_tile, kDisallowShortcut) &&
-          !search_filter(other_edge, *costing, other_tile, location.search_filter())) {
+      if (other_edge &&
+          costing->Allowed(other_edge, other_tile, opposing_edge_id, kDisallowShortcut) &&
+          !search_filter(other_edge, opposing_edge_id, *costing, other_tile,
+                         location.search_filter())) {
         auto opp_angle = std::fmod(angle + 180.f, 360.f);
         reach = get_reach(opposing_edge_id, other_edge);
         valhalla::PathEdge other_path_edge;
@@ -585,8 +594,10 @@ struct bin_handler_t {
     // filtered then the reaches of both edges are the same
 
     const DirectedEdge* opp_edge = nullptr;
-    if (reach.outbound > 0 && reach.inbound > 0 && (opp_edge = reader.GetOpposingEdge(edge, tile)) &&
-        costing->Allowed(opp_edge, tile, kDisallowShortcut)) {
+    GraphId opp_edge_id;
+    if (reach.outbound > 0 && reach.inbound > 0 &&
+        (opp_edge_id = reader.GetOpposingEdgeId(edge_id, opp_edge, tile)) &&
+        costing->Allowed(opp_edge, tile, opp_edge_id, kDisallowShortcut)) {
       directed_reaches[opp_edge] = reach;
     }
     return reach;
@@ -630,8 +641,9 @@ struct bin_handler_t {
             continue;
           }
           // if we don't have any reachable candidates yet, we can't reject any edge within
-          // the cutoff distance
-          if (p_itr->reachable.empty()) {
+          // the cutoff distance, nor any within the hint radius
+          if (p_itr->reachable.empty() ||
+              (p_itr->hint_radius > 0 && dsqr <= midgard::sqr(p_itr->hint_radius + radius))) {
             all_prefiltered = false;
             break;
           }
@@ -676,10 +688,10 @@ struct bin_handler_t {
 
       // if this edge is filtered
       const auto* edge = tile->directededge(edge_id);
-      if (!costing->Allowed(edge, tile, kDisallowShortcut)) {
+      if (!costing->Allowed(edge, tile, edge_id, kDisallowShortcut)) {
         // but if we couldnt get it or its filtered too then we move on
         if (!(opp_edgeid = reader.GetOpposingEdgeId(edge_id, opp_edge, opp_tile)) ||
-            !costing->Allowed(opp_edge, opp_tile, kDisallowShortcut))
+            !costing->Allowed(opp_edge, opp_tile, opp_edgeid, kDisallowShortcut))
           continue;
         // if we will continue with the opposing edge lets swap it in
         std::swap(edge, opp_edge);
@@ -698,9 +710,10 @@ struct bin_handler_t {
         // before we can be sure that we can completely filter this edge pair for this location
         c_itr->prefiltered =
             c_itr->prefiltered ||
-            (search_filter(edge, *costing, tile, p_itr->location->search_filter()) &&
+            (search_filter(edge, edge_id, *costing, tile, p_itr->location->search_filter()) &&
              (opp_edgeid = reader.GetOpposingEdgeId(edge_id, opp_edge, opp_tile)) &&
-             search_filter(opp_edge, *costing, opp_tile, p_itr->location->search_filter()));
+             search_filter(opp_edge, opp_edgeid, *costing, opp_tile,
+                           p_itr->location->search_filter()));
         // set to false if even one candidate was not filtered
         all_prefiltered = all_prefiltered && c_itr->prefiltered;
       }
@@ -765,8 +778,9 @@ struct bin_handler_t {
                          reach.inbound >= p_itr->location->minimum_inbound_reachability();
         // it's possible that it isnt reachable but the opposing is, switch to that if so
         if (!reachable && (opp_edgeid = reader.GetOpposingEdgeId(edge_id, opp_edge, opp_tile)) &&
-            costing->Allowed(opp_edge, opp_tile, kDisallowShortcut) &&
-            !search_filter(opp_edge, *costing, opp_tile, p_itr->location->search_filter())) {
+            costing->Allowed(opp_edge, opp_tile, opp_edgeid, kDisallowShortcut) &&
+            !search_filter(opp_edge, opp_edgeid, *costing, opp_tile,
+                           p_itr->location->search_filter())) {
           auto opp_reach = check_reachability(begin, end, opp_tile, opp_edge, opp_edgeid);
           if (opp_reach.outbound >= p_itr->location->minimum_outbound_reachability() &&
               opp_reach.inbound >= p_itr->location->minimum_inbound_reachability()) {
@@ -776,6 +790,20 @@ struct bin_handler_t {
             reach = opp_reach;
             reachable = true;
           }
+        }
+
+        // record candidates for matching street name hint
+        if (c_itr->sq_distance < midgard::sqr(p_itr->hint_radius)) {
+          auto& hinted = p_itr->hint_pool.emplace_back();
+          hinted.sq_distance = c_itr->sq_distance;
+          hinted.distance = c_itr->distance;
+          hinted.point = c_itr->point;
+          hinted.index = c_itr->index;
+          hinted.bounding_circle = circle;
+          hinted.edge_id = edge_id;
+          hinted.edge = edge;
+          hinted.edge_info.emplace(tile->edgeinfo(edge));
+          hinted.tile = tile;
         }
 
         // which batch of findings will this go into
@@ -890,6 +918,83 @@ struct bin_handler_t {
   }
 
 private:
+  // correlates the candidates matching the location's street name hint, returns whether any of them
+  // made it into the location's edges
+  bool correlate_hint(projector_wrapper& pp) {
+    auto& pool = pp.hint_pool;
+    if (pool.empty() || pp.location->street().empty())
+      return false;
+
+    // closest first, so the closest of equally scored candidates wins
+    std::sort(pool.begin(), pool.end());
+
+    // an edge spanning several bins was projected once per bin with the same point
+    ankerl::unordered_dense::set<uint64_t> seen;
+    seen.reserve(pool.size());
+    pool.erase(std::remove_if(pool.begin(), pool.end(),
+                              [&seen](const candidate_t& c) {
+                                return !seen.insert(c.edge_id).second;
+                              }),
+               pool.end());
+
+    // record all names first, deduping happens when scoring
+    std::vector<street_name::names_t> pool_names;
+    pool_names.reserve(pool.size());
+    for (const auto& candidate : pool) {
+      pool_names.emplace_back(candidate.edge_info->GetNames(false));
+    }
+
+    const auto scores = street_name::score_candidates(pp.location->street(), pool_names);
+    const float best_hint_score = *std::max_element(scores.begin(), scores.end());
+
+    // we keep the best score regardless of the threshold, so it's in the response
+    auto* correlation = pp.location->mutable_correlation();
+    correlation->set_street_score(best_hint_score);
+    // nothing in common is never a match
+    if (best_hint_score == 0.f || best_hint_score < pp.location->street_threshold())
+      return false;
+
+    auto is_reachable = [&pp](const directed_reach& reach) {
+      return reach.outbound >= pp.location->minimum_outbound_reachability() &&
+             reach.inbound >= pp.location->minimum_inbound_reachability();
+    };
+
+    // returns whether the candidate (or its opposing edge) made it into the location's edges
+    auto try_correlate = [&](candidate_t& candidate) -> bool {
+      // it's possible that it isnt reachable but the opposing is, switch to that if so
+      if (!is_reachable(get_reach(candidate.edge_id, candidate.edge))) {
+        const DirectedEdge* opp_edge = nullptr;
+        graph_tile_ptr opp_tile = candidate.tile;
+        auto opp_edgeid = reader.GetOpposingEdgeId(candidate.edge_id, opp_edge, opp_tile);
+        if (!opp_edgeid || !costing->Allowed(opp_edge, opp_tile, opp_edgeid, kDisallowShortcut) ||
+            search_filter(opp_edge, opp_edgeid, *costing, opp_tile, pp.location->search_filter()) ||
+            !is_reachable(get_reach(opp_edgeid, opp_edge)))
+          return false;
+
+        candidate.edge_id = opp_edgeid;
+        candidate.edge = opp_edge;
+        candidate.tile = opp_tile;
+      }
+
+      // ignore node correlation (for now)
+      const auto edge_count_before = correlation->edges_size();
+      correlate_edge(*pp.location, candidate);
+      return correlation->edges_size() > edge_count_before;
+    };
+
+    // the closest reachable of the best matches is always taken, the others only within the
+    // location's radius, the pool is sorted by distance
+    bool matched = false;
+    for (size_t i = 0; i < pool.size(); ++i) {
+      if (matched && pool[i].distance > pp.location->radius())
+        break;
+      if (scores[i] == best_hint_score && try_correlate(pool[i]))
+        matched = true;
+    }
+    correlation->set_street_matched(matched);
+    return matched;
+  }
+
   // create the PathLocation corresponding to the best projection of the given candidate
   void finalize() {
     // at this point we have candidates for each location so now we
@@ -908,6 +1013,8 @@ private:
       // keep a look up around so we dont add duplicates with worse scores
       correlated_edges.reserve(pp.reachable.size());
       correlated_edges.clear();
+      // first add the edges of the highest scored hint matches
+      const int hint_end = correlate_hint(pp) ? pp.location->correlation().edges_size() : 0;
       // go through getting all the results for this one
       for (const auto& candidate : pp.reachable) {
         auto pp_pt = point_ll_from_latlng(pp.location->ll());
@@ -937,6 +1044,14 @@ private:
 
       auto* edges = pp.location->mutable_correlation()->mutable_edges();
       auto* filtered_edges = pp.location->mutable_correlation()->mutable_filtered_edges();
+
+      // with a matching hint, what would have been correlated without it is only the fallback
+      if (hint_end > 0) {
+        for (auto it = edges->begin() + hint_end; it != edges->end(); ++it) {
+          *filtered_edges->Add() = std::move(*it);
+        }
+        edges->erase(edges->begin() + hint_end, edges->end());
+      }
 
       // if it was a through location with a heading its pretty confusing.
       // does the user want to come into and exit the location at the preferred

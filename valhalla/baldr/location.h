@@ -18,6 +18,7 @@ inline bool operator==(const SearchFilter& a, const SearchFilter& b) {
          a.has_max_road_class_case() == b.has_max_road_class_case() &&
          a.max_road_class() == b.max_road_class() && a.exclude_tunnel() == b.exclude_tunnel() &&
          a.exclude_bridge() == b.exclude_bridge() && a.exclude_ramp() == b.exclude_ramp() &&
+         a.exclude_restricted() == b.exclude_restricted() &&
          a.has_exclude_closures_case() == b.has_exclude_closures_case() &&
          a.exclude_closures() == b.exclude_closures() && a.exclude_toll() == b.exclude_toll() &&
          a.exclude_ferry() == b.exclude_ferry() && a.has_level_case() == b.has_level_case() &&
@@ -54,7 +55,9 @@ inline bool operator==(const Location& a, const Location& b) {
          a.has_minimum_inbound_reachability_case() == b.has_minimum_inbound_reachability_case() &&
          a.minimum_inbound_reachability() == b.minimum_inbound_reachability() &&
          a.has_minimum_outbound_reachability_case() == b.has_minimum_outbound_reachability_case() &&
-         a.minimum_outbound_reachability() == b.minimum_outbound_reachability();
+         a.minimum_outbound_reachability() == b.minimum_outbound_reachability() &&
+         a.street() == b.street() && a.street_radius() == b.street_radius() &&
+         a.street_threshold() == b.street_threshold();
 }
 } // namespace baldr
 } // namespace valhalla

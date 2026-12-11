@@ -55,6 +55,11 @@ constexpr uint16_t kAllAccess = 4095;
 constexpr uint16_t kVehicularAccess = kAutoAccess | kTruckAccess | kMopedAccess | kMotorcycleAccess |
                                       kTaxiAccess | kBusAccess | kHOVAccess;
 
+// Represents the modes a simple turn restriction applies to
+constexpr uint16_t kSimpleTurnRestrictionAccess = kAutoAccess | kMopedAccess | kTaxiAccess |
+                                                  kBusAccess | kBicycleAccess | kTruckAccess |
+                                                  kEmergencyAccess | kMotorcycleAccess;
+
 // Maximum number of transit records per tile and other max. transit
 // field values.
 constexpr uint32_t kMaxTransitDepartures = 16777215;
@@ -185,8 +190,11 @@ constexpr uint8_t kLcn = 4; // Part of local bicycle network
 constexpr uint8_t kMcn = 8; // Part of mountain bicycle network
 constexpr uint8_t kMaxBicycleNetwork = 15;
 
+// Width of DirectedEdge::edgeinfo_offset_, the low part of the edge info offset
+constexpr uint32_t kEdgeInfoOffsetBits = 25;
+
 // Maximum offset to edge information
-constexpr uint32_t kMaxEdgeInfoOffset = 33554431; // 2^25 bytes
+constexpr uint32_t kMaxEdgeInfoOffset = 67108863; // 2^26 bytes
 
 // Minimum length of an edge
 constexpr uint32_t kMinEdgeLength = 1;
@@ -335,6 +343,7 @@ enum class Use : uint8_t {
   kElevator = 33,
   kEscalator = 34,
   kPlatform = 35,
+  kLadder = 36, // Ladder
 
   // Rest/Service Areas
   kRestArea = 30,
@@ -380,6 +389,7 @@ inline std::string to_string(Use u) {
       {static_cast<uint8_t>(Use::kFootway), "footway"},
       {static_cast<uint8_t>(Use::kElevator), "elevator"},
       {static_cast<uint8_t>(Use::kSteps), "steps"},
+      {static_cast<uint8_t>(Use::kLadder), "ladder"},
       {static_cast<uint8_t>(Use::kEscalator), "escalator"},
       {static_cast<uint8_t>(Use::kPath), "path"},
       {static_cast<uint8_t>(Use::kPedestrian), "pedestrian"},
@@ -819,6 +829,7 @@ inline float GetOffsetForHeading(RoadClass road_class, Use use) {
     case Use::kMountainBike:
     case Use::kFootway:
     case Use::kSteps:
+    case Use::kLadder:
     case Use::kPath:
     case Use::kPedestrian:
     case Use::kBridleway: {

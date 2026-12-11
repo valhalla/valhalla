@@ -532,7 +532,7 @@ bool BuildAdminFromPBF(const boost::property_tree::ptree& pt,
 
     // convert that into wkt format so we can put it into sqlite
     std::stringstream ss;
-    ss << std::setprecision(7) << boost::geometry::wkt(multipolygon);
+    ss << std::fixed << std::setprecision(7) << boost::geometry::wkt(multipolygon);
     auto wkt = ss.str();
     if (wkt.empty())
       continue;
