@@ -68,6 +68,7 @@ void DirectedEdge::set_edgeinfo_offset(const uint32_t offset) {
     throw std::runtime_error("DirectedEdge: exceeded maximum edgeinfo offset");
   } else {
     edgeinfo_offset_ = offset;
+    edgeinfo_hi_ = offset >> kEdgeInfoOffsetBits;
   }
 }
 

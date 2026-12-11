@@ -787,7 +787,7 @@ msgstr "le tunnel"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.0"
 msgid "1st"
-msgstr "1er"
+msgstr "1re"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.1"
 msgid "2nd"
@@ -795,35 +795,35 @@ msgstr "2e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.2"
 msgid "3rd"
-msgstr "3ème"
+msgstr "3e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.3"
 msgid "4th"
-msgstr "4ème"
+msgstr "4e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.4"
 msgid "5th"
-msgstr "5ème"
+msgstr "5e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.5"
 msgid "6th"
-msgstr "6ème"
+msgstr "6e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.6"
 msgid "7th"
-msgstr "7ème"
+msgstr "7e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.7"
 msgid "8th"
-msgstr "8ème"
+msgstr "8e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.8"
 msgid "9th"
-msgstr "9ème"
+msgstr "9e"
 
 msgctxt "instructions.enter_roundabout.replacement.ordinal_values.9"
 msgid "10th"
-msgstr "10ème"
+msgstr "10e"
 
 #. e.g. Enter the roundabout.
 msgctxt "instructions.enter_roundabout_verbal.phrases.0"
@@ -944,43 +944,43 @@ msgstr "le tunnel"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.0"
 msgid "1st"
-msgstr "1er"
+msgstr "première"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.1"
 msgid "2nd"
-msgstr "2e"
+msgstr "deuxième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.2"
 msgid "3rd"
-msgstr "3ème"
+msgstr "troisième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.3"
 msgid "4th"
-msgstr "4ème"
+msgstr "quatrième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.4"
 msgid "5th"
-msgstr "5ème"
+msgstr "cinquième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.5"
 msgid "6th"
-msgstr "6ème"
+msgstr "sixième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.6"
 msgid "7th"
-msgstr "7ème"
+msgstr "septième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.7"
 msgid "8th"
-msgstr "8ème"
+msgstr "huitième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.8"
 msgid "9th"
-msgstr "9ème"
+msgstr "neuvième"
 
 msgctxt "instructions.enter_roundabout_verbal.replacement.ordinal_values.9"
 msgid "10th"
-msgstr "10ème"
+msgstr "dixième"
 
 #. e.g. Take the escalator.
 msgctxt "instructions.escalator.phrases.0"
