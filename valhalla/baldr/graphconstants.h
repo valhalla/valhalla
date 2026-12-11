@@ -55,6 +55,11 @@ constexpr uint16_t kAllAccess = 4095;
 constexpr uint16_t kVehicularAccess = kAutoAccess | kTruckAccess | kMopedAccess | kMotorcycleAccess |
                                       kTaxiAccess | kBusAccess | kHOVAccess;
 
+// Represents the modes a simple turn restriction applies to
+constexpr uint16_t kSimpleTurnRestrictionAccess = kAutoAccess | kMopedAccess | kTaxiAccess |
+                                                  kBusAccess | kBicycleAccess | kTruckAccess |
+                                                  kEmergencyAccess | kMotorcycleAccess;
+
 // Maximum number of transit records per tile and other max. transit
 // field values.
 constexpr uint32_t kMaxTransitDepartures = 16777215;
@@ -185,8 +190,11 @@ constexpr uint8_t kLcn = 4; // Part of local bicycle network
 constexpr uint8_t kMcn = 8; // Part of mountain bicycle network
 constexpr uint8_t kMaxBicycleNetwork = 15;
 
+// Width of DirectedEdge::edgeinfo_offset_, the low part of the edge info offset
+constexpr uint32_t kEdgeInfoOffsetBits = 25;
+
 // Maximum offset to edge information
-constexpr uint32_t kMaxEdgeInfoOffset = 33554431; // 2^25 bytes
+constexpr uint32_t kMaxEdgeInfoOffset = 67108863; // 2^26 bytes
 
 // Minimum length of an edge
 constexpr uint32_t kMinEdgeLength = 1;
