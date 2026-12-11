@@ -6,9 +6,12 @@
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
    * FIXED: Precision of admin areas - [#6553](https://github.com/valhalla/valhalla/pull/6553)
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
+   * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
+   * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
    * CHANGED: higher max edgeinfo offset [#6552](https://github.com/valhalla/valhalla/pull/6552)
+   * CHANGED: Faster `DoubleBucketQueue::clear()` [#6589](https://github.com/valhalla/valhalla/pull/6589)
    * CHANGED: Faster untagged OSM Nodes parsing - [#6593](https://github.com/valhalla/valhalla/pull/6593)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3

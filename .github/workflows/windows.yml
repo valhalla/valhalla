@@ -89,7 +89,7 @@ jobs:
           echo "VCPKG_DEFAULT_BINARY_CACHE=${workspace}/vcpkg/archives" >> $GITHUB_ENV
 
       - name: Install GNU make, awk, grep
-        run: choco install -y --no-progress --source="https://community.chocolatey.org/api/v2/" gawk make grep
+        run: choco install -y --no-progress --source="https://community.chocolatey.org/api/v2/" gawk make grep unzip
 
       - name: Install vcpkg
         shell: bash
