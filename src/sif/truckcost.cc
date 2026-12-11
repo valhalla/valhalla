@@ -469,6 +469,8 @@ inline bool TruckCost::Allowed(const baldr::DirectedEdge* edge,
                                bool* edge_destonly) const {
   // the user asked for this edge to be usable no matter what
   if (AllowedLinearFeature(edgeid)) {
+    if (edge_destonly)
+      *edge_destonly = edge->destonly_hgv();
     return true;
   }
 
@@ -503,6 +505,8 @@ bool TruckCost::AllowedReverse(const baldr::DirectedEdge* edge,
                                bool* edge_destonly) const {
   // the user asked for this edge to be usable no matter what
   if (AllowedLinearFeature(opp_edgeid)) {
+    if (edge_destonly)
+      *edge_destonly = opp_edge->destonly_hgv();
     return true;
   }
 
