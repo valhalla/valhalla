@@ -2,7 +2,7 @@
   "instructions": {
     "approach_verbal_alert": {
       "phrases": {
-        "0": "Setelah <LENGTH>, <CURRENT_VERBAL_CUE>"
+        "0": "Dalam <LENGTH>, <CURRENT_VERBAL_CUE>"
       },
       "metric_lengths": [
         "<KILOMETERS> kilometer",
@@ -34,8 +34,8 @@
     "bear": {
       "phrases": {
         "0": "Belok sedikit ke <RELATIVE_DIRECTION>.",
-        "1": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
-        "2": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "1": "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
+        "2": "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
         "3": "Belok sedikit ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
         "4": "Belok sedikit ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
         "5": "Belok sedikit ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
@@ -57,8 +57,8 @@
     "bear_verbal": {
       "phrases": {
         "0": "Belok sedikit ke <RELATIVE_DIRECTION>.",
-        "1": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
-        "2": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>.",
+        "1": "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
+        "2": "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>.",
         "3": "Belok sedikit ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
         "4": "Belok sedikit ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
         "5": "Belok sedikit ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
@@ -224,10 +224,10 @@
     },
     "enter_ferry": {
       "phrases": {
-        "0": "Naik kapal feri.",
+        "0": "Naik feri.",
         "1": "Naik <STREET_NAMES>.",
         "2": "Naik <FERRY_LABEL> <STREET_NAMES>.",
-        "3": "Naik kapal feri ke arah <TOWARD_SIGN>."
+        "3": "Naik feri ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "jalur pejalan kaki",
@@ -242,10 +242,10 @@
     },
     "enter_ferry_verbal": {
       "phrases": {
-        "0": "Naik kapal feri.",
+        "0": "Naik feri.",
         "1": "Naik <STREET_NAMES>.",
         "2": "Naik <FERRY_LABEL> <STREET_NAMES>.",
-        "3": "Naik kapal feri ke arah <TOWARD_SIGN>."
+        "3": "Naik feri ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "jalur pejalan kaki",
@@ -262,19 +262,19 @@
       "phrases": {
         "0": "Masuk ke bundaran.",
         "1": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE>.",
-        "2": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "3": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "2": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "3": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
         "4": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
-        "5": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "6": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "5": "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "6": "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
         "7": "Masuk ke bundaran dan ambil jalur keluar ke arah <TOWARD_SIGN>.",
         "8": "Masuk ke <STREET_NAMES>",
         "9": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE>.",
-        "10": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "11": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "10": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "11": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
         "12": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
-        "13": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "14": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "13": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "14": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
         "15": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -303,19 +303,19 @@
       "phrases": {
         "0": "Masuk ke bundaran.",
         "1": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE>.",
-        "2": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "3": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "2": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "3": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
         "4": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
-        "5": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "6": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "5": "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "6": "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
         "7": "Masuk ke bundaran dan ambil jalur keluar ke arah <TOWARD_SIGN>.",
         "8": "Masuk ke <STREET_NAMES>",
         "9": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE>.",
-        "10": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "11": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "10": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "11": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
         "12": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
-        "13": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
-        "14": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "13": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "14": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
         "15": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -350,28 +350,28 @@
       "phrases": {
         "0": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION>.",
         "1": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION>.",
-        "2": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
-        "3": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "2": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
+        "3": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
         "4": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
         "5": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
-        "6": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
-        "7": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "6": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
+        "7": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "8": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
-        "10": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "10": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
         "12": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
-        "14": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "14": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "15": "Ambil jalur keluar.",
         "16": "Ambil jalur keluar nomor <NUMBER_SIGN>.",
-        "17": "Ambil jalur keluar menuju <BRANCH_SIGN>.",
-        "18": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>.",
+        "17": "Ambil jalur keluar ke <BRANCH_SIGN>.",
+        "18": "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN>.",
         "19": "Ambil jalur keluar ke arah <TOWARD_SIGN>.",
         "20": "Ambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
-        "21": "Ambil jalur keluar menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
-        "22": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "21": "Ambil jalur keluar ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
+        "22": "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "23": "Ambil jalur keluar <NAME_SIGN>.",
-        "25": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>.",
+        "25": "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN>.",
         "27": "Ambil jalur keluar <NAME_SIGN> ke arah <TOWARD_SIGN>.",
-        "29": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+        "29": "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
       },
       "relative_directions": [
         "kiri",
@@ -393,8 +393,8 @@
     "exit_roundabout": {
       "phrases": {
         "0": "Keluar dari bundaran.",
-        "1": "Keluar dari bundaran menuju <STREET_NAMES>.",
-        "2": "Keluar dari bundaran menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "1": "Keluar dari bundaran ke <STREET_NAMES>.",
+        "2": "Keluar dari bundaran ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
         "3": "Keluar dari bundaran ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -410,8 +410,8 @@
     "exit_roundabout_verbal": {
       "phrases": {
         "0": "Keluar dari bundaran.",
-        "1": "Keluar dari bundaran menuju <STREET_NAMES>.",
-        "2": "Keluar dari bundaran menuju <BEGIN_STREET_NAMES>.",
+        "1": "Keluar dari bundaran ke <STREET_NAMES>.",
+        "2": "Keluar dari bundaran ke <BEGIN_STREET_NAMES>.",
         "3": "Keluar dari bundaran ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -428,28 +428,28 @@
       "phrases": {
         "0": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION>.",
         "1": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION>.",
-        "2": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
-        "3": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "2": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
+        "3": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
         "4": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
         "5": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
-        "6": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
-        "7": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "6": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
+        "7": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "8": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
-        "10": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "10": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
         "12": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
-        "14": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "14": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "15": "Ambil jalur keluar.",
         "16": "Ambil jalur keluar nomor <NUMBER_SIGN>.",
-        "17": "Ambil jalur keluar menuju <BRANCH_SIGN>.",
-        "18": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>.",
+        "17": "Ambil jalur keluar ke <BRANCH_SIGN>.",
+        "18": "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN>.",
         "19": "Ambil jalur keluar ke arah <TOWARD_SIGN>.",
         "20": "Ambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
-        "21": "Ambil jalur keluar menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
-        "22": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "21": "Ambil jalur keluar ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
+        "22": "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "23": "Ambil jalur keluar <NAME_SIGN>.",
-        "25": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>.",
+        "25": "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN>.",
         "27": "Ambil jalur keluar <NAME_SIGN> ke arah <TOWARD_SIGN>.",
-        "29": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+        "29": "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
       },
       "relative_directions": [
         "kiri",
@@ -463,14 +463,14 @@
     },
     "keep": {
       "phrases": {
-        "0": "Tetap <RELATIVE_DIRECTION> di percabangan.",
+        "0": "Tetap <RELATIVE_DIRECTION> saat jalan bercabang.",
         "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN>.",
         "2": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
-        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES>.",
         "4": "Tetap <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
         "5": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
-        "6": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
-        "7": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+        "6": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES> ke arah <TOWARD_SIGN>.",
+        "7": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES> ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "jalur pejalan kaki",
@@ -482,17 +482,17 @@
         "terowongan"
       ],
       "relative_directions": [
-        "di kiri",
+        "di jalur kiri",
         "lurus",
-        "di kanan"
+        "di jalur kanan"
       ]
     },
     "keep_to_stay_on": {
       "phrases": {
-        "0": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
-        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>.",
-        "2": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
-        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+        "0": "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES>.",
+        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES>.",
+        "2": "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "jalur pejalan kaki",
@@ -504,17 +504,17 @@
         "terowongan"
       ],
       "relative_directions": [
-        "di kiri",
+        "di jalur kiri",
         "lurus",
-        "di kanan"
+        "di jalur kanan"
       ]
     },
     "keep_to_stay_on_verbal": {
       "phrases": {
-        "0": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
-        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>.",
-        "2": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
-        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+        "0": "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES>.",
+        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES>.",
+        "2": "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "jalur pejalan kaki",
@@ -526,21 +526,21 @@
         "terowongan"
       ],
       "relative_directions": [
-        "di kiri",
+        "di jalur kiri",
         "lurus",
-        "di kanan"
+        "di jalur kanan"
       ]
     },
     "keep_verbal": {
       "phrases": {
-        "0": "Tetap <RELATIVE_DIRECTION> di percabangan.",
+        "0": "Tetap <RELATIVE_DIRECTION> saat jalan bercabang.",
         "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN>.",
         "2": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
-        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES>.",
         "4": "Tetap <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
         "5": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
-        "6": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
-        "7": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+        "6": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES> ke arah <TOWARD_SIGN>.",
+        "7": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES> ke arah <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "jalur pejalan kaki",
@@ -552,9 +552,9 @@
         "terowongan"
       ],
       "relative_directions": [
-        "di kiri",
+        "di jalur kiri",
         "lurus",
-        "di kanan"
+        "di jalur kanan"
       ]
     },
     "level_change": {
@@ -567,7 +567,7 @@
         "0": "Bergabung dengan arus lalu lintas.",
         "1": "Bergabung ke <RELATIVE_DIRECTION>.",
         "2": "Bergabung ke <STREET_NAMES>.",
-        "3": "Bergabung ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "3": "Bergabung ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
         "4": "Bergabung ke arah <TOWARD_SIGN>.",
         "5": "Bergabung ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
       },
@@ -590,7 +590,7 @@
         "0": "Bergabung dengan arus lalu lintas.",
         "1": "Bergabung ke <RELATIVE_DIRECTION>.",
         "2": "Bergabung ke <STREET_NAMES>.",
-        "3": "Bergabung ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "3": "Bergabung ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
         "4": "Bergabung ke arah <TOWARD_SIGN>.",
         "5": "Bergabung ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
       },
@@ -626,7 +626,7 @@
     },
     "post_transition_transit_verbal": {
       "phrases": {
-        "0": "Lanjutkan perjalanan sejauh <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
+        "0": "Lanjutkan perjalanan melewati <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
       },
       "transit_stop_count_labels": {
         "one": "pemberhentian",
@@ -665,19 +665,19 @@
     "ramp": {
       "phrases": {
         "0": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION>.",
-        "1": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "1": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
         "2": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
-        "3": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
+        "3": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "4": "Ambil jalan akses <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
         "5": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses.",
-        "6": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "6": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN>.",
         "7": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
-        "8": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "8": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "9": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses <NAME_SIGN>.",
         "10": "Ambil jalan akses.",
-        "11": "Ambil jalan akses menuju <BRANCH_SIGN>.",
+        "11": "Ambil jalan akses ke <BRANCH_SIGN>.",
         "12": "Ambil jalan akses ke arah <TOWARD_SIGN>.",
-        "13": "Ambil jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "13": "Ambil jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "14": "Ambil jalan akses <NAME_SIGN>."
       },
       "relative_directions": [
@@ -688,37 +688,37 @@
     "ramp_straight": {
       "phrases": {
         "0": "Tetap lurus untuk masuk ke jalan akses.",
-        "1": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "1": "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN>.",
         "2": "Tetap lurus untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
-        "3": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "3": "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "4": "Tetap lurus untuk masuk ke jalan akses <NAME_SIGN>."
       }
     },
     "ramp_straight_verbal": {
       "phrases": {
         "0": "Tetap lurus untuk masuk ke jalan akses.",
-        "1": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "1": "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN>.",
         "2": "Tetap lurus untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
-        "3": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "3": "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "4": "Tetap lurus untuk masuk ke jalan akses <NAME_SIGN>."
       }
     },
     "ramp_verbal": {
       "phrases": {
         "0": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION>.",
-        "1": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "1": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>.",
         "2": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
-        "3": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
+        "3": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "4": "Ambil jalan akses <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
         "5": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses.",
-        "6": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "6": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN>.",
         "7": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
-        "8": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "8": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "9": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses <NAME_SIGN>.",
         "10": "Ambil jalan akses.",
-        "11": "Ambil jalan akses menuju <BRANCH_SIGN>.",
+        "11": "Ambil jalan akses ke <BRANCH_SIGN>.",
         "12": "Ambil jalan akses ke arah <TOWARD_SIGN>.",
-        "13": "Ambil jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "13": "Ambil jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>.",
         "14": "Ambil jalan akses <NAME_SIGN>."
       },
       "relative_directions": [
@@ -729,8 +729,8 @@
     "sharp": {
       "phrases": {
         "0": "Belok tajam ke <RELATIVE_DIRECTION>.",
-        "1": "Belok tajam ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
-        "2": "Belok tajam ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "1": "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
+        "2": "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
         "3": "Belok tajam ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
         "4": "Belok tajam ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
         "5": "Belok tajam ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
@@ -752,8 +752,8 @@
     "sharp_verbal": {
       "phrases": {
         "0": "Belok tajam ke <RELATIVE_DIRECTION>.",
-        "1": "Belok tajam ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
-        "2": "Belok tajam ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>.",
+        "1": "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
+        "2": "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>.",
         "3": "Belok tajam ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
         "4": "Belok tajam ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
         "5": "Belok tajam ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
@@ -774,9 +774,9 @@
     },
     "start": {
       "phrases": {
-        "0": "Bergerak ke arah <CARDINAL_DIRECTION>.",
-        "1": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
-        "2": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "0": "Menuju <CARDINAL_DIRECTION>.",
+        "1": "Menuju <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "2": "Menuju <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
         "4": "Berkendara ke arah <CARDINAL_DIRECTION>.",
         "5": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
         "6": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
@@ -809,11 +809,11 @@
     },
     "start_verbal": {
       "phrases": {
-        "0": "Bergerak ke arah <CARDINAL_DIRECTION>.",
-        "1": "Bergerak ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>.",
-        "2": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
-        "3": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>.",
-        "4": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>.",
+        "0": "Menuju <CARDINAL_DIRECTION>.",
+        "1": "Menuju <CARDINAL_DIRECTION> sejauh <LENGTH>.",
+        "2": "Menuju <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "3": "Menuju <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>.",
+        "4": "Menuju <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>.",
         "5": "Berkendara ke arah <CARDINAL_DIRECTION>.",
         "6": "Berkendara ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>.",
         "7": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
@@ -976,8 +976,8 @@
     },
     "transit_transfer": {
       "phrases": {
-        "0": "Pindah ke <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)",
-        "1": "Pindah ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
+        "0": "Berganti kendaraan ke <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)",
+        "1": "Berganti kendaraan ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
       },
       "empty_transit_name_labels": [
         "trem",
@@ -996,8 +996,8 @@
     },
     "transit_transfer_verbal": {
       "phrases": {
-        "0": "Pindah ke <TRANSIT_NAME>.",
-        "1": "Pindah ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
+        "0": "Berganti kendaraan ke <TRANSIT_NAME>.",
+        "1": "Berganti kendaraan ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
       },
       "empty_transit_name_labels": [
         "trem",
@@ -1075,10 +1075,10 @@
     "uturn": {
       "phrases": {
         "0": "Putar balik ke <RELATIVE_DIRECTION>.",
-        "1": "Putar balik ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "1": "Putar balik ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
         "2": "Putar balik ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
         "3": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES>.",
-        "4": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> menuju <STREET_NAMES>.",
+        "4": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> untuk masuk ke <STREET_NAMES>.",
         "5": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> agar tetap di <STREET_NAMES>.",
         "6": "Putar balik ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
         "7": "Putar balik ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
@@ -1100,10 +1100,10 @@
     "uturn_verbal": {
       "phrases": {
         "0": "Putar balik ke <RELATIVE_DIRECTION>.",
-        "1": "Putar balik ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "1": "Putar balik ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
         "2": "Putar balik ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
         "3": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES>.",
-        "4": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> menuju <STREET_NAMES>.",
+        "4": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> untuk masuk ke <STREET_NAMES>.",
         "5": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> agar tetap di <STREET_NAMES>.",
         "6": "Putar balik ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
         "7": "Putar balik ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
@@ -1125,7 +1125,7 @@
     "verbal_multi_cue": {
       "phrases": {
         "0": "<CURRENT_VERBAL_CUE> Lalu, <NEXT_VERBAL_CUE>",
-        "1": "<CURRENT_VERBAL_CUE> Lalu, setelah <LENGTH>, <NEXT_VERBAL_CUE>"
+        "1": "<CURRENT_VERBAL_CUE> Lalu, dalam <LENGTH>, <NEXT_VERBAL_CUE>"
       },
       "metric_lengths": [
         "<KILOMETERS> kilometer",

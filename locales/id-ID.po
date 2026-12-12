@@ -13,7 +13,7 @@ msgstr ""
 #. e.g. In a quarter mile, Turn right onto North Gay Street.
 msgctxt "instructions.approach_verbal_alert.phrases.0"
 msgid "In <LENGTH>, <CURRENT_VERBAL_CUE>"
-msgstr "Setelah <LENGTH>, <CURRENT_VERBAL_CUE>"
+msgstr "Dalam <LENGTH>, <CURRENT_VERBAL_CUE>"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
@@ -83,12 +83,12 @@ msgstr "Belok sedikit ke <RELATIVE_DIRECTION>."
 #. e.g. Bear left onto Arlen Road.
 msgctxt "instructions.bear.phrases.1"
 msgid "Bear <RELATIVE_DIRECTION> onto <STREET_NAMES>."
-msgstr "Belok sedikit ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Bear right onto Belair Road/US 1 Business. Continue on US 1 Business.
 msgctxt "instructions.bear.phrases.2"
 msgid "Bear <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "Belok sedikit ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
+msgstr "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
 
 #. e.g. Bear left to stay on US 15 South.
 msgctxt "instructions.bear.phrases.3"
@@ -149,12 +149,12 @@ msgstr "Belok sedikit ke <RELATIVE_DIRECTION>."
 #. e.g. Bear left onto Arlen Road.
 msgctxt "instructions.bear_verbal.phrases.1"
 msgid "Bear <RELATIVE_DIRECTION> onto <STREET_NAMES>."
-msgstr "Belok sedikit ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Bear right onto Belair Road, U.S. 1 Business.
 msgctxt "instructions.bear_verbal.phrases.2"
 msgid "Bear <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "Belok sedikit ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>."
+msgstr "Belok sedikit ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>."
 
 #. e.g. Bear left to stay on U.S. 15 South.
 msgctxt "instructions.bear_verbal.phrases.3"
@@ -567,7 +567,7 @@ msgstr "jalur penyeberangan pejalan kaki"
 #. e.g. Take the Ferry.
 msgctxt "instructions.enter_ferry.phrases.0"
 msgid "Take the Ferry."
-msgstr "Naik kapal feri."
+msgstr "Naik feri."
 
 #. e.g. Take the Millersburg Ferry.
 msgctxt "instructions.enter_ferry.phrases.1"
@@ -582,7 +582,7 @@ msgstr "Naik <FERRY_LABEL> <STREET_NAMES>."
 #. e.g. Take the ferry toward Cape May.
 msgctxt "instructions.enter_ferry.phrases.3"
 msgid "Take the ferry toward <TOWARD_SIGN>."
-msgstr "Naik kapal feri ke arah <TOWARD_SIGN>."
+msgstr "Naik feri ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.enter_ferry.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -619,7 +619,7 @@ msgstr "feri"
 #. e.g. Take the Ferry.
 msgctxt "instructions.enter_ferry_verbal.phrases.0"
 msgid "Take the Ferry."
-msgstr "Naik kapal feri."
+msgstr "Naik feri."
 
 #. e.g. Take the Millersburg Ferry.
 msgctxt "instructions.enter_ferry_verbal.phrases.1"
@@ -634,7 +634,7 @@ msgstr "Naik <FERRY_LABEL> <STREET_NAMES>."
 #. e.g. Take the ferry toward Cape May.
 msgctxt "instructions.enter_ferry_verbal.phrases.3"
 msgid "Take the ferry toward <TOWARD_SIGN>."
-msgstr "Naik kapal feri ke arah <TOWARD_SIGN>."
+msgstr "Naik feri ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.enter_ferry_verbal.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -690,12 +690,12 @@ msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE>."
 #. e.g. Enter the roundabout and take the 3rd exit onto Main Street.
 msgctxt "instructions.enter_roundabout.phrases.2"
 msgid "Enter the roundabout and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the 3rd exit onto US 322/Main Street. Continue on US 322.
 msgctxt "instructions.enter_roundabout.phrases.3"
 msgid "Enter the roundabout and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continue on <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the 3rd exit toward Baltimore.
 msgctxt "instructions.enter_roundabout.phrases.4"
@@ -705,12 +705,12 @@ msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD
 #. e.g. Enter the roundabout and take the exit onto Main Street.
 msgctxt "instructions.enter_roundabout.phrases.5"
 msgid "Enter the roundabout and take the exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the exit onto US 322/Main Street. Continue on US 322.
 msgctxt "instructions.enter_roundabout.phrases.6"
 msgid "Enter the roundabout and take the exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continue on <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the exit toward Baltimore.
 msgctxt "instructions.enter_roundabout.phrases.7"
@@ -730,12 +730,12 @@ msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE>."
 #. e.g. Enter Dupont Circle and take the 3rd exit onto Main Street.
 msgctxt "instructions.enter_roundabout.phrases.10"
 msgid "Enter <STREET_NAMES> and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the 3rd exit onto US 322/Main Street. Continue on US 322.
 msgctxt "instructions.enter_roundabout.phrases.11"
 msgid "Enter <STREET_NAMES> and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continue on <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the 3rd exit toward Baltimore.
 msgctxt "instructions.enter_roundabout.phrases.12"
@@ -745,12 +745,12 @@ msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke arah <
 #. e.g. Enter Dupont Circle and take the exit onto Main Street.
 msgctxt "instructions.enter_roundabout.phrases.13"
 msgid "Enter <STREET_NAMES> and take the exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the exit onto US 322/Main Street. Continue on US 322.
 msgctxt "instructions.enter_roundabout.phrases.14"
 msgid "Enter <STREET_NAMES> and take the exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Continue on <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the exit toward Baltimore.
 msgctxt "instructions.enter_roundabout.phrases.15"
@@ -847,12 +847,12 @@ msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE>."
 #. e.g. Enter the roundabout and take the 3rd exit onto Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.2"
 msgid "Enter the roundabout and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the 3rd exit onto U.S. 3 22/Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.3"
 msgid "Enter the roundabout and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the 3rd exit toward Baltimore.
 msgctxt "instructions.enter_roundabout_verbal.phrases.4"
@@ -862,12 +862,12 @@ msgstr "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD
 #. e.g. Enter the roundabout and take the exit onto Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.5"
 msgid "Enter the roundabout and take the exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the exit onto U.S. 3 22/Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.6"
 msgid "Enter the roundabout and take the exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
-msgstr "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
+msgstr "Masuk ke bundaran dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
 
 #. e.g. Enter the roundabout and take the exit toward Baltimore.
 msgctxt "instructions.enter_roundabout_verbal.phrases.7"
@@ -887,12 +887,12 @@ msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE>."
 #. e.g. Enter Dupont Circle and take the 3rd exit onto Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.10"
 msgid "Enter <STREET_NAMES> and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the 3rd exit onto U.S. 3 22/Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.11"
 msgid "Enter <STREET_NAMES> and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the 3rd exit toward Baltimore.
 msgctxt "instructions.enter_roundabout_verbal.phrases.12"
@@ -902,12 +902,12 @@ msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke arah <
 #. e.g. Enter Dupont Circle and take the exit onto Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.13"
 msgid "Enter <STREET_NAMES> and take the exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the exit onto U.S. 3 22/Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.14"
 msgid "Enter <STREET_NAMES> and take the exit onto <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
-msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
+msgstr "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>."
 
 #. e.g. Enter Dupont Circle and take the exit toward Baltimore.
 msgctxt "instructions.enter_roundabout_verbal.phrases.15"
@@ -1006,12 +1006,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION>."
 #. e.g. Take the US 322 West exit on the right.
 msgctxt "instructions.exit.phrases.2"
 msgid "Take the <BRANCH_SIGN> exit on the <RELATIVE_DIRECTION>."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>."
+msgstr "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take exit 67 B-A on the right onto US 322 West.
 msgctxt "instructions.exit.phrases.3"
 msgid "Take exit <NUMBER_SIGN> on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take the exit on the right toward Lewistown.
 msgctxt "instructions.exit.phrases.4"
@@ -1026,12 +1026,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> k
 #. e.g. Take the US 322 West exit on the right toward Lewistown.
 msgctxt "instructions.exit.phrases.6"
 msgid "Take the <BRANCH_SIGN> exit on the <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take exit 67 B-A on the right onto US 322 West toward Lewistown/State College.
 msgctxt "instructions.exit.phrases.7"
 msgid "Take exit <NUMBER_SIGN> on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit on the left.
 msgctxt "instructions.exit.phrases.8"
@@ -1041,7 +1041,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>."
 #. e.g. Take the White Marsh Boulevard exit on the left onto MD 43 East.
 msgctxt "instructions.exit.phrases.10"
 msgid "Take the <NAME_SIGN> exit on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit on the left toward White Marsh.
 msgctxt "instructions.exit.phrases.12"
@@ -1051,7 +1051,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <
 #. e.g. Take the White Marsh Boulevard exit on the left onto MD 43 East toward White Marsh.
 msgctxt "instructions.exit.phrases.14"
 msgid "Take the <NAME_SIGN> exit on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the exit.
 msgctxt "instructions.exit.phrases.15"
@@ -1066,12 +1066,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN>."
 #. e.g. Take the US 322 West exit.
 msgctxt "instructions.exit.phrases.17"
 msgid "Take the <BRANCH_SIGN> exit."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar ke <BRANCH_SIGN>."
 
 #. e.g. Take exit 67 B-A onto US 322 West.
 msgctxt "instructions.exit.phrases.18"
 msgid "Take exit <NUMBER_SIGN> onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN>."
 
 #. e.g. Take the exit toward Lewistown.
 msgctxt "instructions.exit.phrases.19"
@@ -1086,12 +1086,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>."
 #. e.g. Take the US 322 West exit toward Lewistown.
 msgctxt "instructions.exit.phrases.21"
 msgid "Take the <BRANCH_SIGN> exit toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take exit 67 B-A onto US 322 West toward Lewistown/State College.
 msgctxt "instructions.exit.phrases.22"
 msgid "Take exit <NUMBER_SIGN> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit.
 msgctxt "instructions.exit.phrases.23"
@@ -1101,7 +1101,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN>."
 #. e.g. Take the White Marsh Boulevard exit onto MD 43 East.
 msgctxt "instructions.exit.phrases.25"
 msgid "Take the <NAME_SIGN> exit onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit toward White Marsh.
 msgctxt "instructions.exit.phrases.27"
@@ -1111,7 +1111,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN> ke arah <TOWARD_SIGN>."
 #. e.g. Take the White Marsh Boulevard exit onto MD 43 East toward White Marsh.
 msgctxt "instructions.exit.phrases.29"
 msgid "Take the <NAME_SIGN> exit onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.exit.replacement.relative_directions.0"
 msgid "left"
@@ -1155,12 +1155,12 @@ msgstr "Keluar dari bundaran."
 #. e.g. Exit the roundabout onto Philadelphia Road/MD 7.
 msgctxt "instructions.exit_roundabout.phrases.1"
 msgid "Exit the roundabout onto <STREET_NAMES>."
-msgstr "Keluar dari bundaran menuju <STREET_NAMES>."
+msgstr "Keluar dari bundaran ke <STREET_NAMES>."
 
 #. e.g. Exit the roundabout onto Catoctin Mountain Highway/US 15. Continue on US 15.
 msgctxt "instructions.exit_roundabout.phrases.2"
 msgid "Exit the roundabout onto <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "Keluar dari bundaran menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
+msgstr "Keluar dari bundaran ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
 
 #. e.g. Exit the roundabout toward Baltimore.
 msgctxt "instructions.exit_roundabout.phrases.3"
@@ -1203,12 +1203,12 @@ msgstr "Keluar dari bundaran."
 #. e.g. Exit the roundabout onto Philadelphia Road, Maryland 7.
 msgctxt "instructions.exit_roundabout_verbal.phrases.1"
 msgid "Exit the roundabout onto <STREET_NAMES>."
-msgstr "Keluar dari bundaran menuju <STREET_NAMES>."
+msgstr "Keluar dari bundaran ke <STREET_NAMES>."
 
 #. e.g. Exit the roundabout onto Catoctin Mountain Highway, U.S. 15.
 msgctxt "instructions.exit_roundabout_verbal.phrases.2"
 msgid "Exit the roundabout onto <BEGIN_STREET_NAMES>."
-msgstr "Keluar dari bundaran menuju <BEGIN_STREET_NAMES>."
+msgstr "Keluar dari bundaran ke <BEGIN_STREET_NAMES>."
 
 #. e.g. Exit the roundabout toward Baltimore.
 msgctxt "instructions.exit_roundabout_verbal.phrases.3"
@@ -1257,12 +1257,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION>."
 #. e.g. Take the U.S. 3 22 West exit on the right.
 msgctxt "instructions.exit_verbal.phrases.2"
 msgid "Take the <BRANCH_SIGN> exit on the <RELATIVE_DIRECTION>."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>."
+msgstr "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take exit 67 B-A on the right onto U.S. 3 22 West.
 msgctxt "instructions.exit_verbal.phrases.3"
 msgid "Take exit <NUMBER_SIGN> on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take the exit on the right toward Lewistown.
 msgctxt "instructions.exit_verbal.phrases.4"
@@ -1277,12 +1277,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> k
 #. e.g. Take the U.S. 3 22 West exit on the right toward Lewistown.
 msgctxt "instructions.exit_verbal.phrases.6"
 msgid "Take the <BRANCH_SIGN> exit on the <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take exit 67 B-A on the right onto U.S. 3 22 West toward Lewistown, State College.
 msgctxt "instructions.exit_verbal.phrases.7"
 msgid "Take exit <NUMBER_SIGN> on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit on the left.
 msgctxt "instructions.exit_verbal.phrases.8"
@@ -1292,7 +1292,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>."
 #. e.g. Take the White Marsh Boulevard exit on the left onto Maryland 43 East.
 msgctxt "instructions.exit_verbal.phrases.10"
 msgid "Take the <NAME_SIGN> exit on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit on the left toward White Marsh.
 msgctxt "instructions.exit_verbal.phrases.12"
@@ -1302,7 +1302,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <
 #. e.g. Take the White Marsh Boulevard exit on the left onto Maryland 43 East toward White Marsh.
 msgctxt "instructions.exit_verbal.phrases.14"
 msgid "Take the <NAME_SIGN> exit on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the exit.
 msgctxt "instructions.exit_verbal.phrases.15"
@@ -1317,12 +1317,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN>."
 #. e.g. Take the US 322 West exit.
 msgctxt "instructions.exit_verbal.phrases.17"
 msgid "Take the <BRANCH_SIGN> exit."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar ke <BRANCH_SIGN>."
 
 #. e.g. Take exit 67 B-A onto US 322 West.
 msgctxt "instructions.exit_verbal.phrases.18"
 msgid "Take exit <NUMBER_SIGN> onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN>."
 
 #. e.g. Take the exit toward Lewistown.
 msgctxt "instructions.exit_verbal.phrases.19"
@@ -1337,12 +1337,12 @@ msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>."
 #. e.g. Take the US 322 West exit toward Lewistown.
 msgctxt "instructions.exit_verbal.phrases.21"
 msgid "Take the <BRANCH_SIGN> exit toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take exit 67 B-A onto US 322 West toward Lewistown/State College.
 msgctxt "instructions.exit_verbal.phrases.22"
 msgid "Take exit <NUMBER_SIGN> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar nomor <NUMBER_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit.
 msgctxt "instructions.exit_verbal.phrases.23"
@@ -1352,7 +1352,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN>."
 #. e.g. Take the White Marsh Boulevard exit onto MD 43 East.
 msgctxt "instructions.exit_verbal.phrases.25"
 msgid "Take the <NAME_SIGN> exit onto <BRANCH_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN>."
 
 #. e.g. Take the White Marsh Boulevard exit toward White Marsh.
 msgctxt "instructions.exit_verbal.phrases.27"
@@ -1362,7 +1362,7 @@ msgstr "Ambil jalur keluar <NAME_SIGN> ke arah <TOWARD_SIGN>."
 #. e.g. Take the White Marsh Boulevard exit onto MD 43 East toward White Marsh.
 msgctxt "instructions.exit_verbal.phrases.29"
 msgid "Take the <NAME_SIGN> exit onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalur keluar <NAME_SIGN> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.exit_verbal.replacement.relative_directions.0"
 msgid "left"
@@ -1382,7 +1382,7 @@ msgstr "Jalur keluar <EXIT_NUMBERS>"
 #. e.g. Keep right at the fork.
 msgctxt "instructions.keep.phrases.0"
 msgid "Keep <RELATIVE_DIRECTION> at the fork."
-msgstr "Tetap <RELATIVE_DIRECTION> di percabangan."
+msgstr "Tetap <RELATIVE_DIRECTION> saat jalan bercabang."
 
 #. e.g. Keep right to take exit 62.
 msgctxt "instructions.keep.phrases.1"
@@ -1397,7 +1397,7 @@ msgstr "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 #. e.g. Keep right to take exit 62 onto I 895 South.
 msgctxt "instructions.keep.phrases.3"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> onto <STREET_NAMES>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES>."
 
 #. e.g. Keep right toward Annapolis.
 msgctxt "instructions.keep.phrases.4"
@@ -1412,12 +1412,12 @@ msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SI
 #. e.g. Keep right to take I 895 South toward Annapolis.
 msgctxt "instructions.keep.phrases.6"
 msgid "Keep <RELATIVE_DIRECTION> to take <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 #. e.g. Keep right to take exit 62 onto I 895 South toward Annapolis.
 msgctxt "instructions.keep.phrases.7"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> onto <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.keep.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -1449,7 +1449,7 @@ msgstr "terowongan"
 
 msgctxt "instructions.keep.replacement.relative_directions.0"
 msgid "left"
-msgstr "di kiri"
+msgstr "di jalur kiri"
 
 msgctxt "instructions.keep.replacement.relative_directions.1"
 msgid "straight"
@@ -1457,29 +1457,29 @@ msgstr "lurus"
 
 msgctxt "instructions.keep.replacement.relative_directions.2"
 msgid "right"
-msgstr "di kanan"
+msgstr "di jalur kanan"
 
 #. e.g. Keep left to stay on I 95 South.
 #. e.g. Keep straight to stay on I 95 South.
 #. e.g. Keep right to stay on I 95 South.
 msgctxt "instructions.keep_to_stay_on.phrases.0"
 msgid "Keep <RELATIVE_DIRECTION> to stay on <STREET_NAMES>."
-msgstr "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES>."
 
 #. e.g. Keep left to take exit 62 to stay on I 95 South.
 msgctxt "instructions.keep_to_stay_on.phrases.1"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> to stay on <STREET_NAMES>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES>."
 
 #. e.g. Keep left to stay on I 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on.phrases.2"
 msgid "Keep <RELATIVE_DIRECTION> to stay on <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 #. e.g. Keep left to take exit 62 to stay on I 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on.phrases.3"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> to stay on <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.keep_to_stay_on.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -1511,7 +1511,7 @@ msgstr "terowongan"
 
 msgctxt "instructions.keep_to_stay_on.replacement.relative_directions.0"
 msgid "left"
-msgstr "di kiri"
+msgstr "di jalur kiri"
 
 msgctxt "instructions.keep_to_stay_on.replacement.relative_directions.1"
 msgid "straight"
@@ -1519,29 +1519,29 @@ msgstr "lurus"
 
 msgctxt "instructions.keep_to_stay_on.replacement.relative_directions.2"
 msgid "right"
-msgstr "di kanan"
+msgstr "di jalur kanan"
 
 #. e.g. Keep left to stay on Interstate 95 South.
 #. e.g. Keep straight to stay on Interstate 95 South.
 #. e.g. Keep right to stay on Interstate 95 South.
 msgctxt "instructions.keep_to_stay_on_verbal.phrases.0"
 msgid "Keep <RELATIVE_DIRECTION> to stay on <STREET_NAMES>."
-msgstr "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES>."
 
 #. e.g. Keep left to take exit 62 to stay on Interstate 95 South.
 msgctxt "instructions.keep_to_stay_on_verbal.phrases.1"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> to stay on <STREET_NAMES>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES>."
 
 #. e.g. Keep left to stay on I 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on_verbal.phrases.2"
 msgid "Keep <RELATIVE_DIRECTION> to stay on <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 #. e.g. Keep left to take exit 62 to stay on Interstate 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on_verbal.phrases.3"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> to stay on <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> dan melanjutkan perjalanan di <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.keep_to_stay_on_verbal.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -1573,7 +1573,7 @@ msgstr "terowongan"
 
 msgctxt "instructions.keep_to_stay_on_verbal.replacement.relative_directions.0"
 msgid "left"
-msgstr "di kiri"
+msgstr "di jalur kiri"
 
 msgctxt "instructions.keep_to_stay_on_verbal.replacement.relative_directions.1"
 msgid "straight"
@@ -1581,14 +1581,14 @@ msgstr "lurus"
 
 msgctxt "instructions.keep_to_stay_on_verbal.replacement.relative_directions.2"
 msgid "right"
-msgstr "di kanan"
+msgstr "di jalur kanan"
 
 #. e.g. Keep left at the fork.
 #. e.g. Keep straight at the fork.
 #. e.g. Keep right at the fork.
 msgctxt "instructions.keep_verbal.phrases.0"
 msgid "Keep <RELATIVE_DIRECTION> at the fork."
-msgstr "Tetap <RELATIVE_DIRECTION> di percabangan."
+msgstr "Tetap <RELATIVE_DIRECTION> saat jalan bercabang."
 
 #. e.g. Keep right to take exit 62.
 msgctxt "instructions.keep_verbal.phrases.1"
@@ -1603,7 +1603,7 @@ msgstr "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 #. e.g. Keep right to take exit 62 onto Interstate 8 95 South.
 msgctxt "instructions.keep_verbal.phrases.3"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> onto <STREET_NAMES>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES>."
 
 #. e.g. Keep right toward Annapolis.
 msgctxt "instructions.keep_verbal.phrases.4"
@@ -1618,12 +1618,12 @@ msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SI
 #. e.g. Keep right to take Interstate 8 95 South toward Annapolis.
 msgctxt "instructions.keep_verbal.phrases.6"
 msgid "Keep <RELATIVE_DIRECTION> to take <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 #. e.g. Keep right to take exit 62 onto Interstate 8 95 South toward Annapolis.
 msgctxt "instructions.keep_verbal.phrases.7"
 msgid "Keep <RELATIVE_DIRECTION> to take exit <NUMBER_SIGN> onto <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke <STREET_NAMES> ke arah <TOWARD_SIGN>."
 
 msgctxt "instructions.keep_verbal.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -1655,7 +1655,7 @@ msgstr "terowongan"
 
 msgctxt "instructions.keep_verbal.replacement.relative_directions.0"
 msgid "left"
-msgstr "di kiri"
+msgstr "di jalur kiri"
 
 msgctxt "instructions.keep_verbal.replacement.relative_directions.1"
 msgid "straight"
@@ -1663,7 +1663,7 @@ msgstr "lurus"
 
 msgctxt "instructions.keep_verbal.replacement.relative_directions.2"
 msgid "right"
-msgstr "di kanan"
+msgstr "di jalur kanan"
 
 #. e.g. Continue to Level 2.
 msgctxt "instructions.level_change.phrases.0"
@@ -1688,7 +1688,7 @@ msgstr "Bergabung ke <STREET_NAMES>."
 #. e.g. Merge right onto I 83 South.
 msgctxt "instructions.merge.phrases.3"
 msgid "Merge <RELATIVE_DIRECTION> onto <STREET_NAMES>."
-msgstr "Bergabung ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Bergabung ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Merge toward Baltimore.
 msgctxt "instructions.merge.phrases.4"
@@ -1754,7 +1754,7 @@ msgstr "Bergabung ke <STREET_NAMES>."
 #. e.g. Merge right onto I 83 South.
 msgctxt "instructions.merge_verbal.phrases.3"
 msgid "Merge <RELATIVE_DIRECTION> onto <STREET_NAMES>."
-msgstr "Bergabung ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Bergabung ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Merge toward Baltimore.
 msgctxt "instructions.merge_verbal.phrases.4"
@@ -1832,7 +1832,7 @@ msgstr "persimpangan jalan"
 #. e.g. Travel 3 stops.
 msgctxt "instructions.post_transition_transit_verbal.phrases.0"
 msgid "Travel <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
-msgstr "Lanjutkan perjalanan sejauh <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
+msgstr "Lanjutkan perjalanan melewati <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
 
 msgctxt "instructions.post_transition_transit_verbal.replacement.transit_stop_count_labels.one"
 msgid "stop"
@@ -1931,7 +1931,7 @@ msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION>."
 #. e.g. Take the I 95 ramp on the right.
 msgctxt "instructions.ramp.phrases.1"
 msgid "Take the <BRANCH_SIGN> ramp on the <RELATIVE_DIRECTION>."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>."
+msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take the ramp on the left toward JFK.
 msgctxt "instructions.ramp.phrases.2"
@@ -1941,7 +1941,7 @@ msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.
 #. e.g. Take the South Conduit Avenue ramp on the left toward JFK.
 msgctxt "instructions.ramp.phrases.3"
 msgid "Take the <BRANCH_SIGN> ramp on the <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the Gettysburg Pike ramp on the right.
 msgctxt "instructions.ramp.phrases.4"
@@ -1957,7 +1957,7 @@ msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses."
 #. e.g. Turn left to take the PA 283 West ramp.
 msgctxt "instructions.ramp.phrases.6"
 msgid "Turn <RELATIVE_DIRECTION> to take the <BRANCH_SIGN> ramp."
-msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>."
+msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN>."
 
 #. e.g. Turn left to take the ramp toward Harrisburg/Harrisburg International Airport.
 msgctxt "instructions.ramp.phrases.7"
@@ -1967,7 +1967,7 @@ msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke arah <TOWARD_SI
 #. e.g. Turn left to take the PA 283 West ramp toward Harrisburg/Harrisburg International Airport.
 msgctxt "instructions.ramp.phrases.8"
 msgid "Turn <RELATIVE_DIRECTION> to take the <BRANCH_SIGN> ramp toward <TOWARD_SIGN>."
-msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Turn right to take the Gettysburg Pike ramp.
 msgctxt "instructions.ramp.phrases.9"
@@ -1982,7 +1982,7 @@ msgstr "Ambil jalan akses."
 #. e.g. Take the I 95 ramp.
 msgctxt "instructions.ramp.phrases.11"
 msgid "Take the <BRANCH_SIGN> ramp."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN>."
+msgstr "Ambil jalan akses ke <BRANCH_SIGN>."
 
 #. e.g. Take the ramp toward JFK.
 msgctxt "instructions.ramp.phrases.12"
@@ -1992,7 +1992,7 @@ msgstr "Ambil jalan akses ke arah <TOWARD_SIGN>."
 #. e.g. Take the Soutch Conduit Avenue ramp toward JFK.
 msgctxt "instructions.ramp.phrases.13"
 msgid "Take the <BRANCH_SIGN> ramp toward <TOWARD_SIGN>."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the Gettysburg ramp.
 msgctxt "instructions.ramp.phrases.14"
@@ -2015,7 +2015,7 @@ msgstr "Tetap lurus untuk masuk ke jalan akses."
 #. e.g. Stay straight to take the US 322 East ramp.
 msgctxt "instructions.ramp_straight.phrases.1"
 msgid "Stay straight to take the <BRANCH_SIGN> ramp."
-msgstr "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>."
+msgstr "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN>."
 
 #. e.g. Stay straight to take the ramp toward Hershey.
 msgctxt "instructions.ramp_straight.phrases.2"
@@ -2025,7 +2025,7 @@ msgstr "Tetap lurus untuk masuk ke jalan akses ke arah <TOWARD_SIGN>."
 #. e.g. Stay straight to take the US 322 East/US 422 East/US 522 East/US 622 East ramp toward Hershey/Palmdale/Palmyra/Campbelltown.
 msgctxt "instructions.ramp_straight.phrases.3"
 msgid "Stay straight to take the <BRANCH_SIGN> ramp toward <TOWARD_SIGN>."
-msgstr "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Stay straight to take the Gettysburg Pike ramp.
 msgctxt "instructions.ramp_straight.phrases.4"
@@ -2040,7 +2040,7 @@ msgstr "Tetap lurus untuk masuk ke jalan akses."
 #. e.g. Stay straight to take the U.S. 3 22 East ramp.
 msgctxt "instructions.ramp_straight_verbal.phrases.1"
 msgid "Stay straight to take the <BRANCH_SIGN> ramp."
-msgstr "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>."
+msgstr "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN>."
 
 #. e.g. Stay straight to take the ramp toward Hershey.
 msgctxt "instructions.ramp_straight_verbal.phrases.2"
@@ -2050,7 +2050,7 @@ msgstr "Tetap lurus untuk masuk ke jalan akses ke arah <TOWARD_SIGN>."
 #. e.g. Stay straight to take the U.S. 3 22 East, U.S. 4 22 East ramp toward Hershey, Palmdale.
 msgctxt "instructions.ramp_straight_verbal.phrases.3"
 msgid "Stay straight to take the <BRANCH_SIGN> ramp toward <TOWARD_SIGN>."
-msgstr "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Tetap lurus untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Stay straight to take the Gettysburg Pike ramp.
 msgctxt "instructions.ramp_straight_verbal.phrases.4"
@@ -2066,7 +2066,7 @@ msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION>."
 #. e.g. Take the Interstate 95 ramp on the right.
 msgctxt "instructions.ramp_verbal.phrases.1"
 msgid "Take the <BRANCH_SIGN> ramp on the <RELATIVE_DIRECTION>."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>."
+msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN>."
 
 #. e.g. Take the ramp on the left toward JFK.
 msgctxt "instructions.ramp_verbal.phrases.2"
@@ -2076,7 +2076,7 @@ msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.
 #. e.g. Take the South Conduit Avenue ramp on the left toward JFK.
 msgctxt "instructions.ramp_verbal.phrases.3"
 msgid "Take the <BRANCH_SIGN> ramp on the <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the Gettysburg Pike ramp on the right.
 msgctxt "instructions.ramp_verbal.phrases.4"
@@ -2092,7 +2092,7 @@ msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses."
 #. e.g. Turn left to take the Pennsylvania 2 83 West ramp.
 msgctxt "instructions.ramp_verbal.phrases.6"
 msgid "Turn <RELATIVE_DIRECTION> to take the <BRANCH_SIGN> ramp."
-msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>."
+msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN>."
 
 #. e.g. Turn left to take the ramp toward Harrisburg/Harrisburg International Airport.
 msgctxt "instructions.ramp_verbal.phrases.7"
@@ -2102,7 +2102,7 @@ msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke arah <TOWARD_SI
 #. e.g. Turn left to take the Pennsylvania 2 83 West ramp toward Harrisburg, Harrisburg International Airport.
 msgctxt "instructions.ramp_verbal.phrases.8"
 msgid "Turn <RELATIVE_DIRECTION> to take the <BRANCH_SIGN> ramp toward <TOWARD_SIGN>."
-msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Turn right to take the Gettysburg Pike ramp.
 msgctxt "instructions.ramp_verbal.phrases.9"
@@ -2117,7 +2117,7 @@ msgstr "Ambil jalan akses."
 #. e.g. Take the Interstate 95 ramp.
 msgctxt "instructions.ramp_verbal.phrases.11"
 msgid "Take the <BRANCH_SIGN> ramp."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN>."
+msgstr "Ambil jalan akses ke <BRANCH_SIGN>."
 
 #. e.g. Take the ramp toward JFK.
 msgctxt "instructions.ramp_verbal.phrases.12"
@@ -2127,7 +2127,7 @@ msgstr "Ambil jalan akses ke arah <TOWARD_SIGN>."
 #. e.g. Take the South Conduit Avenue ramp toward JFK.
 msgctxt "instructions.ramp_verbal.phrases.13"
 msgid "Take the <BRANCH_SIGN> ramp toward <TOWARD_SIGN>."
-msgstr "Ambil jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+msgstr "Ambil jalan akses ke <BRANCH_SIGN> ke arah <TOWARD_SIGN>."
 
 #. e.g. Take the Gettysburg Pike ramp.
 msgctxt "instructions.ramp_verbal.phrases.14"
@@ -2150,12 +2150,12 @@ msgstr "Belok tajam ke <RELATIVE_DIRECTION>."
 #. e.g. Make a sharp right onto Flatbush Avenue.
 msgctxt "instructions.sharp.phrases.1"
 msgid "Make a sharp <RELATIVE_DIRECTION> onto <STREET_NAMES>."
-msgstr "Belok tajam ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Make a sharp left onto North Bond Street/US 1 Business/MD 924. Continue on MD 924.
 msgctxt "instructions.sharp.phrases.2"
 msgid "Make a sharp <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "Belok tajam ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
+msgstr "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
 
 #. e.g. Make a sharp right to stay on Sunstone Drive.
 msgctxt "instructions.sharp.phrases.3"
@@ -2216,12 +2216,12 @@ msgstr "Belok tajam ke <RELATIVE_DIRECTION>."
 #. e.g. Make a sharp right onto Flatbush Avenue.
 msgctxt "instructions.sharp_verbal.phrases.1"
 msgid "Make a sharp <RELATIVE_DIRECTION> onto <STREET_NAMES>."
-msgstr "Belok tajam ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Make a sharp left onto North Bond Street, U.S. 1 Business.
 msgctxt "instructions.sharp_verbal.phrases.2"
 msgid "Make a sharp <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "Belok tajam ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>."
+msgstr "Belok tajam ke <RELATIVE_DIRECTION> untuk masuk ke <BEGIN_STREET_NAMES>."
 
 #. e.g. Make a sharp right to stay on Sunstone Drive.
 msgctxt "instructions.sharp_verbal.phrases.3"
@@ -2278,7 +2278,7 @@ msgstr "kanan"
 #. e.g. Head north.
 msgctxt "instructions.start.phrases.0"
 msgid "Head <CARDINAL_DIRECTION>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION>."
+msgstr "Menuju <CARDINAL_DIRECTION>."
 
 #. e.g. Head southwest on 5th Avenue.
 #. e.g. Head west on the walkway
@@ -2286,12 +2286,12 @@ msgstr "Bergerak ke arah <CARDINAL_DIRECTION>."
 #. e.g. Head north on the mountain bike trail
 msgctxt "instructions.start.phrases.1"
 msgid "Head <CARDINAL_DIRECTION> on <STREET_NAMES>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>."
+msgstr "Menuju <CARDINAL_DIRECTION> melalui <STREET_NAMES>."
 
 #. e.g. Head south on North Prince Street/US 222/PA 272. Continue on US 222/PA 272.
 msgctxt "instructions.start.phrases.2"
 msgid "Head <CARDINAL_DIRECTION> on <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
+msgstr "Menuju <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
 
 #. e.g. Drive east.
 #. e.g. Drive north.
@@ -2408,28 +2408,28 @@ msgstr "terowongan"
 #. e.g. Head north.
 msgctxt "instructions.start_verbal.phrases.0"
 msgid "Head <CARDINAL_DIRECTION>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION>."
+msgstr "Menuju <CARDINAL_DIRECTION>."
 
 #. e.g. Head east for a half mile.
 #. e.g. Head north for 1 kilometer.
 msgctxt "instructions.start_verbal.phrases.1"
 msgid "Head <CARDINAL_DIRECTION> for <LENGTH>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>."
+msgstr "Menuju <CARDINAL_DIRECTION> sejauh <LENGTH>."
 
 #. e.g. Head southwest on 5th Avenue.
 msgctxt "instructions.start_verbal.phrases.2"
 msgid "Head <CARDINAL_DIRECTION> on <STREET_NAMES>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>."
+msgstr "Menuju <CARDINAL_DIRECTION> melalui <STREET_NAMES>."
 
 #. e.g. Head southwest on 5th Avenue for 1 tenth of a mile.
 msgctxt "instructions.start_verbal.phrases.3"
 msgid "Head <CARDINAL_DIRECTION> on <STREET_NAMES> for <LENGTH>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>."
+msgstr "Menuju <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>."
 
 #. e.g. Head south on North Prince Street, U.S. 2 22.
 msgctxt "instructions.start_verbal.phrases.4"
 msgid "Head <CARDINAL_DIRECTION> on <BEGIN_STREET_NAMES>."
-msgstr "Bergerak ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>."
+msgstr "Menuju <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>."
 
 #. e.g. Drive east.
 #. e.g. Drive north.
@@ -2886,12 +2886,12 @@ msgstr "kereta funikular"
 #. e.g. Transfer to take the tram. (4 stops)
 msgctxt "instructions.transit_transfer.phrases.0"
 msgid "Transfer to take the <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
-msgstr "Pindah ke <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
+msgstr "Berganti kendaraan ke <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
 
 #. e.g. Transfer to take the F toward JAMAICA - 179 ST. (10 stops)
 msgctxt "instructions.transit_transfer.phrases.1"
 msgid "Transfer to take the <TRANSIT_NAME> toward <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
-msgstr "Pindah ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
+msgstr "Berganti kendaraan ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
 
 msgctxt "instructions.transit_transfer.replacement.empty_transit_name_labels.0"
 msgid "tram"
@@ -2936,12 +2936,12 @@ msgstr "pemberhentian"
 #. e.g. Transfer to take the New Haven.
 msgctxt "instructions.transit_transfer_verbal.phrases.0"
 msgid "Transfer to take the <TRANSIT_NAME>."
-msgstr "Pindah ke <TRANSIT_NAME>."
+msgstr "Berganti kendaraan ke <TRANSIT_NAME>."
 
 #. e.g. Transfer to take the F toward JAMAICA - 179 ST.
 msgctxt "instructions.transit_transfer_verbal.phrases.1"
 msgid "Transfer to take the <TRANSIT_NAME> toward <TRANSIT_HEADSIGN>."
-msgstr "Pindah ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
+msgstr "Berganti kendaraan ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
 
 msgctxt "instructions.transit_transfer_verbal.replacement.empty_transit_name_labels.0"
 msgid "tram"
@@ -3157,7 +3157,7 @@ msgstr "Putar balik ke <RELATIVE_DIRECTION>."
 #. e.g. Make a right U-turn onto Bunker Hill Road.
 msgctxt "instructions.uturn.phrases.1"
 msgid "Make a <RELATIVE_DIRECTION> U-turn onto <STREET_NAMES>."
-msgstr "Putar balik ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Putar balik ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Make a left U-turn to stay on Bunker Hill Road.
 msgctxt "instructions.uturn.phrases.2"
@@ -3172,7 +3172,7 @@ msgstr "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES>."
 #. e.g. Make a left U-turn at Devonshire Road onto Jonestown Road/US 22.
 msgctxt "instructions.uturn.phrases.4"
 msgid "Make a <RELATIVE_DIRECTION> U-turn at <CROSS_STREET_NAMES> onto <STREET_NAMES>."
-msgstr "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> menuju <STREET_NAMES>."
+msgstr "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Make a left U-turn at Devonshire Road to stay on Jonestown Road/US 22.
 msgctxt "instructions.uturn.phrases.5"
@@ -3233,7 +3233,7 @@ msgstr "Putar balik ke <RELATIVE_DIRECTION>."
 #. e.g. Make a right U-turn onto Bunker Hill Road.
 msgctxt "instructions.uturn_verbal.phrases.1"
 msgid "Make a <RELATIVE_DIRECTION> U-turn onto <STREET_NAMES>."
-msgstr "Putar balik ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>."
+msgstr "Putar balik ke <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Make a left U-turn to stay on Bunker Hill Road.
 msgctxt "instructions.uturn_verbal.phrases.2"
@@ -3248,7 +3248,7 @@ msgstr "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES>."
 #. e.g. Make a left U-turn at Devonshire Road onto Jonestown Road, U.S. 22.
 msgctxt "instructions.uturn_verbal.phrases.4"
 msgid "Make a <RELATIVE_DIRECTION> U-turn at <CROSS_STREET_NAMES> onto <STREET_NAMES>."
-msgstr "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> menuju <STREET_NAMES>."
+msgstr "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> untuk masuk ke <STREET_NAMES>."
 
 #. e.g. Make a left U-turn at Devonshire Road to stay on Jonestown Road, U.S. 22.
 msgctxt "instructions.uturn_verbal.phrases.5"
@@ -3309,7 +3309,7 @@ msgstr "<CURRENT_VERBAL_CUE> Lalu, <NEXT_VERBAL_CUE>"
 #. e.g. Bear right onto East Fayette Street. Then, in 500 feet, Turn right onto North Gay Street.
 msgctxt "instructions.verbal_multi_cue.phrases.1"
 msgid "<CURRENT_VERBAL_CUE> Then, in <LENGTH>, <NEXT_VERBAL_CUE>"
-msgstr "<CURRENT_VERBAL_CUE> Lalu, setelah <LENGTH>, <NEXT_VERBAL_CUE>"
+msgstr "<CURRENT_VERBAL_CUE> Lalu, dalam <LENGTH>, <NEXT_VERBAL_CUE>"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
