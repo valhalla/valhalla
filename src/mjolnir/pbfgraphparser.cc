@@ -185,7 +185,7 @@ struct graph_parser {
     use_rest_area_ = pt.get<bool>("data_processing.use_rest_area", false);
     use_admin_db_ = pt.get<bool>("data_processing.use_admin_db", true);
 
-    empty_node_tags_ = lua_.Transform(OSMType::kNode, 0, {});
+    empty_node_ = parse_node_tags(lua_.Transform(OSMType::kNode, 0, {}));
     empty_relation_tags_ = lua_.Transform(OSMType::kRelation, 0, {});
 
     tag_handlers_["driving_side"] = [this]() {
@@ -2017,9 +2017,11 @@ struct graph_parser {
     }
     last_node_ = osmid;
 
-    // Get tags - do't bother with Lua callout if the taglist is empty
-    const Tags tags = node.tags().empty() ? empty_node_tags_
-                                          : lua_.Transform(OSMType::kNode, node.id(), node.tags());
+    // Lua cannot make an untagged node a bike share station
+    if (node.tags().empty()) {
+      return;
+    }
+    const Tags tags = lua_.Transform(OSMType::kNode, node.id(), node.tags());
 
     // bail if there is nothing bike related
     Tags::const_iterator found = tags.find("amenity");
@@ -2093,11 +2095,49 @@ struct graph_parser {
       return;
     }
 
-    // Get tags if not already available.  Don't bother calling Lua if there
-    // are no OSM tags to process.
-    const Tags tags =
-        node.tags().empty() ? empty_node_tags_ : lua_.Transform(OSMType::kNode, osmid, node.tags());
+    // Don't bother calling Lua if there are no OSM tags to process.
+    OSMNode n = node.tags().empty()
+                    ? empty_node_
+                    : parse_node_tags(lua_.Transform(OSMType::kNode, osmid, node.tags()));
+    n.set_id(osmid);
+    n.set_latlng(node.location().lon(), node.location().lat());
+    osmdata_.edge_count += n.intersection();
 
+    // If way parsing marked it as the beginning or end of a way (dead ends) we'll keep that too
+    sequence<OSMWayNode>::iterator element = (*way_nodes_)[current_way_node_index_];
+    auto way_node = *element;
+    bool intersection = n.intersection() || way_node.node.intersection_;
+
+    // If multiple ways reference this its also an intersection
+    if (!intersection && current_way_node_index_ < way_nodes_->size() - 1 &&
+        osmid == (*(*way_nodes_)[current_way_node_index_ + 1]).node.osmid_) {
+      intersection = true;
+    }
+
+    // Finally set the intersection flag for any reason that we outlined above
+    if (intersection) {
+      n.set_intersection(true);
+      osmdata_.node_count++;
+    }
+
+    // Update all copies of this node that various ways referenced
+    while (current_way_node_index_ < way_nodes_->size() &&
+           (way_node = element = (*way_nodes_)[current_way_node_index_]).node.osmid_ == osmid) {
+      // we need to keep the duplicate flag that way parsing set
+      n.flat_loop_ = way_node.node.flat_loop_;
+      way_node.node = n;
+      element = way_node;
+      ++current_way_node_index_;
+      osmdata_.edge_count += intersection;
+    }
+    if (++osmdata_.osm_node_count % 5000000 == 0) {
+      LOG_DEBUG("Processed " + std::to_string(osmdata_.osm_node_count) + " nodes on ways");
+    }
+    osmdata_.edge_count -= intersection; // more accurate but undercounts by skipping lone edges
+  }
+
+  // Returns the node attributes set by its Lua-transformed tags
+  OSMNode parse_node_tags(const Tags& tags) {
     const auto highway = tags.find("highway");
     bool is_highway_junction = ((highway != tags.end()) && (highway->second == "motorway_junction"));
 
@@ -2119,9 +2159,6 @@ struct graph_parser {
 
     OSMNode n;
     OSMNodeLinguistic linguistics;
-    n.set_id(osmid);
-    n.set_latlng(node.location().lon(), node.location().lat());
-    bool intersection = false;
     if (is_highway_junction) {
       n.set_type(NodeType::kMotorWayJunction);
     }
@@ -2201,45 +2238,35 @@ struct graph_parser {
       } else if (tag.first == "ref:pronunciation:jeita") {
         ref_jeita_ = tag.second;
       } else if (tag.first == "amenity" && tag.second == "parking") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kParking);
       } else if (tag.first == "gate" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kGate);
       } else if (tag.first == "bollard" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kBollard);
       } else if (tag.first == "toll_booth" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kTollBooth);
       } else if (tag.first == "border_control" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kBorderControl);
       } else if (tag.first == "cash_only_toll" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kTollBooth);
         n.set_cash_only_toll(true);
       } else if (tag.first == "toll_gantry" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kTollGantry);
       } else if (tag.first == "sump_buster" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kSumpBuster);
       } else if (tag.first == "building_entrance" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kBuildingEntrance);
       } else if (tag.first == "elevator" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kElevator);
       } else if (tag.first == "access_mask") {
         n.set_access(to_int(tag.second));
@@ -2323,38 +2350,7 @@ struct graph_parser {
 
     // Different types of named nodes are tagged as a named intersection
     n.set_named_intersection(named_junction || named_toll_node);
-
-    // If way parsing marked it as the beginning or end of a way (dead ends) we'll keep that too
-    sequence<OSMWayNode>::iterator element = (*way_nodes_)[current_way_node_index_];
-    auto way_node = *element;
-    intersection = intersection || way_node.node.intersection_;
-
-    // If multiple ways reference this its also an intersection
-    if (!intersection && current_way_node_index_ < way_nodes_->size() - 1 &&
-        osmid == (*(*way_nodes_)[current_way_node_index_ + 1]).node.osmid_) {
-      intersection = true;
-    }
-
-    // Finally set the intersection flag for any reason that we outlined above
-    if (intersection) {
-      n.set_intersection(true);
-      osmdata_.node_count++;
-    }
-
-    // Update all copies of this node that various ways referenced
-    while (current_way_node_index_ < way_nodes_->size() &&
-           (way_node = element = (*way_nodes_)[current_way_node_index_]).node.osmid_ == osmid) {
-      // we need to keep the duplicate flag that way parsing set
-      n.flat_loop_ = way_node.node.flat_loop_;
-      way_node.node = n;
-      element = way_node;
-      ++current_way_node_index_;
-      osmdata_.edge_count += intersection;
-    }
-    if (++osmdata_.osm_node_count % 5000000 == 0) {
-      LOG_DEBUG("Processed " + std::to_string(osmdata_.osm_node_count) + " nodes on ways");
-    }
-    osmdata_.edge_count -= intersection; // more accurate but undercounts by skipping lone edges
+    return n;
   }
 
   // Intermediate structure that represents transformed (by Lua) osm way
@@ -5132,7 +5128,7 @@ struct graph_parser {
   culdesac_processor culdesac_processor_;
 
   // empty objects initialized with defaults to use when no tags are present on objects
-  Tags empty_node_tags_;
+  OSMNode empty_node_;
   Tags empty_relation_tags_;
 
   uint32_t get_pronunciation_index(const uint8_t type, const uint8_t alpha) {
