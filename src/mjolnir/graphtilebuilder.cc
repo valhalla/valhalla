@@ -57,8 +57,8 @@ uint64_t fold_md5(const std::array<unsigned char, 16>& digest) {
     lo = (lo << 8) | digest[i];
     hi = (hi << 8) | digest[8 + i];
   }
-  std::hash<uint64_t> hasher;
-  return lo ^ (hasher(hi) + 0x9e3779b97f4a7c15ull + (lo << 12) + (lo >> 4));
+  // Keep the fold independent of the standard library and the width of size_t.
+  return lo ^ (hi + 0x9e3779b97f4a7c15ull + (lo << 12) + (lo >> 4));
 }
 
 // streambuf that writes each chunk straight to the open file while folding it into a running
