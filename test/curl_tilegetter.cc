@@ -1,16 +1,11 @@
 #include "baldr/curl_tilegetter.h"
 #include "midgard/pointll.h"
 #include "skadi/sample.h"
+#include "src/skadi/hgt_source.h"
 
 #include <gtest/gtest.h>
 
 namespace {
-
-struct TestSample : public valhalla::skadi::sample {
-  static uint16_t get_tile_index(const valhalla::midgard::PointLL& coord) {
-    return valhalla::skadi::sample::get_tile_index(coord);
-  }
-};
 
 TEST(Sample, test_make_single_point_url) {
   struct test_case {
@@ -37,7 +32,7 @@ TEST(Sample, test_make_single_point_url) {
 
   for (auto&& test : tests) {
     EXPECT_EQ(test.result, valhalla::baldr::make_single_point_url(test.url,
-                    valhalla::skadi::get_hgt_file_name(TestSample::get_tile_index(test.point))));
+                    valhalla::skadi::get_hgt_file_name(valhalla::skadi::get_tile_index(test.point))));
   }
   // clang-format on
 }
