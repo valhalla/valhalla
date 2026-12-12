@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM ubuntu:24.04 AS builder
 LABEL org.opencontainers.image.authors="Kevin Kreiser <kevinkreiser@gmail.com>"
 
@@ -35,6 +36,7 @@ COPY test/tile_server.h test/
 COPY test/tile_server.cc test/
 COPY test/CMakeLists.txt test/
 
+ARG TARGETARCH
 ARG CONCURRENCY
 ARG ADDITIONAL_TARGETS
 ARG INSTALL_TEST_LIB
@@ -43,11 +45,17 @@ ARG BUILD_TYPE
 # but we only build the docker image in GHA if relevant files changed (extensive paths-ignore in GHA workflow)
 ARG VERSION_MODIFIER=""
 
+# ccache lives in a BuildKit cache mount, so it survives source changes that invalidate this layer
+ENV CCACHE_DIR=/root/.cache/ccache
+ENV CCACHE_MAXSIZE=2G
+
 # switch back to -DCMAKE_BUILD_TYPE=RelWithDebInfo and uncomment the block below if you want debug symbols
-RUN cmake -B build -DCMAKE_BUILD_TYPE=${BUILD_TYPE-"Release"} -DCMAKE_C_COMPILER=gcc -DENABLE_TESTS=Off \
+RUN --mount=type=cache,id=valhalla-ccache-${TARGETARCH}-${BUILD_TYPE:-Release},target=/root/.cache/ccache \
+  cmake -B build -DCMAKE_BUILD_TYPE=${BUILD_TYPE-"Release"} -DCMAKE_C_COMPILER=gcc -DENABLE_TESTS=Off \
   -DENABLE_SINGLE_FILES_WERROR=Off -DVALHALLA_VERSION_MODIFIER=${VERSION_MODIFIER} -DINSTALL_TEST_LIB=${INSTALL_TEST_LIB:-"Off"} && \
   make -C build all ${ADDITIONAL_TARGETS} -j${CONCURRENCY:-$(nproc)} && \
-  make -C build install
+  make -C build install && \
+  ccache --show-stats
 
 # we wont leave the source around but we'll drop the commit hash and we'll also keep the locales
 WORKDIR /usr/local/src

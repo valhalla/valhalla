@@ -54,7 +54,6 @@ function(valhalla_module)
     PUBLIC
       $<$<BOOL:${WIN32}>:NOGDI;WIN32_LEAN_AND_MEAN>
       $<$<BOOL:${MSVC}>:NOMINMAX>
-      $<$<BOOL:${VALHALLA_VERSION_MODIFIER}>:VALHALLA_VERSION_MODIFIER=${VALHALLA_VERSION_MODIFIER}>
       HAS_REMOTE_API=0
       AUTO_DOWNLOAD=0
     PRIVATE
@@ -135,6 +134,10 @@ endif()
 
 ## libvalhalla
 
+# a header, not a compile definition, so a new commit hash doesn't miss ccache for every TU
+configure_file(${VALHALLA_SOURCE_DIR}/cmake/version_modifier.h.in
+  ${VALHALLA_BINARY_DIR}/valhalla/version_modifier.h)
+
 set(valhalla_hdrs
     ${VALHALLA_SOURCE_DIR}/valhalla/valhalla.h
     ${VALHALLA_SOURCE_DIR}/valhalla/worker.h
@@ -169,7 +172,6 @@ target_compile_definitions(valhalla
     $<$<BOOL:${MSVC}>:NOMINMAX>
     HAS_REMOTE_API=0
     AUTO_DOWNLOAD=0
-    $<$<BOOL:${VALHALLA_VERSION_MODIFIER}>:VALHALLA_VERSION_MODIFIER=${VALHALLA_VERSION_MODIFIER}>
   PRIVATE
     ${libvalhalla_compile_definitions}
   )
@@ -247,6 +249,6 @@ install(FILES ${VALHALLA_SOURCE_DIR}/COPYING ${VALHALLA_SOURCE_DIR}/CHANGELOG.md
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/doc/libvalhalla-dev"
   COMPONENT development)
 
-install(FILES ${valhalla_hdrs}
+install(FILES ${valhalla_hdrs} ${VALHALLA_BINARY_DIR}/valhalla/version_modifier.h
   DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/valhalla"
   COMPONENT development)

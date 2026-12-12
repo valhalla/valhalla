@@ -79,6 +79,7 @@ jobs:
           if [ "${{ matrix.variant }}" = "prod" ]; then
             echo "build_args=" >> "$GITHUB_OUTPUT"
             echo "image_name_suffix=" >> "$GITHUB_OUTPUT"
+            echo "build_type=Release" >> "$GITHUB_OUTPUT"
           else
            # Use newlines for multiple build args
             {
@@ -88,6 +89,7 @@ jobs:
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
             echo "image_name_suffix=-dev" >> "$GITHUB_OUTPUT"
+            echo "build_type=RelWithDebInfo" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Get version modifier
@@ -105,6 +107,29 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # the gha layer cache doesn't include BuildKit cache mounts, so ccache is carried
+      # in and out of the builder explicitly; the id must match the mount in docker/Dockerfile
+      - name: Restore ccache
+        id: ccache
+        uses: actions/cache@v4
+        with:
+          path: ccache-cache
+          key: ccache-docker-${{ matrix.variant }}-${{ steps.vars.outputs.arch }}-${{ github.sha }}
+          restore-keys: |
+            ccache-docker-${{ matrix.variant }}-${{ steps.vars.outputs.arch }}-
+
+      - name: Inject ccache into the builder
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          cache-map: |
+            {
+              "ccache-cache": {
+                "target": "/root/.cache/ccache",
+                "id": "valhalla-ccache-${{ steps.vars.outputs.arch }}-${{ steps.buildargs.outputs.build_type }}"
+              }
+            }
+          skip-extraction: ${{ steps.ccache.outputs.cache-hit }}
+
       # the following has to be done sequentially so the "base" image is available 
       # for the "scripted" image
       - name: Build and push - plain image
@@ -116,8 +141,8 @@ jobs:
           platforms: ${{ steps.vars.outputs.platform }}
           push: true
           tags: ghcr.io/valhalla/valhalla${{ steps.buildargs.outputs.image_name_suffix }}:${{ needs.extract_image_tag.outputs.tag }}-${{ steps.vars.outputs.tagsuffix }}
-          cache-from: type=gha,scope=${{ steps.vars.outputs.platform }}
-          cache-to: type=gha,mode=max,scope=${{ steps.vars.outputs.platform }}
+          cache-from: type=gha,scope=${{ steps.vars.outputs.platform }}-${{ matrix.variant }}
+          cache-to: type=gha,mode=max,scope=${{ steps.vars.outputs.platform }}-${{ matrix.variant }}
           build-args: |
             VERSION_MODIFIER=${{ steps.extract_gitsha.outputs.version_modifier }}
             ${{ steps.buildargs.outputs.build_args }}
@@ -132,8 +157,8 @@ jobs:
           platforms: ${{ steps.vars.outputs.platform }}
           push: true
           tags: ghcr.io/valhalla/valhalla-scripted:${{ needs.extract_image_tag.outputs.tag }}-${{ steps.vars.outputs.tagsuffix }}
-          cache-from: type=gha,scope=${{ steps.vars.outputs.platform }}
-          cache-to: type=gha,mode=max,scope=${{ steps.vars.outputs.platform }}
+          cache-from: type=gha,scope=${{ steps.vars.outputs.platform }}-scripted
+          cache-to: type=gha,mode=max,scope=${{ steps.vars.outputs.platform }}-scripted
           build-args: |
             VERSION_MODIFIER=${{ steps.extract_gitsha.outputs.version_modifier }}
             VALHALLA_BUILDER_IMAGE=ghcr.io/valhalla/valhalla:${{ needs.extract_image_tag.outputs.tag }}-${{ steps.vars.outputs.tagsuffix }}
