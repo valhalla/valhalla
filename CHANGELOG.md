@@ -6,9 +6,9 @@
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
    * FIXED: Precision of admin areas - [#6553](https://github.com/valhalla/valhalla/pull/6553)
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
-   * FIXED: French (fr-FR) narrative: translate the phrases left in English and correct the wording [#6566](https://github.com/valhalla/valhalla/pull/6566)
    * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
+   * FIXED: French (fr-FR) narrative: translate the phrases left in English and correct the wording [#6566](https://github.com/valhalla/valhalla/pull/6566)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
