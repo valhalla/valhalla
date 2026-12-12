@@ -84,6 +84,8 @@ const std::vector<std::pair<std::string, std::string>> RouteWithNarrativeLanguag
     {"hi-IN", "Main Street पर दाएँ मुड़ें."},
     {"hu", "Forduljon jobbra a(z) Main Street utcára."},
     {"hu-HU", "Forduljon jobbra a(z) Main Street utcára."},
+    {"id", "Belok kanan ke Main Street."},
+    {"id-ID", "Belok kanan ke Main Street."},
     {"it", "Svolta a destra su Main Street."},
     {"it-IT", "Svolta a destra su Main Street."},
     {"ja", "右方向です。その先Main Streetです。"},

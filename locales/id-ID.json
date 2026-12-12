@@ -1,0 +1,1150 @@
+{
+  "instructions": {
+    "approach_verbal_alert": {
+      "phrases": {
+        "0": "Setelah <LENGTH>, <CURRENT_VERBAL_CUE>"
+      },
+      "metric_lengths": [
+        "<KILOMETERS> kilometer",
+        "1 kilometer",
+        "<METERS> meter",
+        "kurang dari 10 meter"
+      ],
+      "us_customary_lengths": [
+        "<MILES> mil",
+        "1 mil",
+        "setengah mil",
+        "seperempat mil",
+        "<FEET> kaki",
+        "kurang dari 10 kaki"
+      ]
+    },
+    "arrive": {
+      "phrases": {
+        "0": "Tiba: <TIME>.",
+        "1": "Tiba: <TIME> di <TRANSIT_STOP>."
+      }
+    },
+    "arrive_verbal": {
+      "phrases": {
+        "0": "Tiba pukul <TIME>.",
+        "1": "Tiba pukul <TIME> di <TRANSIT_STOP>."
+      }
+    },
+    "bear": {
+      "phrases": {
+        "0": "Belok sedikit ke <RELATIVE_DIRECTION>.",
+        "1": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "2": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "3": "Belok sedikit ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "4": "Belok sedikit ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "5": "Belok sedikit ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "bear_verbal": {
+      "phrases": {
+        "0": "Belok sedikit ke <RELATIVE_DIRECTION>.",
+        "1": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "2": "Belok sedikit ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>.",
+        "3": "Belok sedikit ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "4": "Belok sedikit ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "5": "Belok sedikit ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "becomes": {
+      "phrases": {
+        "0": "<PREVIOUS_STREET_NAMES> berubah menjadi <STREET_NAMES>."
+      }
+    },
+    "becomes_verbal": {
+      "phrases": {
+        "0": "<PREVIOUS_STREET_NAMES> berubah menjadi <STREET_NAMES>."
+      }
+    },
+    "continue": {
+      "phrases": {
+        "0": "Lanjutkan perjalanan.",
+        "1": "Lanjutkan di <STREET_NAMES>.",
+        "2": "Lanjutkan melalui <JUNCTION_NAME>.",
+        "3": "Lanjutkan ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ]
+    },
+    "continue_verbal": {
+      "phrases": {
+        "0": "Lanjutkan perjalanan.",
+        "1": "Lanjutkan sejauh <LENGTH>.",
+        "2": "Lanjutkan di <STREET_NAMES>.",
+        "3": "Lanjutkan di <STREET_NAMES> sejauh <LENGTH>.",
+        "4": "Lanjutkan melalui <JUNCTION_NAME>.",
+        "5": "Lanjutkan melalui <JUNCTION_NAME> sejauh <LENGTH>.",
+        "6": "Lanjutkan ke arah <TOWARD_SIGN>.",
+        "7": "Lanjutkan ke arah <TOWARD_SIGN> sejauh <LENGTH>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "metric_lengths": [
+        "<KILOMETERS> kilometer",
+        "1 kilometer",
+        "<METERS> meter",
+        "kurang dari 10 meter"
+      ],
+      "us_customary_lengths": [
+        "<MILES> mil",
+        "1 mil",
+        "setengah mil",
+        "seperempat mil",
+        "<FEET> kaki",
+        "kurang dari 10 kaki"
+      ]
+    },
+    "continue_verbal_alert": {
+      "phrases": {
+        "0": "Lanjutkan perjalanan.",
+        "1": "Lanjutkan di <STREET_NAMES>.",
+        "2": "Lanjutkan melalui <JUNCTION_NAME>.",
+        "3": "Lanjutkan ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ]
+    },
+    "depart": {
+      "phrases": {
+        "0": "Berangkat: <TIME>.",
+        "1": "Berangkat: <TIME> dari <TRANSIT_STOP>."
+      }
+    },
+    "depart_verbal": {
+      "phrases": {
+        "0": "Berangkat pukul <TIME>.",
+        "1": "Berangkat pukul <TIME> dari <TRANSIT_STOP>."
+      }
+    },
+    "destination": {
+      "phrases": {
+        "0": "Anda telah tiba di tujuan.",
+        "1": "Anda telah tiba di <DESTINATION>.",
+        "2": "Tujuan Anda berada di sebelah <RELATIVE_DIRECTION>.",
+        "3": "<DESTINATION> berada di sebelah <RELATIVE_DIRECTION>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "destination_verbal": {
+      "phrases": {
+        "0": "Anda telah tiba di tujuan.",
+        "1": "Anda telah tiba di <DESTINATION>.",
+        "2": "Tujuan Anda berada di sebelah <RELATIVE_DIRECTION>.",
+        "3": "<DESTINATION> berada di sebelah <RELATIVE_DIRECTION>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "destination_verbal_alert": {
+      "phrases": {
+        "0": "Anda akan tiba di tujuan.",
+        "1": "Anda akan tiba di <DESTINATION>.",
+        "2": "Tujuan Anda akan berada di sebelah <RELATIVE_DIRECTION>.",
+        "3": "<DESTINATION> akan berada di sebelah <RELATIVE_DIRECTION>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "elevator": {
+      "phrases": {
+        "0": "Gunakan lift.",
+        "1": "Gunakan lift ke lantai <LEVEL>."
+      }
+    },
+    "enter_building": {
+      "phrases": {
+        "0": "Masuk ke gedung.",
+        "1": "Masuk ke gedung, lalu lanjutkan di <STREET_NAMES>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki"
+      ]
+    },
+    "enter_ferry": {
+      "phrases": {
+        "0": "Naik kapal feri.",
+        "1": "Naik <STREET_NAMES>.",
+        "2": "Naik <FERRY_LABEL> <STREET_NAMES>.",
+        "3": "Naik kapal feri ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "ferry_label": "feri"
+    },
+    "enter_ferry_verbal": {
+      "phrases": {
+        "0": "Naik kapal feri.",
+        "1": "Naik <STREET_NAMES>.",
+        "2": "Naik <FERRY_LABEL> <STREET_NAMES>.",
+        "3": "Naik kapal feri ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "ferry_label": "feri"
+    },
+    "enter_roundabout": {
+      "phrases": {
+        "0": "Masuk ke bundaran.",
+        "1": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE>.",
+        "2": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "3": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "4": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
+        "5": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "6": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "7": "Masuk ke bundaran dan ambil jalur keluar ke arah <TOWARD_SIGN>.",
+        "8": "Masuk ke <STREET_NAMES>",
+        "9": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE>.",
+        "10": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "11": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "12": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
+        "13": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "14": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>. Lanjutkan di <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "15": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "ordinal_values": [
+        "pertama",
+        "kedua",
+        "ketiga",
+        "keempat",
+        "kelima",
+        "keenam",
+        "ketujuh",
+        "kedelapan",
+        "kesembilan",
+        "kesepuluh"
+      ]
+    },
+    "enter_roundabout_verbal": {
+      "phrases": {
+        "0": "Masuk ke bundaran.",
+        "1": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE>.",
+        "2": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "3": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "4": "Masuk ke bundaran dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
+        "5": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "6": "Masuk ke bundaran dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "7": "Masuk ke bundaran dan ambil jalur keluar ke arah <TOWARD_SIGN>.",
+        "8": "Masuk ke <STREET_NAMES>",
+        "9": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE>.",
+        "10": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "11": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "12": "Masuk ke <STREET_NAMES> dan ambil jalur keluar <ORDINAL_VALUE> ke arah <TOWARD_SIGN>.",
+        "13": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_STREET_NAMES>.",
+        "14": "Masuk ke <STREET_NAMES> dan ambil jalur keluar menuju <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES>.",
+        "15": "Masuk ke <STREET_NAMES> dan ambil jalur keluar ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "ordinal_values": [
+        "pertama",
+        "kedua",
+        "ketiga",
+        "keempat",
+        "kelima",
+        "keenam",
+        "ketujuh",
+        "kedelapan",
+        "kesembilan",
+        "kesepuluh"
+      ]
+    },
+    "escalator": {
+      "phrases": {
+        "0": "Gunakan eskalator.",
+        "1": "Gunakan eskalator ke lantai <LEVEL>."
+      }
+    },
+    "exit": {
+      "phrases": {
+        "0": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION>.",
+        "1": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "2": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "3": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "4": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "5": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "6": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
+        "7": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "8": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "10": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "12": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "14": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "15": "Ambil jalur keluar.",
+        "16": "Ambil jalur keluar nomor <NUMBER_SIGN>.",
+        "17": "Ambil jalur keluar menuju <BRANCH_SIGN>.",
+        "18": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>.",
+        "19": "Ambil jalur keluar ke arah <TOWARD_SIGN>.",
+        "20": "Ambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
+        "21": "Ambil jalur keluar menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "22": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "23": "Ambil jalur keluar <NAME_SIGN>.",
+        "25": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>.",
+        "27": "Ambil jalur keluar <NAME_SIGN> ke arah <TOWARD_SIGN>.",
+        "29": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "exit_building": {
+      "phrases": {
+        "0": "Keluar dari gedung.",
+        "1": "Keluar dari gedung, lalu lanjutkan di <STREET_NAMES>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki"
+      ]
+    },
+    "exit_roundabout": {
+      "phrases": {
+        "0": "Keluar dari bundaran.",
+        "1": "Keluar dari bundaran menuju <STREET_NAMES>.",
+        "2": "Keluar dari bundaran menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "3": "Keluar dari bundaran ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ]
+    },
+    "exit_roundabout_verbal": {
+      "phrases": {
+        "0": "Keluar dari bundaran.",
+        "1": "Keluar dari bundaran menuju <STREET_NAMES>.",
+        "2": "Keluar dari bundaran menuju <BEGIN_STREET_NAMES>.",
+        "3": "Keluar dari bundaran ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ]
+    },
+    "exit_verbal": {
+      "phrases": {
+        "0": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION>.",
+        "1": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "2": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "3": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "4": "Ambil jalur keluar di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "5": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "6": "Ambil jalur keluar menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
+        "7": "Ambil jalur keluar nomor <NUMBER_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "8": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "10": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>.",
+        "12": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "14": "Ambil jalur keluar <NAME_SIGN> di sebelah <RELATIVE_DIRECTION> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "15": "Ambil jalur keluar.",
+        "16": "Ambil jalur keluar nomor <NUMBER_SIGN>.",
+        "17": "Ambil jalur keluar menuju <BRANCH_SIGN>.",
+        "18": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>.",
+        "19": "Ambil jalur keluar ke arah <TOWARD_SIGN>.",
+        "20": "Ambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
+        "21": "Ambil jalur keluar menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "22": "Ambil jalur keluar nomor <NUMBER_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "23": "Ambil jalur keluar <NAME_SIGN>.",
+        "25": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>.",
+        "27": "Ambil jalur keluar <NAME_SIGN> ke arah <TOWARD_SIGN>.",
+        "29": "Ambil jalur keluar <NAME_SIGN> menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "exit_visual": {
+      "phrases": {
+        "0": "Jalur keluar <EXIT_NUMBERS>"
+      }
+    },
+    "keep": {
+      "phrases": {
+        "0": "Tetap <RELATIVE_DIRECTION> di percabangan.",
+        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN>.",
+        "2": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>.",
+        "4": "Tetap <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "5": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
+        "6": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
+        "7": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "di kiri",
+        "lurus",
+        "di kanan"
+      ]
+    },
+    "keep_to_stay_on": {
+      "phrases": {
+        "0": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>.",
+        "2": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "di kiri",
+        "lurus",
+        "di kanan"
+      ]
+    },
+    "keep_to_stay_on_verbal": {
+      "phrases": {
+        "0": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>.",
+        "2": "Tetap <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> agar tetap di <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "di kiri",
+        "lurus",
+        "di kanan"
+      ]
+    },
+    "keep_verbal": {
+      "phrases": {
+        "0": "Tetap <RELATIVE_DIRECTION> di percabangan.",
+        "1": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN>.",
+        "2": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>.",
+        "3": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>.",
+        "4": "Tetap <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "5": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> ke arah <TOWARD_SIGN>.",
+        "6": "Tetap <RELATIVE_DIRECTION> untuk masuk ke <STREET_NAMES>, ke arah <TOWARD_SIGN>.",
+        "7": "Tetap <RELATIVE_DIRECTION> untuk mengambil jalur keluar nomor <NUMBER_SIGN> menuju <STREET_NAMES>, ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "di kiri",
+        "lurus",
+        "di kanan"
+      ]
+    },
+    "level_change": {
+      "phrases": {
+        "0": "Lanjutkan ke lantai <LEVEL>."
+      }
+    },
+    "merge": {
+      "phrases": {
+        "0": "Bergabung dengan arus lalu lintas.",
+        "1": "Bergabung ke <RELATIVE_DIRECTION>.",
+        "2": "Bergabung ke <STREET_NAMES>.",
+        "3": "Bergabung ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "4": "Bergabung ke arah <TOWARD_SIGN>.",
+        "5": "Bergabung ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "merge_verbal": {
+      "phrases": {
+        "0": "Bergabung dengan arus lalu lintas.",
+        "1": "Bergabung ke <RELATIVE_DIRECTION>.",
+        "2": "Bergabung ke <STREET_NAMES>.",
+        "3": "Bergabung ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "4": "Bergabung ke arah <TOWARD_SIGN>.",
+        "5": "Bergabung ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "park_vehicle": {
+      "phrases": {
+        "0": "Parkirkan kendaraan Anda"
+      }
+    },
+    "pass": {
+      "phrases": {
+        "0": "Lewati <OBJECT_LABEL>.",
+        "1": "Lewati lampu lalu lintas di <OBJECT_LABEL>."
+      },
+      "object_labels": [
+        "gerbang",
+        "tiang pembatas",
+        "persimpangan jalan"
+      ]
+    },
+    "post_transition_transit_verbal": {
+      "phrases": {
+        "0": "Lanjutkan perjalanan sejauh <TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>."
+      },
+      "transit_stop_count_labels": {
+        "one": "pemberhentian",
+        "other": "pemberhentian"
+      }
+    },
+    "post_transition_verbal": {
+      "phrases": {
+        "0": "Lanjutkan sejauh <LENGTH>.",
+        "1": "Lanjutkan di <STREET_NAMES> sejauh <LENGTH>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "metric_lengths": [
+        "<KILOMETERS> kilometer",
+        "1 kilometer",
+        "<METERS> meter",
+        "kurang dari 10 meter"
+      ],
+      "us_customary_lengths": [
+        "<MILES> mil",
+        "1 mil",
+        "setengah mil",
+        "seperempat mil",
+        "<FEET> kaki",
+        "kurang dari 10 kaki"
+      ]
+    },
+    "ramp": {
+      "phrases": {
+        "0": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION>.",
+        "1": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "2": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "3": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
+        "4": "Ambil jalan akses <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "5": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses.",
+        "6": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "7": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
+        "8": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "9": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses <NAME_SIGN>.",
+        "10": "Ambil jalan akses.",
+        "11": "Ambil jalan akses menuju <BRANCH_SIGN>.",
+        "12": "Ambil jalan akses ke arah <TOWARD_SIGN>.",
+        "13": "Ambil jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "14": "Ambil jalan akses <NAME_SIGN>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "ramp_straight": {
+      "phrases": {
+        "0": "Tetap lurus untuk masuk ke jalan akses.",
+        "1": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "2": "Tetap lurus untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
+        "3": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "4": "Tetap lurus untuk masuk ke jalan akses <NAME_SIGN>."
+      }
+    },
+    "ramp_straight_verbal": {
+      "phrases": {
+        "0": "Tetap lurus untuk masuk ke jalan akses.",
+        "1": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "2": "Tetap lurus untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
+        "3": "Tetap lurus untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "4": "Tetap lurus untuk masuk ke jalan akses <NAME_SIGN>."
+      }
+    },
+    "ramp_verbal": {
+      "phrases": {
+        "0": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION>.",
+        "1": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "2": "Ambil jalan akses di sebelah <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>.",
+        "3": "Ambil jalan akses menuju <BRANCH_SIGN> di sebelah <RELATIVE_DIRECTION>, ke arah <TOWARD_SIGN>.",
+        "4": "Ambil jalan akses <NAME_SIGN> di sebelah <RELATIVE_DIRECTION>.",
+        "5": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses.",
+        "6": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>.",
+        "7": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses ke arah <TOWARD_SIGN>.",
+        "8": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "9": "Belok <RELATIVE_DIRECTION> untuk masuk ke jalan akses <NAME_SIGN>.",
+        "10": "Ambil jalan akses.",
+        "11": "Ambil jalan akses menuju <BRANCH_SIGN>.",
+        "12": "Ambil jalan akses ke arah <TOWARD_SIGN>.",
+        "13": "Ambil jalan akses menuju <BRANCH_SIGN>, ke arah <TOWARD_SIGN>.",
+        "14": "Ambil jalan akses <NAME_SIGN>."
+      },
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "sharp": {
+      "phrases": {
+        "0": "Belok tajam ke <RELATIVE_DIRECTION>.",
+        "1": "Belok tajam ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "2": "Belok tajam ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "3": "Belok tajam ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "4": "Belok tajam ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "5": "Belok tajam ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "sharp_verbal": {
+      "phrases": {
+        "0": "Belok tajam ke <RELATIVE_DIRECTION>.",
+        "1": "Belok tajam ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "2": "Belok tajam ke <RELATIVE_DIRECTION> menuju <BEGIN_STREET_NAMES>.",
+        "3": "Belok tajam ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "4": "Belok tajam ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "5": "Belok tajam ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "start": {
+      "phrases": {
+        "0": "Bergerak ke arah <CARDINAL_DIRECTION>.",
+        "1": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "2": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "4": "Berkendara ke arah <CARDINAL_DIRECTION>.",
+        "5": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "6": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "8": "Berjalan kaki ke arah <CARDINAL_DIRECTION>.",
+        "9": "Berjalan kaki ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "10": "Berjalan kaki ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "16": "Bersepeda ke arah <CARDINAL_DIRECTION>.",
+        "17": "Bersepeda ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "18": "Bersepeda ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>."
+      },
+      "cardinal_directions": [
+        "utara",
+        "timur laut",
+        "timur",
+        "tenggara",
+        "selatan",
+        "barat daya",
+        "barat",
+        "barat laut"
+      ],
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ]
+    },
+    "start_verbal": {
+      "phrases": {
+        "0": "Bergerak ke arah <CARDINAL_DIRECTION>.",
+        "1": "Bergerak ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>.",
+        "2": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "3": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>.",
+        "4": "Bergerak ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>.",
+        "5": "Berkendara ke arah <CARDINAL_DIRECTION>.",
+        "6": "Berkendara ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>.",
+        "7": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "8": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>.",
+        "9": "Berkendara ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>.",
+        "10": "Berjalan kaki ke arah <CARDINAL_DIRECTION>.",
+        "11": "Berjalan kaki ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>.",
+        "12": "Berjalan kaki ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "13": "Berjalan kaki ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>.",
+        "14": "Berjalan kaki ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>.",
+        "15": "Bersepeda ke arah <CARDINAL_DIRECTION>.",
+        "16": "Bersepeda ke arah <CARDINAL_DIRECTION> sejauh <LENGTH>.",
+        "17": "Bersepeda ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES>.",
+        "18": "Bersepeda ke arah <CARDINAL_DIRECTION> melalui <STREET_NAMES> sejauh <LENGTH>.",
+        "19": "Bersepeda ke arah <CARDINAL_DIRECTION> melalui <BEGIN_STREET_NAMES>."
+      },
+      "cardinal_directions": [
+        "utara",
+        "timur laut",
+        "timur",
+        "tenggara",
+        "selatan",
+        "barat daya",
+        "barat",
+        "barat laut"
+      ],
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "metric_lengths": [
+        "<KILOMETERS> kilometer",
+        "1 kilometer",
+        "<METERS> meter",
+        "kurang dari 10 meter"
+      ],
+      "us_customary_lengths": [
+        "<MILES> mil",
+        "1 mil",
+        "setengah mil",
+        "seperempat mil",
+        "<FEET> kaki",
+        "kurang dari 10 kaki"
+      ]
+    },
+    "steps": {
+      "phrases": {
+        "0": "Gunakan tangga.",
+        "1": "Gunakan tangga ke lantai <LEVEL>."
+      }
+    },
+    "transit": {
+      "phrases": {
+        "0": "Naik <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)",
+        "1": "Naik <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
+      },
+      "empty_transit_name_labels": [
+        "trem",
+        "kereta metro",
+        "kereta api",
+        "bus",
+        "feri",
+        "kereta kabel",
+        "gondola",
+        "kereta funikular"
+      ],
+      "transit_stop_count_labels": {
+        "one": "pemberhentian",
+        "other": "pemberhentian"
+      }
+    },
+    "transit_connection_destination": {
+      "phrases": {
+        "0": "Keluar dari stasiun.",
+        "1": "Keluar dari <TRANSIT_STOP>.",
+        "2": "Keluar dari <STATION_LABEL> <TRANSIT_STOP>."
+      },
+      "station_label": "stasiun"
+    },
+    "transit_connection_destination_verbal": {
+      "phrases": {
+        "0": "Keluar dari stasiun.",
+        "1": "Keluar dari <TRANSIT_STOP>.",
+        "2": "Keluar dari <STATION_LABEL> <TRANSIT_STOP>."
+      },
+      "station_label": "stasiun"
+    },
+    "transit_connection_start": {
+      "phrases": {
+        "0": "Masuk ke stasiun.",
+        "1": "Masuk ke <TRANSIT_STOP>.",
+        "2": "Masuk ke <STATION_LABEL> <TRANSIT_STOP>."
+      },
+      "station_label": "stasiun"
+    },
+    "transit_connection_start_verbal": {
+      "phrases": {
+        "0": "Masuk ke stasiun.",
+        "1": "Masuk ke <TRANSIT_STOP>.",
+        "2": "Masuk ke <STATION_LABEL> <TRANSIT_STOP>."
+      },
+      "station_label": "stasiun"
+    },
+    "transit_connection_transfer": {
+      "phrases": {
+        "0": "Berganti kendaraan di stasiun.",
+        "1": "Berganti kendaraan di <TRANSIT_STOP>.",
+        "2": "Berganti kendaraan di <STATION_LABEL> <TRANSIT_STOP>."
+      },
+      "station_label": "stasiun"
+    },
+    "transit_connection_transfer_verbal": {
+      "phrases": {
+        "0": "Berganti kendaraan di stasiun.",
+        "1": "Berganti kendaraan di <TRANSIT_STOP>.",
+        "2": "Berganti kendaraan di <STATION_LABEL> <TRANSIT_STOP>."
+      },
+      "station_label": "stasiun"
+    },
+    "transit_remain_on": {
+      "phrases": {
+        "0": "Tetap naik <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)",
+        "1": "Tetap naik <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
+      },
+      "empty_transit_name_labels": [
+        "trem",
+        "kereta metro",
+        "kereta api",
+        "bus",
+        "feri",
+        "kereta kabel",
+        "gondola",
+        "kereta funikular"
+      ],
+      "transit_stop_count_labels": {
+        "one": "pemberhentian",
+        "other": "pemberhentian"
+      }
+    },
+    "transit_remain_on_verbal": {
+      "phrases": {
+        "0": "Tetap naik <TRANSIT_NAME>.",
+        "1": "Tetap naik <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
+      },
+      "empty_transit_name_labels": [
+        "trem",
+        "kereta metro",
+        "kereta api",
+        "bus",
+        "feri",
+        "kereta kabel",
+        "gondola",
+        "kereta funikular"
+      ]
+    },
+    "transit_transfer": {
+      "phrases": {
+        "0": "Pindah ke <TRANSIT_NAME>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)",
+        "1": "Pindah ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>. (<TRANSIT_STOP_COUNT> <TRANSIT_STOP_COUNT_LABEL>)"
+      },
+      "empty_transit_name_labels": [
+        "trem",
+        "kereta metro",
+        "kereta api",
+        "bus",
+        "feri",
+        "kereta kabel",
+        "gondola",
+        "kereta funikular"
+      ],
+      "transit_stop_count_labels": {
+        "one": "pemberhentian",
+        "other": "pemberhentian"
+      }
+    },
+    "transit_transfer_verbal": {
+      "phrases": {
+        "0": "Pindah ke <TRANSIT_NAME>.",
+        "1": "Pindah ke <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
+      },
+      "empty_transit_name_labels": [
+        "trem",
+        "kereta metro",
+        "kereta api",
+        "bus",
+        "feri",
+        "kereta kabel",
+        "gondola",
+        "kereta funikular"
+      ]
+    },
+    "transit_verbal": {
+      "phrases": {
+        "0": "Naik <TRANSIT_NAME>.",
+        "1": "Naik <TRANSIT_NAME> ke arah <TRANSIT_HEADSIGN>."
+      },
+      "empty_transit_name_labels": [
+        "trem",
+        "kereta metro",
+        "kereta api",
+        "bus",
+        "feri",
+        "kereta kabel",
+        "gondola",
+        "kereta funikular"
+      ]
+    },
+    "turn": {
+      "phrases": {
+        "0": "Belok <RELATIVE_DIRECTION>.",
+        "1": "Belok <RELATIVE_DIRECTION> ke <STREET_NAMES>.",
+        "2": "Belok <RELATIVE_DIRECTION> ke <BEGIN_STREET_NAMES>. Lanjutkan di <STREET_NAMES>.",
+        "3": "Belok <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "4": "Belok <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "5": "Belok <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "turn_verbal": {
+      "phrases": {
+        "0": "Belok <RELATIVE_DIRECTION>.",
+        "1": "Belok <RELATIVE_DIRECTION> ke <STREET_NAMES>.",
+        "2": "Belok <RELATIVE_DIRECTION> ke <BEGIN_STREET_NAMES>.",
+        "3": "Belok <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "4": "Belok <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "5": "Belok <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "uturn": {
+      "phrases": {
+        "0": "Putar balik ke <RELATIVE_DIRECTION>.",
+        "1": "Putar balik ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "2": "Putar balik ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "3": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES>.",
+        "4": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> menuju <STREET_NAMES>.",
+        "5": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> agar tetap di <STREET_NAMES>.",
+        "6": "Putar balik ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "7": "Putar balik ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "uturn_verbal": {
+      "phrases": {
+        "0": "Putar balik ke <RELATIVE_DIRECTION>.",
+        "1": "Putar balik ke <RELATIVE_DIRECTION> menuju <STREET_NAMES>.",
+        "2": "Putar balik ke <RELATIVE_DIRECTION> agar tetap di <STREET_NAMES>.",
+        "3": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES>.",
+        "4": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> menuju <STREET_NAMES>.",
+        "5": "Putar balik ke <RELATIVE_DIRECTION> di <CROSS_STREET_NAMES> agar tetap di <STREET_NAMES>.",
+        "6": "Putar balik ke <RELATIVE_DIRECTION> di <JUNCTION_NAME>.",
+        "7": "Putar balik ke <RELATIVE_DIRECTION> ke arah <TOWARD_SIGN>."
+      },
+      "empty_street_name_labels": [
+        "jalur pejalan kaki",
+        "jalur sepeda",
+        "jalur sepeda gunung",
+        "jalur penyeberangan pejalan kaki",
+        "tangga",
+        "jembatan",
+        "terowongan"
+      ],
+      "relative_directions": [
+        "kiri",
+        "kanan"
+      ]
+    },
+    "verbal_multi_cue": {
+      "phrases": {
+        "0": "<CURRENT_VERBAL_CUE> Lalu, <NEXT_VERBAL_CUE>",
+        "1": "<CURRENT_VERBAL_CUE> Lalu, setelah <LENGTH>, <NEXT_VERBAL_CUE>"
+      },
+      "metric_lengths": [
+        "<KILOMETERS> kilometer",
+        "1 kilometer",
+        "<METERS> meter",
+        "kurang dari 10 meter"
+      ],
+      "us_customary_lengths": [
+        "<MILES> mil",
+        "1 mil",
+        "setengah mil",
+        "seperempat mil",
+        "<FEET> kaki",
+        "kurang dari 10 kaki"
+      ]
+    }
+  },
+  "posix_locale": "id_ID.UTF-8",
+  "aliases": [
+    "id"
+  ]
+}
