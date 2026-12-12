@@ -57,6 +57,7 @@ set(sources
   restrictionbuilder.cc
   servicedays.cc
   shortcutbuilder.cc
+  sidepath_name_enricher.cc
   speed_assigner.h
   sqlite3.cc
   timeparsing.cc
