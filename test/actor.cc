@@ -98,6 +98,7 @@ TEST(Actor, Tile) {
   bool has_shortcuts = false;
   bool has_nodes = false;
   bool has_access_restrictions = false;
+  bool has_turn_restrictions = false;
 
   while (auto layer = tile.next_layer()) {
     std::string layer_name = std::string(layer.name());
@@ -114,6 +115,9 @@ TEST(Actor, Tile) {
     } else if (layer_name == "access_restrictions") {
       EXPECT_EQ(layer.num_features(), 38);
       has_access_restrictions = true;
+    } else if (layer_name == "turn_restrictions") {
+      EXPECT_EQ(layer.num_features(), 42);
+      has_turn_restrictions = true;
     } else {
       FAIL() << "Unexpected layer: " << layer_name;
     }
@@ -123,6 +127,7 @@ TEST(Actor, Tile) {
   EXPECT_TRUE(has_nodes);
   EXPECT_TRUE(has_shortcuts);
   EXPECT_TRUE(has_access_restrictions);
+  EXPECT_TRUE(has_turn_restrictions);
 }
 
 // TODO: test the rest of them
