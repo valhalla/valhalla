@@ -88,6 +88,15 @@ void Isochrone::ConstructIsoTile(const bool multimodal,
     max_distance = max_seconds_ * 70.0f * kMPHtoMetersPerSec;
   } else if (mode == travel_mode_t::kPedestrian) {
     max_distance = max_seconds_ * 5.0f * kMPHtoMetersPerSec;
+    const auto& options = api.options();
+    const auto& costings = options.costings();
+    if (const auto pedestrian = costings.find(Costing::pedestrian);
+        options.costing_type() == Costing::pedestrian && pedestrian != costings.end()) {
+      // Expand the grid when a request can walk faster than the default estimate.
+      const float walking_distance =
+          max_seconds_ * pedestrian->second.options().walking_speed() * kKPHtoMetersPerSec;
+      max_distance = std::max(max_distance, walking_distance);
+    }
   } else if (mode == travel_mode_t::kBicycle) {
     max_distance = max_seconds_ * 20.0f * kMPHtoMetersPerSec;
   } else {
