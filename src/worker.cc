@@ -45,8 +45,9 @@ namespace {
 // Parses exclude_layers from JSON and adds them to the request's tile options
 void parse_exclude_layers(const boost::optional<rapidjson::Value&>& exclude_layers, Api& request) {
   static const std::unordered_set<std::string_view> kSupportedLayers =
-      {valhalla::kEdgeLayerName, valhalla::kNodeLayerName, valhalla::kShortcutLayerName,
-       valhalla::kAccessRestrictionLayerName, valhalla::kIncidentLayerName};
+      {valhalla::kEdgeLayerName,     valhalla::kNodeLayerName,
+       valhalla::kShortcutLayerName, valhalla::kAccessRestrictionLayerName,
+       valhalla::kIncidentLayerName, valhalla::kTurnRestrictionLayerName};
 
   if (exclude_layers.has_value() && exclude_layers->IsArray()) {
     for (const auto& lyr : exclude_layers->GetArray()) {
@@ -234,6 +235,14 @@ void parse_location(valhalla::Location* location,
   auto street = rapidjson::get_optional<std::string>(r_loc, "/street");
   if (street) {
     location->set_street(*street);
+  }
+  auto street_hint_radius = rapidjson::get_optional<unsigned int>(r_loc, "/street_radius");
+  if (street_hint_radius) {
+    location->set_street_radius(*street_hint_radius);
+  }
+  auto street_hint_threshold = rapidjson::get_optional<float>(r_loc, "/street_threshold");
+  if (street_hint_threshold) {
+    location->set_street_threshold(*street_hint_threshold);
   }
   auto date_time = rapidjson::get_optional<std::string>(r_loc, "/date_time");
   if (date_time) {
