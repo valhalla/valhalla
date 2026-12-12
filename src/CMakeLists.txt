@@ -134,7 +134,6 @@ endif()
 
 ## libvalhalla
 
-# a header, not a compile definition, so a new commit hash doesn't miss ccache for every TU
 configure_file(${VALHALLA_SOURCE_DIR}/cmake/version_modifier.h.in
   ${VALHALLA_BINARY_DIR}/valhalla/version_modifier.h)
 
