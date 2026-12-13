@@ -9,11 +9,11 @@
    * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
 * **Enhancement**
-   * CHANGED: density V2 [#6425](https://github.com/valhalla/valhalla/pull/6425) 
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
    * CHANGED: higher max edgeinfo offset [#6552](https://github.com/valhalla/valhalla/pull/6552)
    * CHANGED: Faster `DoubleBucketQueue::clear()` [#6589](https://github.com/valhalla/valhalla/pull/6589)
+   * ADDED: density V2 [#6425](https://github.com/valhalla/valhalla/pull/6425) 
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**
