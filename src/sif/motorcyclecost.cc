@@ -222,7 +222,8 @@ public:
                               const EdgeLabel& pred,
                               const graph_tile_ptr& tile,
                               const std::function<LimitedGraphReader()>& reader_getter,
-                              const bool edge_destonly) const override;
+                              const bool edge_destonly,
+                              const bool skip_destonly_penalty) const override;
 
   /**
    * Returns the cost to make the transition from the predecessor edge
@@ -248,7 +249,8 @@ public:
                                      const std::function<LimitedGraphReader()>& reader_getter,
                                      const bool has_measured_speed,
                                      const InternalTurn /*internal_turn*/,
-                                     const bool opp_edge_destonly) const override;
+                                     const bool opp_edge_destonly,
+                                     const bool skip_destonly_penalty) const override;
 
   /**
    * Get the cost factor for A* heuristics. This factor is multiplied
@@ -489,11 +491,12 @@ Cost MotorcycleCost::TransitionCost(const baldr::DirectedEdge* edge,
                                     const EdgeLabel& pred,
                                     const graph_tile_ptr& /*tile*/,
                                     const std::function<LimitedGraphReader()>& /*reader_getter*/,
-                                    const bool edge_destonly) const {
+                                    const bool edge_destonly,
+                                    const bool skip_destonly_penalty) const {
   // Get the transition cost for country crossing, ferry, gate, toll booth,
   // destination only, alley, maneuver penalty
   uint32_t idx = pred.opp_local_idx();
-  Cost c = base_transition_cost(node, edge, &pred, idx, edge_destonly);
+  Cost c = base_transition_cost(node, edge, &pred, idx, edge_destonly, false, skip_destonly_penalty);
   c.secs += OSRMCarTurnDuration(edge, node, idx);
 
   const auto stopimpact = edge->stopimpact(idx);
@@ -562,7 +565,8 @@ Cost MotorcycleCost::TransitionCostReverse(
     const std::function<LimitedGraphReader()>& /*reader_getter*/,
     const bool has_measured_speed,
     const InternalTurn /*internal_turn*/,
-    const bool opp_edge_destonly) const {
+    const bool opp_edge_destonly,
+    const bool skip_destonly_penalty) const {
 
   // Motorcycles should be able to make uturns on short internal edges; therefore, InternalTurn
   // is ignored for now.
@@ -570,7 +574,8 @@ Cost MotorcycleCost::TransitionCostReverse(
 
   // Get the transition cost for country crossing, ferry, gate, toll booth,
   // destination only, alley, maneuver penalty
-  Cost c = base_transition_cost(node, edge, pred, idx, pred_label.destonly(), opp_edge_destonly);
+  Cost c = base_transition_cost(node, edge, pred, idx, pred_label.destonly(), opp_edge_destonly,
+                                skip_destonly_penalty);
   c.secs += OSRMCarTurnDuration(edge, node, pred->opp_local_idx());
 
   const auto stopimpact = edge->stopimpact(idx);

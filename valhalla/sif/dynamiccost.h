@@ -597,7 +597,8 @@ public:
                               const EdgeLabel& pred,
                               const baldr::graph_tile_ptr& tile,
                               const std::function<baldr::LimitedGraphReader()>& reader_getter,
-                              const bool edge_destonly = false) const;
+                              const bool edge_destonly = false,
+                              const bool skip_destonly_penalty = false) const;
 
   /**
    * Returns the cost to make the transition from the predecessor edge
@@ -626,7 +627,8 @@ public:
                                      const std::function<baldr::LimitedGraphReader()>& reader_getter,
                                      const bool has_measured_speed = false,
                                      const InternalTurn internal_turn = InternalTurn::kNoTurn,
-                                     const bool opp_edge_destonly = false) const;
+                                     const bool opp_edge_destonly = false,
+                                     const bool skip_destonly_penalty = false) const;
 
   /**
    * Test if an edge should be restricted due to a complex restriction.
@@ -1651,7 +1653,8 @@ protected:
                                  const predecessor_t* pred,
                                  const uint32_t idx,
                                  const bool edge_destonly = false,
-                                 const bool pred_destonly = false) const {
+                                 const bool pred_destonly = false,
+                                 const bool skip_destonly_penalty = false) const {
     // Cases with both time and penalty: country crossing, ferry, rail_ferry, gate, toll booth
     sif::Cost c;
     c += country_crossing_cost_ * (node->type() == baldr::NodeType::kBorderControl);
@@ -1671,7 +1674,8 @@ protected:
     // todo: That hack with `edge_destonly` and `pred_destonly` is needed to have this function
     // callable with `predecessor_t == DirectedEdge` and to pass conditional destonly if it's active
     const bool is_destonly = edge_destonly || (is_hgv() ? edge->destonly_hgv() : edge->destonly());
-    c.cost += destination_only_penalty_ * (is_destonly && !(pred_destonly || pred->destonly()));
+    c.cost += destination_only_penalty_ *
+              (!skip_destonly_penalty && is_destonly && !(pred_destonly || pred->destonly()));
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost += maneuver_penalty_ * (!edge->link() && !edge->name_consistency(idx));

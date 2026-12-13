@@ -156,6 +156,7 @@ public:
                               const EdgeLabel&,
                               const baldr::graph_tile_ptr&,
                               const std::function<baldr::LimitedGraphReader()>&,
+                              const bool,
                               const bool) const override {
     return {};
   }
@@ -184,6 +185,7 @@ public:
                                      const std::function<baldr::LimitedGraphReader()>&,
                                      const bool,
                                      const InternalTurn,
+                                     const bool,
                                      const bool) const override {
     return {};
   }
