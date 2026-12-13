@@ -12,6 +12,7 @@
 
 #include <algorithm>
 
+// an unrelated comment
 using namespace valhalla::midgard;
 using namespace valhalla::baldr;
 using namespace valhalla::sif;
