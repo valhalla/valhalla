@@ -13,6 +13,11 @@ set(INSTALL_GTEST ${INSTALL_TEST_LIB})
 
 add_subdirectory(${VALHALLA_SOURCE_DIR}/third_party/googletest ${CMAKE_BINARY_DIR}/googletest)
 
+# utrecht_tiles and run-scripts run the Python scripts, with or without the bindings
+if(NOT Python_FOUND)
+  find_package(Python COMPONENTS Interpreter)
+endif()
+
 set_target_properties(gtest PROPERTIES FOLDER "Dependencies")
 set_target_properties(gtest_main PROPERTIES FOLDER "Dependencies")
 set_target_properties(gmock PROPERTIES FOLDER "Dependencies")
@@ -89,7 +94,7 @@ set(tests aabb2 access_restriction actor admin attributes_controller configurati
   distanceapproximator double_bucket_queue edgecollapser edgeinfo edgestatus ellipse encode
   enhancedtrippath factory graphid graphtile hilbert graphtileheader gridded_data grid_range_query grid_traversal instructions json laneconnectivity linesegment2 logging maneuversbuilder map_matcher_factory mapmatch_config
   narrative_dictionary nodeinfo nodetransition obb2 openlr optimizer parse_request point2 pointll pointtileindex
-  polyline2 predictedspeeds queue routing sample sequence sign signs statsd streetname streetnames streetnames_factory
+  polyline2 predictedspeeds queue routing sample sequence sign signs statsd street_name_hint streetname streetnames streetnames_factory
   streetnames_us streetname_us tilehierarchy tiles transitdeparture transitroute transitschedule
   transitstop turn turnlanes util_midgard util_skadi vector2 verbal_text_formatter verbal_text_formatter_us
   verbal_text_formatter_us_co verbal_text_formatter_us_tx viterbi_search compression traffictile
@@ -454,7 +459,9 @@ if(ENABLE_DATA_TOOLS)
   if(ENABLE_HTTP AND ENABLE_SERVICES)
     # http_tiles needs the proper .tar file with index.bin; run-scripts is a run-time setup step
     add_dependencies(http_tiles utrecht_tiles)
-    add_dependencies(run-http_tiles run-scripts)
+    if(Python_FOUND)
+      add_dependencies(run-http_tiles run-scripts)
+    endif()
   endif()
 endif()
 
