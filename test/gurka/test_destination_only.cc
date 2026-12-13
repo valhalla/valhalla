@@ -89,6 +89,107 @@ TEST(Standalone, DestinationOnly) {
   }
 }
 
+TEST(Standalone, DestinationOnlyBicycle) {
+  const std::string ascii_map = R"(
+   S--A----B----C----D----E
+           |    |         |
+           |    |         |
+           Ix---H----G----F
+  )";
+
+  const gurka::ways ways = {
+      {"SA", {{"highway", "residential"}}},
+      {"AB", {{"highway", "residential"}}},
+      {"BC", {{"highway", "residential"}}},
+      {"CD", {{"highway", "residential"}}},
+      {"DE", {{"highway", "residential"}}},
+      {"EF", {{"highway", "residential"}}},
+      {"FG", {{"highway", "residential"}}},
+      {"GH", {{"highway", "residential"}}},
+      {"HI", {{"highway", "residential"}}},
+      {"CH", {{"highway", "residential"}}},
+      {"BI", {{"highway", "residential"}, {"access", "private"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/gurka_destination_bicycle");
+
+  // uses bidirectional A*; bicycle doesn't enforce destination only, so BI is penalized and the
+  // detour via CH is taken
+  {
+    auto result = gurka::do_action(valhalla::Options::route, map, {"S", "x"}, "bicycle");
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "bidirectional_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+  {
+    auto result = gurka::do_action(valhalla::Options::route, map, {"S", "I"}, "bicycle");
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "bidirectional_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+
+  // uses unidirectional A*, same as bidirectional
+  const std::unordered_map<std::string, std::string> date_time = {{"/date_time/type", "0"}};
+  {
+    auto result = gurka::do_action(valhalla::Options::route, map, {"S", "x"}, "bicycle", date_time);
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "time_dependent_forward_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+  {
+    auto result = gurka::do_action(valhalla::Options::route, map, {"S", "I"}, "bicycle", date_time);
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "time_dependent_forward_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+}
+
+TEST(Standalone, DestinationOnlyPedestrian) {
+  const std::string ascii_map = R"(
+   S--A----B-C
+           | |
+           | |
+           IxH
+  )";
+
+  const gurka::ways ways = {
+      {"SA", {{"highway", "residential"}}},
+      {"AB", {{"highway", "residential"}}},
+      {"BC", {{"highway", "residential"}}},
+      {"CH", {{"highway", "residential"}}},
+      {"HI", {{"highway", "residential"}}},
+      {"BI", {{"highway", "residential"}, {"access", "private"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/gurka_destination_pedestrian");
+
+  // uses bidirectional A*; pedestrian doesn't enforce destination only, so BI is penalized and the
+  // detour via CH is taken
+  {
+    auto result = gurka::do_action(valhalla::Options::route, map, {"S", "x"}, "pedestrian");
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "bidirectional_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+  {
+    auto result = gurka::do_action(valhalla::Options::route, map, {"S", "I"}, "pedestrian");
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "bidirectional_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+
+  // uses unidirectional A*, same as bidirectional
+  const std::unordered_map<std::string, std::string> date_time = {{"/date_time/type", "0"}};
+  {
+    auto result =
+        gurka::do_action(valhalla::Options::route, map, {"S", "x"}, "pedestrian", date_time);
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "time_dependent_forward_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+  {
+    auto result =
+        gurka::do_action(valhalla::Options::route, map, {"S", "I"}, "pedestrian", date_time);
+    EXPECT_EQ(result.trip().routes(0).legs(0).algorithms(0), "time_dependent_forward_a*");
+    gurka::assert::raw::expect_path(result, {"SA", "AB", "BC", "CH", "HI"});
+  }
+}
+
 TEST(Standalone, DestinationOnlyHGV) {
   const std::string ascii_map = R"(
    S--A----B----C----D----E

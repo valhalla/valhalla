@@ -691,10 +691,10 @@ TEST_F(DestinationOnlyZones, OtherCostingsReadTheirOwnTags) {
     gurka::assert::raw::expect_path(bicycle, {"FG", "GM", "MI"}, "bicycle");
 
     // the bypass is a zone for truck only, so truck stays on the main road and auto leaves it
-    auto truck = gurka::do_action(valhalla::Options::route, map, {"A", "F"}, "truck", restricted);
-    gurka::assert::raw::expect_path(truck, {"AB", "BC", "CD", "DE", "EF"}, "truck");
-    auto car = gurka::do_action(valhalla::Options::route, map, {"A", "F"}, "auto", restricted);
-    gurka::assert::raw::expect_path(car, {"AB", "BJ", "JK", "KF"}, "auto");
+    auto truck = gurka::do_action(valhalla::Options::route, map, {"A", "G"}, "truck", restricted);
+    gurka::assert::raw::expect_path(truck, {"AB", "BC", "CD", "DE", "EF", "FG"}, "truck");
+    auto car = gurka::do_action(valhalla::Options::route, map, {"A", "G"}, "auto", restricted);
+    gurka::assert::raw::expect_path(car, {"AB", "BJ", "JK", "KF", "FG"}, "auto");
   }
 }
 

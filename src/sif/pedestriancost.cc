@@ -605,6 +605,7 @@ public:
 PedestrianCost::PedestrianCost(const Costing& costing)
     : DynamicCost(costing, TravelMode::kPedestrian, kPedestrianAccess) {
   const auto& costing_options = costing.options();
+  strict_destonly_ = false;
 
   // Set hierarchy to allow unlimited transitions
   for (auto& h : hierarchy_limits_) {

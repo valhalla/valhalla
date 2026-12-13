@@ -1413,6 +1413,9 @@ protected:
   // and bicycle generally allow access (with small penalties).
   bool allow_destination_only_;
 
+  // Whether Allowed() blocks the edge's destination only flag while destination only isn't allowed
+  bool strict_destonly_{true};
+
   // Used in edgefilter, it tells if the location should be projected on a edge which is
   // a bike share station connection
   bool project_on_bss_connection_{false};
@@ -1673,7 +1676,7 @@ protected:
     const bool is_destonly = edge_destonly || (is_hgv() ? edge->destonly_hgv() : edge->destonly());
     // Allowed() already keeps paths out while destination only is enforced, so skip the penalty
     // there to not punish "allow_all" linear feature edges the user explicitly asked for
-    c.cost += destination_only_penalty_ * allow_destination_only_ *
+    c.cost += destination_only_penalty_ * (allow_destination_only_ || !strict_destonly_) *
               (is_destonly && !(pred_destonly || pred->destonly()));
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
