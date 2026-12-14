@@ -93,6 +93,26 @@ TEST(Standalone, UturnMatch) {
   }
 }
 
+TEST(Standalone, UturnFromDeadEndSideStreet) {
+  const std::string ascii_map = R"(
+    A---B---C---D
+        |
+        E
+  )";
+
+  const gurka::ways ways = {
+      {"ABCD", {{"highway", "primary"}}},
+      {"BE", {{"highway", "residential"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  const auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/uturn_deadend_match");
+
+  const auto result =
+      gurka::do_action(valhalla::Options::trace_route, map, {"C", "E", "C"}, "auto",
+                       {{"/trace_options/penalize_immediate_uturn", "0"}}, {}, nullptr, "map_snap");
+  gurka::assert::raw::expect_path(result, {"ABCD", "BE", "BE", "ABCD"});
+}
+
 TEST(Standalone, UturnTrimmingAsan) {
   const std::string ascii_map = R"(
 A--1--2--B

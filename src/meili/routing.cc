@@ -394,9 +394,34 @@ find_shortest_path(baldr::GraphReader& reader,
       return;
     }
 
+    Label node_label = labelset->label(label_idx);
+
     // Get the inbound edge heading (clamped to range [0,360])
-    const auto inbound_hdg =
-        label.edgeid().is_valid() ? get_inbound_edgelabel_heading(reader, label, nodeinfo) : 0;
+    const auto inbound_hdg = node_label.edgeid().is_valid()
+                                 ? get_inbound_edgelabel_heading(reader, node_label, nodeinfo)
+                                 : 0;
+
+    if (node_label.edgeid().is_valid()) {
+      // A transition may expose another usable edge at a different hierarchy level.
+      bool has_non_uturn_edge = nodeinfo->transition_count() > 0;
+      const auto* outgoing =
+          tile->directededge({node.tileid(), node.level(), nodeinfo->edge_index()});
+      auto outgoing_id = GraphId{node.tileid(), node.level(), nodeinfo->edge_index()};
+      for (uint32_t i = 0; i < nodeinfo->edge_count(); ++i, ++outgoing, ++outgoing_id) {
+        if (outgoing->is_shortcut() || outgoing->use() == Use::kTransitConnection ||
+            node_label.opp_local_idx() == outgoing->localedgeidx()) {
+          continue;
+        }
+        uint8_t restriction_idx = kInvalidRestriction;
+        uint8_t destonly_restriction_mask = 0;
+        if (IsEdgeAllowed(outgoing, outgoing_id, costing, node_label, tile, restriction_idx,
+                          destonly_restriction_mask)) {
+          has_non_uturn_edge = true;
+          break;
+        }
+      }
+      node_label.set_deadend(!has_non_uturn_edge);
+    }
 
     // Expand from end node in forward direction.
     baldr::GraphId edgeid = {node.tileid(), node.level(), nodeinfo->edge_index()};
@@ -410,15 +435,15 @@ find_shortest_path(baldr::GraphReader& reader,
       // Skip it if its not allowed
       uint8_t restriction_idx = -1;
       uint8_t destonly_restriction_mask = 0;
-      if (!IsEdgeAllowed(directededge, edgeid, costing, label, tile, restriction_idx,
+      if (!IsEdgeAllowed(directededge, edgeid, costing, node_label, tile, restriction_idx,
                          destonly_restriction_mask)) {
         continue;
       }
 
       // Get outbound heading (clamped to range [0,360]) and add to turn
       // cost based on turn degree
-      float turn_cost = label.turn_cost();
-      if (label.edgeid().is_valid()) {
+      float turn_cost = node_label.turn_cost();
+      if (node_label.edgeid().is_valid()) {
         const auto outbound_hdg = get_outbound_edge_heading(tile, directededge, nodeinfo);
         turn_cost += turn_cost_table[midgard::get_turn_degree180(inbound_hdg, outbound_hdg)];
       }
@@ -433,9 +458,10 @@ find_shortest_path(baldr::GraphReader& reader,
               // Get cost - use EdgeCost to get time along the edge.
               // Override cost portion to be distance. Heuristic cost from a
               // destination to itself must be 0, so sortcost = cost
-              sif::Cost cost(label.cost().cost + directededge->length() * edge.percent_along(),
-                             label.cost().secs + costing->EdgeCost(directededge, edgeid, tile).secs *
-                                                     edge.percent_along());
+              sif::Cost cost(node_label.cost().cost + directededge->length() * edge.percent_along(),
+                             node_label.cost().secs +
+                                 costing->EdgeCost(directededge, edgeid, tile).secs *
+                                     edge.percent_along());
               // We only add the labels if we are under the limits for
               // distance and for time or time limit is 0
               if (cost.cost < max_dist && (max_time < 0 || cost.secs < max_time)) {
@@ -453,8 +479,8 @@ find_shortest_path(baldr::GraphReader& reader,
       if (endtile != nullptr) {
         // Get cost - use EdgeCost to get time along the edge. Override
         // cost portion to be distance. Add heuristic to get sort cost.
-        sif::Cost cost(label.cost().cost + directededge->length(),
-                       label.cost().secs + costing->EdgeCost(directededge, edgeid, tile).secs);
+        sif::Cost cost(node_label.cost().cost + directededge->length(),
+                       node_label.cost().secs + costing->EdgeCost(directededge, edgeid, tile).secs);
         // We only add the labels if we are under the limits for distance
         // and for time or time limit is 0
         if (cost.cost < max_dist && (max_time < 0 || cost.secs < max_time)) {
