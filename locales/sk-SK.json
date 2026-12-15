@@ -58,7 +58,7 @@
       "phrases": {
         "0": "Mierne <RELATIVE_DIRECTION>.",
         "1": "Mierne <RELATIVE_DIRECTION> na <STREET_NAMES>.",
-        "2": "Mierne <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>. Pokračujte na <STREET_NAMES>.",
+        "2": "Mierne <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>.",
         "3": "Mierne <RELATIVE_DIRECTION> a zostaňte na <STREET_NAMES>.",
         "4": "Mierne <RELATIVE_DIRECTION> na <JUNCTION_NAME>.",
         "5": "Mierne <RELATIVE_DIRECTION> smer <TOWARD_SIGN>."
@@ -753,7 +753,7 @@
       "phrases": {
         "0": "Odbočte ostro <RELATIVE_DIRECTION>.",
         "1": "Odbočte ostro <RELATIVE_DIRECTION> na <STREET_NAMES>.",
-        "2": "Odbočte ostro <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>. Pokračujte na <STREET_NAMES>.",
+        "2": "Odbočte ostro <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>.",
         "3": "Odbočte ostro <RELATIVE_DIRECTION> a zostaňte na <STREET_NAMES>.",
         "4": "Odbočte ostro <RELATIVE_DIRECTION> na <JUNCTION_NAME>.",
         "5": "Odbočte ostro <RELATIVE_DIRECTION> smer <TOWARD_SIGN>."
@@ -1053,7 +1053,7 @@
       "phrases": {
         "0": "Odbočte <RELATIVE_DIRECTION>.",
         "1": "Odbočte <RELATIVE_DIRECTION> na <STREET_NAMES>.",
-        "2": "Odbočte <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>. Pokračujte na <STREET_NAMES>.",
+        "2": "Odbočte <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>.",
         "3": "Odbočte <RELATIVE_DIRECTION> a zostaňte na <STREET_NAMES>.",
         "4": "Odbočte <RELATIVE_DIRECTION> na <JUNCTION_NAME>.",
         "5": "Odbočte <RELATIVE_DIRECTION> smer <TOWARD_SIGN>."

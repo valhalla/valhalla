@@ -58,7 +58,7 @@
       "phrases": {
         "0": "Leicht nach <RELATIVE_DIRECTION> abbiegen.",
         "1": "Leicht nach <RELATIVE_DIRECTION> auf <STREET_NAMES> abbiegen.",
-        "2": "Leicht nach <RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen. Dann weiter auf <STREET_NAMES>.",
+        "2": "Leicht nach <RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen.",
         "3": "Leicht nach <RELATIVE_DIRECTION> abbiegen um auf <STREET_NAMES> zu bleiben.",
         "4": "An <JUNCTION_NAME> leicht nach <RELATIVE_DIRECTION> abbiegen.",
         "5": "Leicht nach <RELATIVE_DIRECTION> in Richtung <TOWARD_SIGN> abbiegen."
@@ -1053,7 +1053,7 @@
       "phrases": {
         "0": "<RELATIVE_DIRECTION> abbiegen.",
         "1": "<RELATIVE_DIRECTION> auf <STREET_NAMES> abbiegen.",
-        "2": "<RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen. Dann weiter auf <STREET_NAMES>.",
+        "2": "<RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen.",
         "3": "<RELATIVE_DIRECTION> abbiegen um auf <STREET_NAMES> zu bleiben.",
         "4": "An <JUNCTION_NAME> nach <RELATIVE_DIRECTION> abbiegen.",
         "5": "In Richtung <TOWARD_SIGN> nach <RELATIVE_DIRECTION> abbiegen."

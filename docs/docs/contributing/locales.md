@@ -61,4 +61,4 @@ All state lives in the `.pot`/`.po` files — no external service involved.
 | `msgattrib --untranslated --fuzzy <lang>.po` | List what needs work in a language |
 | `msgfmt --check --statistics <lang>.po` | Validate syntax, show translation coverage |
 
-CI enforces: valid `.pot`/`.po` syntax, placeholder correctness, and that the committed JSONs match what the gettext files generate.
+CI enforces: valid `.pot`/`.po` syntax, placeholder correctness with `lint --strict` (a translation may neither drop a placeholder its English phrase has nor borrow one from a sibling phrase), and that the committed JSONs match what the gettext files generate.

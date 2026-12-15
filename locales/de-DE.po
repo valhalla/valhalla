@@ -154,7 +154,7 @@ msgstr "Leicht nach <RELATIVE_DIRECTION> auf <STREET_NAMES> abbiegen."
 #. e.g. Bear right onto Belair Road, U.S. 1 Business.
 msgctxt "instructions.bear_verbal.phrases.2"
 msgid "Bear <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "Leicht nach <RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen. Dann weiter auf <STREET_NAMES>."
+msgstr "Leicht nach <RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen."
 
 #. e.g. Bear left to stay on U.S. 15 South.
 msgctxt "instructions.bear_verbal.phrases.3"
@@ -3096,7 +3096,7 @@ msgstr "<RELATIVE_DIRECTION> auf <STREET_NAMES> abbiegen."
 #. e.g. Turn left onto North Bond Street, U.S. 1 Business.
 msgctxt "instructions.turn_verbal.phrases.2"
 msgid "Turn <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "<RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen. Dann weiter auf <STREET_NAMES>."
+msgstr "<RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen."
 
 #. e.g. Turn right to stay on Sunstone Drive.
 msgctxt "instructions.turn_verbal.phrases.3"
