@@ -88,7 +88,7 @@ msgstr "<RELATIVE_DIRECTION> ओर <STREET_NAMES> पर बढ़े."
 #. e.g. Bear right onto Belair Road/US 1 Business. Continue on US 1 Business.
 msgctxt "instructions.bear.phrases.2"
 msgid "Bear <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>. Continue on <STREET_NAMES>."
-msgstr "<RELATIVE_DIRECTION> ओर <STREET_NAMES> पर बढ़े. <STREET_NAMES> पर बने रहें."
+msgstr "<RELATIVE_DIRECTION> ओर <BEGIN_STREET_NAMES> पर बढ़े. <STREET_NAMES> पर बने रहें."
 
 #. e.g. Bear left to stay on US 15 South.
 msgctxt "instructions.bear.phrases.3"
@@ -1051,7 +1051,7 @@ msgstr "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> �
 #. e.g. Take the White Marsh Boulevard exit on the left onto MD 43 East toward White Marsh.
 msgctxt "instructions.exit.phrases.14"
 msgid "Take the <NAME_SIGN> exit on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें."
+msgstr "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें."
 
 #. e.g. Take the exit.
 msgctxt "instructions.exit.phrases.15"
@@ -1111,7 +1111,7 @@ msgstr "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकल
 #. e.g. Take the White Marsh Boulevard exit onto MD 43 East toward White Marsh.
 msgctxt "instructions.exit.phrases.29"
 msgid "Take the <NAME_SIGN> exit onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकलें."
+msgstr "<TOWARD_SIGN> की ओर <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें."
 
 msgctxt "instructions.exit.replacement.relative_directions.0"
 msgid "left"
@@ -1302,7 +1302,7 @@ msgstr "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> �
 #. e.g. Take the White Marsh Boulevard exit on the left onto Maryland 43 East toward White Marsh.
 msgctxt "instructions.exit_verbal.phrases.14"
 msgid "Take the <NAME_SIGN> exit on the <RELATIVE_DIRECTION> onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें."
+msgstr "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें."
 
 #. e.g. Take the exit.
 msgctxt "instructions.exit_verbal.phrases.15"
@@ -1362,7 +1362,7 @@ msgstr "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकल
 #. e.g. Take the White Marsh Boulevard exit onto MD 43 East toward White Marsh.
 msgctxt "instructions.exit_verbal.phrases.29"
 msgid "Take the <NAME_SIGN> exit onto <BRANCH_SIGN> toward <TOWARD_SIGN>."
-msgstr "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकलें."
+msgstr "<TOWARD_SIGN> की ओर <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें."
 
 msgctxt "instructions.exit_verbal.replacement.relative_directions.0"
 msgid "left"

@@ -411,7 +411,7 @@
       "phrases": {
         "0": "Surt de la rotonda.",
         "1": "Surt de la rotonda a <STREET_NAMES>.",
-        "2": "Surt de la rotonda a <BEGIN_STREET_NAMES>. Continua per <STREET_NAMES>.",
+        "2": "Surt de la rotonda a <BEGIN_STREET_NAMES>.",
         "3": "Surt de la rotonda seguint <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [

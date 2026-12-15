@@ -2165,12 +2165,12 @@ msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να 
 #. e.g. Make a sharp right at Mannenbashi East.
 msgctxt "instructions.sharp.phrases.4"
 msgid "Make a sharp <RELATIVE_DIRECTION> at <JUNCTION_NAME>."
-msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να παραμείνετε στη <JUNCTION_NAME>."
+msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> στη <JUNCTION_NAME>."
 
 #. e.g. Make a sharp left toward Baltimore.
 msgctxt "instructions.sharp.phrases.5"
 msgid "Make a sharp <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
-msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <STREET_NAMES>."
+msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <TOWARD_SIGN>."
 
 msgctxt "instructions.sharp.replacement.empty_street_name_labels.0"
 msgid "the walkway"
@@ -2231,12 +2231,12 @@ msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να 
 #. e.g. Make a sharp right at Mannenbashi East.
 msgctxt "instructions.sharp_verbal.phrases.4"
 msgid "Make a sharp <RELATIVE_DIRECTION> at <JUNCTION_NAME>."
-msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να παραμείνετε στη <JUNCTION_NAME>."
+msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> στη <JUNCTION_NAME>."
 
 #. e.g. Make a sharp left toward Baltimore.
 msgctxt "instructions.sharp_verbal.phrases.5"
 msgid "Make a sharp <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
-msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <STREET_NAMES>."
+msgstr "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <TOWARD_SIGN>."
 
 msgctxt "instructions.sharp_verbal.replacement.empty_street_name_labels.0"
 msgid "the walkway"

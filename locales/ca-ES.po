@@ -1208,7 +1208,7 @@ msgstr "Surt de la rotonda a <STREET_NAMES>."
 #. e.g. Exit the roundabout onto Catoctin Mountain Highway, U.S. 15.
 msgctxt "instructions.exit_roundabout_verbal.phrases.2"
 msgid "Exit the roundabout onto <BEGIN_STREET_NAMES>."
-msgstr "Surt de la rotonda a <BEGIN_STREET_NAMES>. Continua per <STREET_NAMES>."
+msgstr "Surt de la rotonda a <BEGIN_STREET_NAMES>."
 
 #. e.g. Exit the roundabout toward Baltimore.
 msgctxt "instructions.exit_roundabout_verbal.phrases.3"

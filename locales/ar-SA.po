@@ -17,7 +17,7 @@ msgstr ""
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "كيلومترات"
+msgstr "<KILOMETERS> كيلومترات"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -25,7 +25,7 @@ msgstr "كيلومتر"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "1 متر"
+msgstr "<METERS> امتار"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -33,7 +33,7 @@ msgstr "اقل من 10 امتار"
 
 msgctxt "instructions.approach_verbal_alert.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "1 ميل"
+msgstr "<MILES> اميال"
 
 msgctxt "instructions.approach_verbal_alert.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -335,7 +335,7 @@ msgstr ""
 
 msgctxt "instructions.continue_verbal.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "1 كيلومترات"
+msgstr "<KILOMETERS> كيلومترات"
 
 msgctxt "instructions.continue_verbal.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -343,7 +343,7 @@ msgstr "1 كيلومتر"
 
 msgctxt "instructions.continue_verbal.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "1 امتار"
+msgstr "<METERS> امتار"
 
 msgctxt "instructions.continue_verbal.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -351,7 +351,7 @@ msgstr "اقل من 10 امتار"
 
 msgctxt "instructions.continue_verbal.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "1 اميال"
+msgstr "<MILES> اميال"
 
 msgctxt "instructions.continue_verbal.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -1884,7 +1884,7 @@ msgstr ""
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "كيلومترات"
+msgstr "<KILOMETERS> كيلومترات"
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -1892,7 +1892,7 @@ msgstr "كيلومتر"
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "1 متر"
+msgstr "<METERS> امتار"
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -1900,7 +1900,7 @@ msgstr "اقل من 10 امتار"
 
 msgctxt "instructions.post_transition_verbal.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "1 ميل"
+msgstr "<MILES> اميال"
 
 msgctxt "instructions.post_transition_verbal.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -2574,7 +2574,7 @@ msgstr ""
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "كيلومترات"
+msgstr "<KILOMETERS> كيلومترات"
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -2582,7 +2582,7 @@ msgstr "كيلومتر"
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "1 متر"
+msgstr "<METERS> امتار"
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -2590,7 +2590,7 @@ msgstr "اقل من 10 امتار"
 
 msgctxt "instructions.start_verbal.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "1 ميل"
+msgstr "<MILES> اميال"
 
 msgctxt "instructions.start_verbal.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -3313,7 +3313,7 @@ msgstr ""
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "كيلومترات"
+msgstr "<KILOMETERS> كيلومترات"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -3321,7 +3321,7 @@ msgstr "كيلومتر"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "1 متر"
+msgstr "<METERS> امتار"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -3329,7 +3329,7 @@ msgstr "اقل من 10 امتار"
 
 msgctxt "instructions.verbal_multi_cue.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "1 ميل"
+msgstr "<MILES> اميال"
 
 msgctxt "instructions.verbal_multi_cue.replacement.us_customary_lengths.1"
 msgid "1 mile"

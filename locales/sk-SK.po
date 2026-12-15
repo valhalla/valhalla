@@ -154,7 +154,7 @@ msgstr "Mierne <RELATIVE_DIRECTION> na <STREET_NAMES>."
 #. e.g. Bear right onto Belair Road, U.S. 1 Business.
 msgctxt "instructions.bear_verbal.phrases.2"
 msgid "Bear <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "Mierne <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>. Pokračujte na <STREET_NAMES>."
+msgstr "Mierne <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>."
 
 #. e.g. Bear left to stay on U.S. 15 South.
 msgctxt "instructions.bear_verbal.phrases.3"
@@ -2221,7 +2221,7 @@ msgstr "Odbočte ostro <RELATIVE_DIRECTION> na <STREET_NAMES>."
 #. e.g. Make a sharp left onto North Bond Street, U.S. 1 Business.
 msgctxt "instructions.sharp_verbal.phrases.2"
 msgid "Make a sharp <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "Odbočte ostro <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>. Pokračujte na <STREET_NAMES>."
+msgstr "Odbočte ostro <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>."
 
 #. e.g. Make a sharp right to stay on Sunstone Drive.
 msgctxt "instructions.sharp_verbal.phrases.3"
@@ -3096,7 +3096,7 @@ msgstr "Odbočte <RELATIVE_DIRECTION> na <STREET_NAMES>."
 #. e.g. Turn left onto North Bond Street, U.S. 1 Business.
 msgctxt "instructions.turn_verbal.phrases.2"
 msgid "Turn <RELATIVE_DIRECTION> onto <BEGIN_STREET_NAMES>."
-msgstr "Odbočte <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>. Pokračujte na <STREET_NAMES>."
+msgstr "Odbočte <RELATIVE_DIRECTION> na <BEGIN_STREET_NAMES>."
 
 #. e.g. Turn right to stay on Sunstone Drive.
 msgctxt "instructions.turn_verbal.phrases.3"

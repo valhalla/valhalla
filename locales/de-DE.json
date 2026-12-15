@@ -58,7 +58,7 @@
       "phrases": {
         "0": "Leicht nach <RELATIVE_DIRECTION> abbiegen.",
         "1": "Leicht nach <RELATIVE_DIRECTION> auf <STREET_NAMES> abbiegen.",
-        "2": "Leicht nach <RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen. Dann weiter auf <STREET_NAMES>.",
+        "2": "Leicht nach <RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen.",
         "3": "Leicht nach <RELATIVE_DIRECTION> abbiegen um auf <STREET_NAMES> zu bleiben.",
         "4": "An <JUNCTION_NAME> leicht nach <RELATIVE_DIRECTION> abbiegen.",
         "5": "Leicht nach <RELATIVE_DIRECTION> in Richtung <TOWARD_SIGN> abbiegen."
@@ -310,7 +310,7 @@
         "6": "In den Kreisverkehr fahren und die Ausfahrt auf <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> nehmen.",
         "7": "In den Kreisverkehr fahren und die Ausfahrt in Richtung <TOWARD_SIGN> nehmen.",
         "8": "Auf <STREET_NAMES> fahren.",
-        "9": "Auf <STREET_NAMES> fahren",
+        "9": "Auf <STREET_NAMES> fahren und die <ORDINAL_VALUE> Ausfahrt nehmen.",
         "10": "Auf <STREET_NAMES> fahren und die <ORDINAL_VALUE> Ausfahrt auf <ROUNDABOUT_EXIT_STREET_NAMES> nehmen.",
         "11": "Auf <STREET_NAMES> fahren und die <ORDINAL_VALUE> Ausfahrt auf <ROUNDABOUT_EXIT_BEGIN_STREET_NAMES> nehmen.",
         "12": "Auf <STREET_NAMES> fahren und die <ORDINAL_VALUE> Ausfahrt in Richtung <TOWARD_SIGN> nehmen.",
@@ -491,7 +491,7 @@
       "phrases": {
         "0": "Auf <STREET_NAMES> <RELATIVE_DIRECTION> halten.",
         "1": "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten.",
-        "2": "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten.",
+        "2": "Auf <STREET_NAMES> <RELATIVE_DIRECTION> halten Richtung <TOWARD_SIGN>.",
         "3": "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten Richtung <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -513,7 +513,7 @@
       "phrases": {
         "0": "Auf <STREET_NAMES> <RELATIVE_DIRECTION> halten.",
         "1": "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten.",
-        "2": "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten.",
+        "2": "Auf <STREET_NAMES> <RELATIVE_DIRECTION> halten Richtung <TOWARD_SIGN>.",
         "3": "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten Richtung <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
@@ -1053,7 +1053,7 @@
       "phrases": {
         "0": "<RELATIVE_DIRECTION> abbiegen.",
         "1": "<RELATIVE_DIRECTION> auf <STREET_NAMES> abbiegen.",
-        "2": "<RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen. Dann weiter auf <STREET_NAMES>.",
+        "2": "<RELATIVE_DIRECTION> auf <BEGIN_STREET_NAMES> abbiegen.",
         "3": "<RELATIVE_DIRECTION> abbiegen um auf <STREET_NAMES> zu bleiben.",
         "4": "An <JUNCTION_NAME> nach <RELATIVE_DIRECTION> abbiegen.",
         "5": "In Richtung <TOWARD_SIGN> nach <RELATIVE_DIRECTION> abbiegen."
