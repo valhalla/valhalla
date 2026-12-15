@@ -7,6 +7,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 using namespace valhalla;
 using namespace valhalla::baldr;
 
@@ -68,6 +70,65 @@ TEST(area_routing, square_skipped_routes_around_and_statsd) {
     EXPECT_NE(n, "right");
     EXPECT_NE(n, "bottom");
   }
+}
+
+TEST(area_routing, PreservesSharedStreetNodes) {
+  const std::string ascii_map = R"(
+    A----B----C----D----E
+         |         |
+         |         |
+         F----G----H
+              |
+              I
+  )";
+  const gurka::ways ways = {
+      {"ABC", {{"highway", "living_street"}}},
+      {"CDE", {{"highway", "living_street"}}},
+      {"FBDHGF", {{"highway", "pedestrian"}, {"area", "yes"}, {"name", "square"}}},
+      {"GI", {{"highway", "service"}}},
+  };
+  const gurka::nodes nodes = {{"G", {{"barrier", "gate"}, {"motor_vehicle", "no"}}}};
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 20);
+  const auto map =
+      gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_area_shared_street",
+                        {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}},
+                        mjolnir::BuildStage::kInitialize, mjolnir::BuildStage::kBuildAreas);
+
+  // Any copy can sort first and supply the graph node's attributes.
+  for (const auto* name : {"B", "D"}) {
+    const auto copies = gurka::findWayNodes(map, name);
+    ASSERT_GE(copies.size(), 3u);
+    for (const auto& copy : copies) {
+      EXPECT_TRUE(copy.node.access() & kAutoAccess);
+      EXPECT_TRUE(copy.node.access() & kMotorcycleAccess);
+      EXPECT_FALSE(copy.node.synthetic());
+    }
+  }
+  const auto gates = gurka::findWayNodes(map, "G");
+  ASSERT_GE(gates.size(), 3u);
+  for (const auto& gate : gates) {
+    EXPECT_EQ(gate.node.type(), NodeType::kGate);
+    EXPECT_TRUE(gate.node.tagged_access());
+    EXPECT_TRUE(gate.node.access() & kPedestrianAccess);
+    EXPECT_FALSE(gate.node.access() & (kAutoAccess | kMotorcycleAccess));
+  }
+
+  gurka::buildtiles(layout, ways, nodes, {}, map.config, mjolnir::BuildStage::kConstructEdges);
+  for (const auto* costing : {"auto", "motorcycle"}) {
+    const auto result = gurka::do_action(Options::route, map, {"A", "E"}, costing);
+    gurka::assert::raw::expect_path(result, {"ABC", "ABC", "CDE", "CDE"});
+  }
+
+  const auto reader = test::make_clean_graphreader(map.config.get_child("mjolnir"));
+  const auto* edge = std::get<1>(gurka::findEdge(*reader, map.nodes, "square", "B"));
+  ASSERT_NE(edge, nullptr);
+  EXPECT_EQ(edge->use(), Use::kFootway);
+  EXPECT_TRUE(edge->forwardaccess() & kPedestrianAccess);
+  EXPECT_FALSE((edge->forwardaccess() | edge->reverseaccess()) & kVehicularAccess);
+
+  const auto walk = gurka::do_action(Options::route, map, {"A", "I"}, "pedestrian");
+  const auto path = gurka::detail::get_paths(walk).front();
+  EXPECT_NE(std::find(path.begin(), path.end(), "square"), path.end());
 }
 
 TEST(area_routing, area_bit_is_set) {

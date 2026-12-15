@@ -248,7 +248,7 @@ std::vector<std::vector<midgard::Point2d>> GenerateMedialAxis(const GEOSGeometry
  */
 void materialise_traversals(
     const std::vector<std::vector<std::pair<uint64_t, midgard::PointLL>>>& traversal_lines,
-    const std::unordered_set<uint64_t>& entrance_ids,
+    const std::unordered_map<uint64_t, mjolnir::OSMNode>& entrance_nodes,
     uint32_t name_index,
     uint64_t& next_synthetic_way_id,
     midgard::sequence<mjolnir::OSMWay>& ways,
@@ -265,17 +265,20 @@ void materialise_traversals(
   for (const auto& line : traversal_lines) {
     // where this way will land in the file, which is what its nodes reference
     const uint32_t way_index = static_cast<uint32_t>(ways.size());
-    // TODO: entrance nodes and restored-perimeter ways get generic pedestrian
-    // attributes instead of preserving their original OSM tags. Re-emitting an
-    // entrance from scratch loses whatever the real node had; a proper fix would
-    // look up the original and merge, rather than overwrite.
     for (size_t i = 0; i < line.size(); ++i) {
       const auto& [node_id, ll] = line[i];
-      mjolnir::OSMNode osm_node{node_id};
-      osm_node.set_latlng(ll.lng(), ll.lat());
-      osm_node.set_synthetic(entrance_ids.count(node_id) == 0);
-      osm_node.set_access(baldr::kPedestrianAccess | baldr::kWheelchairAccess);
-      osm_node.intersection_ = i == 0 || i == line.size() - 1 || node_use_count[node_id] > 1;
+      mjolnir::OSMNode osm_node;
+      if (const auto it = entrance_nodes.find(node_id); it != entrance_nodes.end()) {
+        // Any copy of a shared node can supply its attributes after graph sorting.
+        osm_node = it->second;
+        osm_node.flat_loop_ = false; // This flag describes the source way's geometry.
+      } else {
+        osm_node.set_id(node_id);
+        osm_node.set_latlng(ll.lng(), ll.lat());
+        osm_node.set_synthetic(true);
+        osm_node.set_access(baldr::kPedestrianAccess | baldr::kWheelchairAccess);
+        osm_node.set_intersection(i == 0 || i == line.size() - 1 || node_use_count[node_id] > 1);
+      }
 
       way_nodes.push_back({osm_node, way_index, static_cast<uint32_t>(i)});
     }
@@ -322,7 +325,7 @@ void AreaBuilder::BuildAreas(const boost::property_tree::ptree& /*pt*/,
   // the shape of each member way, one point list per way
   std::unordered_map<uint64_t, std::vector<std::vector<midgard::PointLL>>> area_ways;
   // the perimeter nodes that are shared with other ways, the entrance candidates
-  std::unordered_map<uint64_t, std::vector<std::pair<uint64_t, midgard::PointLL>>> area_shared_nodes;
+  std::unordered_map<uint64_t, std::vector<OSMNode>> area_shared_nodes;
   // the name index of the area, inherited by the traversals we generate for it
   std::unordered_map<uint64_t, uint32_t> area_name_indices;
   // where the area's ways live in the ways file, so we can edit them later
@@ -372,7 +375,7 @@ void AreaBuilder::BuildAreas(const boost::property_tree::ptree& /*pt*/,
           const auto& node = (*way_nodes[node_idx]).node;
           shape.push_back(node.latlng());
           if (node.intersection()) {
-            area_shared_nodes[area_key].push_back({node.osmid_, node.latlng()});
+            area_shared_nodes[area_key].push_back(node);
             area_perimeter_nodes.insert(node.osmid_);
           }
         }
@@ -435,14 +438,15 @@ void AreaBuilder::BuildAreas(const boost::property_tree::ptree& /*pt*/,
     // the perimeter nodes of this area that a pedestrian way also passes through,
     // deduped since a node can appear in several of the area's member ways
     std::vector<std::pair<uint64_t, midgard::PointLL>> entrances;
-    std::unordered_set<uint64_t> seen_entrances;
+    std::unordered_map<uint64_t, OSMNode> entrance_nodes;
     auto shared_it = area_shared_nodes.find(area_id);
     if (shared_it == area_shared_nodes.end()) {
       continue;
     }
-    for (const auto& [node_id, ll] : shared_it->second) {
-      if (pedestrian_node_ways.count(node_id) && seen_entrances.insert(node_id).second) {
-        entrances.push_back({node_id, ll});
+    for (const auto& node : shared_it->second) {
+      if (pedestrian_node_ways.count(node.osmid_) &&
+          entrance_nodes.try_emplace(node.osmid_, node).second) {
+        entrances.emplace_back(node.osmid_, node.latlng());
       }
     }
     if (entrances.empty()) {
@@ -726,17 +730,10 @@ void AreaBuilder::BuildAreas(const boost::property_tree::ptree& /*pt*/,
       LOG_DEBUG("polygon: " + std::to_string(poly_entrances.size()) + " entrance(s), " +
                 std::to_string(traversal_lines.size()) + " traversal line(s)");
 
-      // the entrance nodes are real OSM nodes, everything else we generated
-      std::unordered_set<uint64_t> entrance_ids;
-      entrance_ids.reserve(poly_entrances.size());
-      for (const auto& [entrance_id, entrance] : poly_entrances) {
-        entrance_ids.insert(entrance_id);
-      }
-
       auto name_it = area_name_indices.find(area_id);
       const uint32_t name_index = (name_it != area_name_indices.end()) ? name_it->second : 0;
 
-      materialise_traversals(traversal_lines, entrance_ids, name_index, next_synthetic_osm_id, ways,
+      materialise_traversals(traversal_lines, entrance_nodes, name_index, next_synthetic_osm_id, ways,
                              way_nodes);
       build_stats::get().increment(build_stats::kCountPedestrianAreaEdges,
                                    static_cast<uint32_t>(traversal_lines.size()));
