@@ -887,7 +887,7 @@ msgstr "<STREET_NAMES> руу ороод <ORDINAL_VALUE> гарцаар гар."
 #. e.g. Enter Dupont Circle and take the 3rd exit onto Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.10"
 msgid "Enter <STREET_NAMES> and take the <ORDINAL_VALUE> exit onto <ROUNDABOUT_EXIT_STREET_NAMES>."
-msgstr "<STREET_NAMES> орж <ROUNDABOUT_EXIT_STREET_NAMES>-н <ORDINAL VALUE> гарцаар гар."
+msgstr "<STREET_NAMES> орж <ROUNDABOUT_EXIT_STREET_NAMES>-н <ORDINAL_VALUE> гарцаар гар."
 
 #. e.g. Enter Dupont Circle and take the 3rd exit onto U.S. 3 22/Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.11"

@@ -732,8 +732,8 @@
         "1": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <STREET_NAMES>.",
         "2": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> στη <BEGIN_STREET_NAMES>. Συνεχίστε στη <STREET_NAMES>.",
         "3": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να παραμείνετε στη <STREET_NAMES>.",
-        "4": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να παραμείνετε στη <JUNCTION_NAME>.",
-        "5": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <STREET_NAMES>."
+        "4": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> στη <JUNCTION_NAME>.",
+        "5": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "διάβαση πεζών",
@@ -755,8 +755,8 @@
         "1": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <STREET_NAMES>.",
         "2": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <BEGIN_STREET_NAMES>.",
         "3": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να παραμείνετε στη <STREET_NAMES>.",
-        "4": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> για να παραμείνετε στη <JUNCTION_NAME>.",
-        "5": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <STREET_NAMES>."
+        "4": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> στη <JUNCTION_NAME>.",
+        "5": "Πάρτε κλειστή στροφή <RELATIVE_DIRECTION> προς <TOWARD_SIGN>."
       },
       "empty_street_name_labels": [
         "διάβαση πεζών",

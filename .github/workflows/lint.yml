@@ -62,7 +62,7 @@ jobs:
       # ratchet: languages that are currently warning-free must stay that way
       - name: Check healthy placeholder langs (`--strict`)
         run: |
-          warnings="ar-SA bg-BG ca-ES de-DE el-GR hi-IN mn-MN sk-SK"
+          warnings="ca-ES de-DE sk-SK"
           strict=$(comm -23 \
             <(ls locales/*.po | xargs -n1 basename | sed 's/\.po$//' | sort) \
             <(printf '%s\n' $warnings | sort))

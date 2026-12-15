@@ -882,7 +882,7 @@ msgstr "Auf <STREET_NAMES> fahren."
 #. e.g. Enter Dupont Circle and take the 1st exit.
 msgctxt "instructions.enter_roundabout_verbal.phrases.9"
 msgid "Enter <STREET_NAMES> and take the <ORDINAL_VALUE> exit."
-msgstr "Auf <STREET_NAMES> fahren"
+msgstr "Auf <STREET_NAMES> fahren und die <ORDINAL_VALUE> Ausfahrt nehmen."
 
 #. e.g. Enter Dupont Circle and take the 3rd exit onto Main Street.
 msgctxt "instructions.enter_roundabout_verbal.phrases.10"
@@ -1474,7 +1474,7 @@ msgstr "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION>
 #. e.g. Keep left to stay on I 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on.phrases.2"
 msgid "Keep <RELATIVE_DIRECTION> to stay on <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten."
+msgstr "Auf <STREET_NAMES> <RELATIVE_DIRECTION> halten Richtung <TOWARD_SIGN>."
 
 #. e.g. Keep left to take exit 62 to stay on I 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on.phrases.3"
@@ -1536,7 +1536,7 @@ msgstr "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION>
 #. e.g. Keep left to stay on I 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on_verbal.phrases.2"
 msgid "Keep <RELATIVE_DIRECTION> to stay on <STREET_NAMES> toward <TOWARD_SIGN>."
-msgstr "Auf <STREET_NAMES> über die Ausfahrt <NUMBER_SIGN> <RELATIVE_DIRECTION> halten."
+msgstr "Auf <STREET_NAMES> <RELATIVE_DIRECTION> halten Richtung <TOWARD_SIGN>."
 
 #. e.g. Keep left to take exit 62 to stay on Interstate 95 South toward Baltimore.
 msgctxt "instructions.keep_to_stay_on_verbal.phrases.3"

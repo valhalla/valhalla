@@ -5,13 +5,13 @@
         "0": "In <LENGTH>, <CURRENT_VERBAL_CUE>"
       },
       "metric_lengths": [
-        "كيلومترات",
+        "<KILOMETERS> كيلومترات",
         "كيلومتر",
-        "1 متر",
+        "<METERS> امتار",
         "اقل من 10 امتار"
       ],
       "us_customary_lengths": [
-        "1 ميل",
+        "<MILES> اميال",
         "1 ميل",
         "نصف ميل",
         "ربع ميل",
@@ -125,13 +125,13 @@
         "the tunnel"
       ],
       "metric_lengths": [
-        "1 كيلومترات",
+        "<KILOMETERS> كيلومترات",
         "1 كيلومتر",
-        "1 امتار",
+        "<METERS> امتار",
         "اقل من 10 امتار"
       ],
       "us_customary_lengths": [
-        "1 اميال",
+        "<MILES> اميال",
         "1 ميل",
         "نصف ميل",
         "ربع ميل",
@@ -648,13 +648,13 @@
         "the tunnel"
       ],
       "metric_lengths": [
-        "كيلومترات",
+        "<KILOMETERS> كيلومترات",
         "كيلومتر",
-        "1 متر",
+        "<METERS> امتار",
         "اقل من 10 امتار"
       ],
       "us_customary_lengths": [
-        "1 ميل",
+        "<MILES> اميال",
         "1 ميل",
         "نصف ميل",
         "ربع ميل",
@@ -850,13 +850,13 @@
         "the tunnel"
       ],
       "metric_lengths": [
-        "كيلومترات",
+        "<KILOMETERS> كيلومترات",
         "كيلومتر",
-        "1 متر",
+        "<METERS> امتار",
         "اقل من 10 امتار"
       ],
       "us_customary_lengths": [
-        "1 ميل",
+        "<MILES> اميال",
         "1 ميل",
         "نصف ميل",
         "ربع ميل",
@@ -1128,13 +1128,13 @@
         "1": "<CURRENT_VERBAL_CUE> Then, in <LENGTH>, <NEXT_VERBAL_CUE>"
       },
       "metric_lengths": [
-        "كيلومترات",
+        "<KILOMETERS> كيلومترات",
         "كيلومتر",
-        "1 متر",
+        "<METERS> امتار",
         "اقل من 10 امتار"
       ],
       "us_customary_lengths": [
-        "1 ميل",
+        "<MILES> اميال",
         "1 ميل",
         "نصف ميل",
         "ربع ميل",

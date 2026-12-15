@@ -17,7 +17,7 @@ msgstr "След <LENGTH>, <CURRENT_VERBAL_CUE>"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "километри"
+msgstr "<KILOMETERS> километра"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -25,7 +25,7 @@ msgstr "1 километър"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "метра"
+msgstr "<METERS> метра"
 
 msgctxt "instructions.approach_verbal_alert.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -33,7 +33,7 @@ msgstr "по-малко от 10 метра"
 
 msgctxt "instructions.approach_verbal_alert.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "мили"
+msgstr "<MILES> мили"
 
 msgctxt "instructions.approach_verbal_alert.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -1884,7 +1884,7 @@ msgstr ""
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "километри"
+msgstr "<KILOMETERS> километра"
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -1892,7 +1892,7 @@ msgstr "1 километър"
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "метра"
+msgstr "<METERS> метра"
 
 msgctxt "instructions.post_transition_verbal.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -1900,7 +1900,7 @@ msgstr "по-малко от 10 метра"
 
 msgctxt "instructions.post_transition_verbal.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "мили"
+msgstr "<MILES> мили"
 
 msgctxt "instructions.post_transition_verbal.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -2574,7 +2574,7 @@ msgstr ""
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "километри"
+msgstr "<KILOMETERS> километра"
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -2582,7 +2582,7 @@ msgstr "1 километър"
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "метра"
+msgstr "<METERS> метра"
 
 msgctxt "instructions.start_verbal.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -2590,7 +2590,7 @@ msgstr "по-малко от 10 метра"
 
 msgctxt "instructions.start_verbal.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "мили"
+msgstr "<MILES> мили"
 
 msgctxt "instructions.start_verbal.replacement.us_customary_lengths.1"
 msgid "1 mile"
@@ -3313,7 +3313,7 @@ msgstr "<CURRENT_VERBAL_CUE> след това след <LENGTH>, <NEXT_VERBAL_C
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.0"
 msgid "<KILOMETERS> kilometers"
-msgstr "километри"
+msgstr "<KILOMETERS> километра"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.1"
 msgid "1 kilometer"
@@ -3321,7 +3321,7 @@ msgstr "1 километър"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.2"
 msgid "<METERS> meters"
-msgstr "метра"
+msgstr "<METERS> метра"
 
 msgctxt "instructions.verbal_multi_cue.replacement.metric_lengths.3"
 msgid "less than 10 meters"
@@ -3329,7 +3329,7 @@ msgstr "по-малко от 10 метра"
 
 msgctxt "instructions.verbal_multi_cue.replacement.us_customary_lengths.0"
 msgid "<MILES> miles"
-msgstr "мили"
+msgstr "<MILES> мили"
 
 msgctxt "instructions.verbal_multi_cue.replacement.us_customary_lengths.1"
 msgid "1 mile"

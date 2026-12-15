@@ -35,7 +35,7 @@
       "phrases": {
         "0": "<RELATIVE_DIRECTION> ओर बढ़े.",
         "1": "<RELATIVE_DIRECTION> ओर <STREET_NAMES> पर बढ़े.",
-        "2": "<RELATIVE_DIRECTION> ओर <STREET_NAMES> पर बढ़े. <STREET_NAMES> पर बने रहें.",
+        "2": "<RELATIVE_DIRECTION> ओर <BEGIN_STREET_NAMES> पर बढ़े. <STREET_NAMES> पर बने रहें.",
         "3": "<RELATIVE_DIRECTION> ओर <STREET_NAMES> पर बने रहें.",
         "4": "Bear <RELATIVE_DIRECTION> at <JUNCTION_NAME>.",
         "5": "Bear <RELATIVE_DIRECTION> toward <TOWARD_SIGN>."
@@ -359,7 +359,7 @@
         "8": "<RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें.",
         "10": "<RELATIVE_DIRECTION> तरफ <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें",
         "12": "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें.",
-        "14": "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें.",
+        "14": "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें.",
         "15": "निकलें.",
         "16": "निकास <NUMBER_SIGN> लें.",
         "17": "निकास <BRANCH_SIGN> लें.",
@@ -371,7 +371,7 @@
         "23": "<NAME_SIGN> से बाहर निकलें.",
         "25": "<NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें",
         "27": "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकलें.",
-        "29": "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकलें."
+        "29": "<TOWARD_SIGN> की ओर <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें."
       },
       "relative_directions": [
         "बाएं",
@@ -437,7 +437,7 @@
         "8": "<RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें.",
         "10": "<RELATIVE_DIRECTION> तरफ <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें",
         "12": "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें.",
-        "14": "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> से बाहर निकलें.",
+        "14": "<TOWARD_SIGN> की ओर <RELATIVE_DIRECTION> तरफ <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें.",
         "15": "निकलें.",
         "16": "निकास <NUMBER_SIGN> लें.",
         "17": "निकास <BRANCH_SIGN> लें.",
@@ -449,7 +449,7 @@
         "23": "<NAME_SIGN> से बाहर निकलें.",
         "25": "<NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें",
         "27": "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकलें.",
-        "29": "<TOWARD_SIGN> की ओर <NAME_SIGN> से बाहर निकलें."
+        "29": "<TOWARD_SIGN> की ओर <NAME_SIGN> निकास से <BRANCH_SIGN> पर बाहर निकलें."
       },
       "relative_directions": [
         "बाएं",
