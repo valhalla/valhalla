@@ -49,7 +49,7 @@ For each area, the builder in the stage `kBuildAreas`:
 2. Densifies the boundary and computes a Voronoi diagram of the resulting points, keeping only the edges that fall inside the polygon. This approximates the medial axis, the skeleton running down the middle of the shape.
 3. Prunes the branches that reach out toward the corners.
 4. Connects each entrance (a perimeter node shared with a pedestrian way) to the nearest skeleton vertex it can reach in a straight line without leaving the area.
-5. Materialises the result as synthetic footways.
+5. Materialises the result as synthetic footways. Entrances keep the access rules and barrier types of the original OSM nodes. Adding a footway leaves access along a shared street unchanged.
 
 These synthetic ways carry ids above the highest real OSM way and node ids, so they never collide with real data, and are otherwise handled by the rest of the pipeline like any other footway.
 
@@ -69,7 +69,7 @@ This is a first functional version covering the large majority of pedestrian are
 
 - **Traversals generated from relations are unnamed.** The name of an area mapped as a relation lives on the relation, not on its member ways. Since the name is currently taken from a member way, relation areas either inherit a member's name or end up unnamed.
 
-- **Generated edges use generic attributes.** Both traversal ways and re-emitted entrance nodes get a fixed set of pedestrian attributes rather than inheriting the area's own tags.
+- **Generated edges use generic attributes.** The builder assigns a fixed set of pedestrian attributes to generated footways.
 
 - **Only small areas get their perimeter back.** When no traversal is generated, the perimeter is only restored for areas skipped for being too small. Areas skipped for other reasons, such as having no entrances, or having paths already mapped inside, are dropped entirely, even though some of them might still want a routable perimeter.
 
@@ -81,7 +81,7 @@ Each of the limitations above is a natural follow-up. This section outlines how 
 
 - **Naming relation-based traversals.** The relation name is available at parse time but isn't carried forward. Storing it alongside the area relation data, and reading it when the traversal is generated, would let areas mapped as relations take the square's name instead of a member way's.
 
-- **Inheriting the area's attributes.** Rather than building traversal ways and entrance nodes from scratch, the attributes could be looked up from the source area and the original nodes and merged. The attributes are already on the source ways at that point, so carrying them through is mostly a matter of routing them through to where the synthetic ways are created.
+- **Inheriting the area's attributes.** Generated footways could inherit access and other attributes from the source area.
 
 - **Restoring the perimeter more broadly.** This one is more open and would need some investigation first: working out in which cases restoring the perimeter is actually desirable (small areas already do it, but areas skipped for other reasons, like having mapped paths inside, might benefit too), how to detect those cases, and then deciding per skipped area whether to give the perimeter back rather than only triggering on the size check.
 
