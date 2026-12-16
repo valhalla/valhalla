@@ -1,17 +1,30 @@
 # Valhalla tile service API reference [BETA]
 
-Valhalla's `/tile` service provides a graph representation as [Mapbox Vector Tiles](https://docs.mapbox.com/data/tilesets/guides/vector-tiles-introduction/) (MVT). Currently the tiles contain 5 layers:
+Valhalla's `/tile` service provides a graph representation as [Mapbox Vector Tiles](https://docs.mapbox.com/data/tilesets/guides/vector-tiles-introduction/) (MVT). Currently the tiles contain 6 layers:
  - edges
  - nodes
  - shortcuts
  - access restrictions
  - incidents
+ - turn restrictions
 
 with a lot of attributes (akin to [`verbose` /locate](locate.md) requests). It's under active development, hence the BETA label.
 
 [View an interactive demo](https://valhalla.github.io/demos/tile)
 
 The default logic for the OpenStreetMap tags, keys, and values used when routing are documented on an [OSM wiki page](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Valhalla).
+
+## Integration into MVT compatible clients/SDKs etc
+
+Most often software supporting MVT lets you specify a URL pattern expecting placeholders like `{z}/{x}/{y}?<query_params>`. For consistency's sake, we use our common `/?json=<post_json>` notation. Sadly that inteferes with placeholder parsing and the `<post_json>` usually has to be URL encoded for use in Maplibre/QGIS et al, e.g. 
+
+```
+http://localhost:8002/tile?json=%7B%22tile%22%3A%7B%22z%22%3A{z}%2C%22x%22%3A{x}%2C%22y%22%3A{y}%7D%7D
+```
+
+Note how x/y/z `{}` placeholders aren't encoded.
+
+See an example `style.json` [here](https://github.com/valhalla/valhalla/blob/master/docs/docs/api/tile/default_style.json).
 
 ## Inputs of the tile service
 
@@ -22,7 +35,7 @@ We support the usual GET & POST with the common "Slippy Map"/XYZ request pattern
 | `tile.z` | The zoom level, max 30. Which zoom levels render which road classes depends on the `loki.service_defaults.mvt_min_zoom_road_class` server configuration. |
 | `tile.x` | The "slippy map" X coordinate. |
 | `tile.y` | The "slippy map" Y coordinate. |
-| `tile_options.exclude_layers` |  An array of layers to exclude in the response, one of ["edges", "nodes", "shortcuts", "access_restrictions"]. Default none. |
+| `tile_options.exclude_layers` |  An array of layers to exclude in the response, one of ["edges", "nodes", "shortcuts", "access_restrictions", "incidents", "turn_restrictions"]. Default none. |
 | `filters` |  By default, the tiles only contain a small subset of attributes. Use `filters` to include more attributes:<ul><li>`attributes`: an array of edge/node attributes to include/exclude, see below for a list</li><li>`action`: either `include` or `exclude`. If `include`, we'll add the provided attributes to the default attributes. If `exclude`, we'll remove the provided attributes from the full list.</li></ul> |
 | `verbose` | If `true`, it'll enable _all_ attributes, regardless of `filters`. Default `false`. Note, that the service setting `service_limits.tile.allow_verbose` (default `false`) has to be enabled for this to take effect. |
 | `generalize` | A factor which scales the default (Douglas-Peucker) generalization, akin to tippecanoe's `simplification` argument. 1.0 returns the highest possible resolution, values > 1.0 more aggressively generalize the line features. Default is 4.0 |
@@ -116,11 +129,30 @@ incident.iso_3166_1_alpha2
 incident.iso_3166_1_alpha3
 ```
 
-## Integration into MVT compatible clients/SDKs etc
+## Output
 
-Most often software supporting MVT lets you specify a URL pattern expecting placeholders like `{z}/{x}/{y}?<query_params>`. For consistency's sake, we use our common `/?json=<post_json>` notation. Sadly that inteferes with placeholder parsing and the `<post_json>` usually has to be URL encoded for use in Maplibre/QGIS et al, e.g. `http://localhost:8002/tile?json=%7B%22tile%22%3A%7B%22z%22%3A{z}%2C%22x%22%3A{x}%2C%22y%22%3A{y}%7D%7D`. Note how x/y/z `{}` placeholders aren't encoded.
+TODO: describe other layers
 
-See an example `style.json` [here](https://github.com/valhalla/valhalla/blob/master/docs/docs/api/tile/default_style.json).
+### `turn_restrictions` layer
+
+
+Each feature in `turn_restrictions` is one prohibited path from an edge onto another edge. For each restriction we return a `LineString` reaching a few meters into the "from" and "to" edges, plus a `Point` at its end with the same feature id for drawing an arrow head.
+
+Simple restrictions onto edges none of their modes can enter are left out, e.g. onto the wrong direction of a oneway, which [`only_*`](https://wiki.openstreetmap.org/wiki/Relation:restriction#Mandatory_restriction) restrictions implicitly forbid.
+
+`filters` don't apply to this layer. Attributes marked "complex only" are only present on complex restrictions:
+
+| Attribute | Description |
+| :-------- | :---------- |
+| `complex` | `false` for simple turn restrictions (via node, all vehicle modes, no time condition), `true` for all others. |
+| `modes` | Access bit mask of the modes the restriction applies to, see `access` above. |
+| `from_edge_id` | GraphId of the "from" edge. |
+| `to_edge_id` | GraphId of the "to" edge, which is the prohibited one. |
+| `bearing` | Only on the `Point` features: the direction of the "to" edge at the arrow head, in degrees clockwise from north. |
+| `type` | Complex only: the restriction type, see `RestrictionType` in [graphconstants.h](https://github.com/valhalla/valhalla/blob/master/valhalla/baldr/graphconstants.h). For [`kOnly*`](https://wiki.openstreetmap.org/wiki/Relation:restriction#Mandatory_restriction) types the feature is one of the restricted paths derived from it. |
+| `via_edge_ids` | Complex only, if it has via ways: GraphIds of the via edges in travel order, comma separated and wrapped in commas (e.g. `",123,456,"`), so `["in", ",123,", ["get", "via_edge_ids"]]` matches exactly. |
+
+See the [example style](https://github.com/valhalla/valhalla/blob/master/docs/docs/api/tile/default_style.json) as our default for https://valhalla.openstreetmap.de/tiles.
 
 ## Error/status codes and messages
 

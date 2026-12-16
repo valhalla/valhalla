@@ -17,6 +17,7 @@ fi
 for binary_path in $binaries; do
     binary=$(basename "$binary_path")
     python -m valhalla "$binary" -h
+    python -m valhalla --quiet "$binary" -h
     python_wrapper=$(which "$binary")
     file $python_wrapper | grep -F "Python script" || (echo "$python_wrapper is not a Python script" && exit 1)
     $binary -h
