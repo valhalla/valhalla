@@ -3,7 +3,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -79,8 +78,24 @@ TEST(WayNodeIndex, ConcurrentAddsMatchSerial) {
   }
 }
 
-TEST(WayNodeIndex, RejectsHugeIds) {
-  EXPECT_THROW(WayNodeIndex index(WayNodeIndex::kMaxSupportedId), std::runtime_error);
+TEST(WayNodeIndex, LargeIdsRankAfterTheOthers) {
+  const uint64_t large = WayNodeIndex::kMaxDenseId;
+  WayNodeIndex index(UINT64_MAX);
+  for (uint64_t id : {UINT64_MAX, uint64_t(5), large, UINT64_MAX - 1, uint64_t(1), large}) {
+    index.add(id);
+  }
+  index.finalize();
+
+  EXPECT_EQ(index.size(), 5);
+  EXPECT_EQ(index.rank(1), 0);
+  EXPECT_EQ(index.rank(5), 1);
+  EXPECT_EQ(index.rank(large), 2);
+  EXPECT_EQ(index.rank(UINT64_MAX - 1), 3);
+  EXPECT_EQ(index.rank(UINT64_MAX), 4);
+  EXPECT_TRUE(index.contains(UINT64_MAX));
+  EXPECT_FALSE(index.contains(large + 1));
+  EXPECT_TRUE(index.shared(large));
+  EXPECT_FALSE(index.shared(UINT64_MAX));
 }
 
 } // namespace

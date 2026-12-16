@@ -58,6 +58,12 @@ void UnpackCoords(uint64_t coords, OSMNode& node) {
   node.lng7_ = static_cast<uint32_t>(coords);
 }
 
+// A tagged node's data, with its rank among the nodes the kept ways reference
+struct TaggedNode {
+  uint64_t rank;
+  OSMNode node;
+};
+
 // Convenience method to get a number from a string. Uses try/catch in case
 // to_int throws an exception
 int get_number(std::string_view tag, const std::string& value) { // NOLINT
@@ -2078,7 +2084,7 @@ struct graph_parser {
 
   // Keeps the location of a node the kept ways reference, and its data if it has tags. A node
   // referenced more than once is an intersection so it is counted here, FillWayNodes() counts
-  // the rest.
+  // the rest. A node in more than one input file is kept as the first one has it.
   void node(const osmium::Node& node) {
     changeset(node.changeset());
 
@@ -2090,6 +2096,10 @@ struct graph_parser {
     last_node_ = osmid;
 
     if (!way_node_index_->contains(osmid)) {
+      return;
+    }
+    const uint64_t rank = way_node_index_->rank(osmid);
+    if (node_coords_[rank] != kMissingCoords) {
       return;
     }
 
@@ -2104,11 +2114,10 @@ struct graph_parser {
       osmdata_.node_count++;
       osmdata_.edge_count--; // more accurate but undercounts by skipping lone edges
     }
-    const uint64_t rank = way_node_index_->rank(osmid);
     node_coords_[rank] = PackCoords(n);
     if (!node.tags().empty()) {
       tagged_ranks_->add(rank);
-      tagged_nodes_->push_back(n);
+      tagged_nodes_->push_back({rank, n});
     }
 
     if (++osmdata_.osm_node_count % 5000000 == 0) {
@@ -5088,7 +5097,7 @@ struct graph_parser {
   const WayNodeIndex* way_node_index_ = nullptr;
   uint64_t* node_coords_ = nullptr;
   WayNodeIndex* tagged_ranks_ = nullptr;
-  sequence<OSMNode>* tagged_nodes_ = nullptr;
+  sequence<TaggedNode>* tagged_nodes_ = nullptr;
   // When updating the references with the node information we keep the last index we looked at
   // this lets us only have to iterate over the whole set once
   size_t current_way_node_index_;
@@ -5175,14 +5184,14 @@ void FillWayNodes(mem_map<OSMWayNode>& way_nodes,
                   const WayNodeIndex& index,
                   const mem_map<uint64_t>& node_coords,
                   const WayNodeIndex& tagged_ranks,
-                  const mem_map<OSMNode>& tagged_nodes,
+                  const mem_map<TaggedNode>& tagged_nodes,
                   const OSMNode& empty_node,
                   size_t concurrency,
                   OSMData& osmdata) {
   SCOPED_TIMER();
   OSMWayNode* data = way_nodes;
   const uint64_t* coords = node_coords;
-  const OSMNode* tagged = tagged_nodes;
+  const TaggedNode* tagged = tagged_nodes;
   std::vector<int64_t> node_counts(std::max<size_t>(1, concurrency), 0);
   std::vector<int64_t> edge_counts(node_counts.size(), 0);
   ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t part) {
@@ -5193,7 +5202,7 @@ void FillWayNodes(mem_map<OSMWayNode>& way_nodes,
       if (coords[rank] == kMissingCoords) {
         continue;
       }
-      OSMNode n = tagged_ranks.contains(rank) ? tagged[tagged_ranks.rank(rank)] : empty_node;
+      OSMNode n = tagged_ranks.contains(rank) ? tagged[tagged_ranks.rank(rank)].node : empty_node;
       n.set_id(osmid);
       UnpackCoords(coords[rank], n);
       const bool shared = index.shared(osmid);
@@ -5569,7 +5578,7 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
     std::fill_n(static_cast<uint64_t*>(node_coords), index.size(), kMissingCoords);
   }
   WayNodeIndex tagged_ranks(index.size());
-  auto tagged_sequence = std::make_unique<sequence<OSMNode>>(tagged_nodes_file, true);
+  auto tagged_sequence = std::make_unique<sequence<TaggedNode>>(tagged_nodes_file, true);
 
   // Parse node in all the input files. Skip any that are not marked from
   // being used in a way.
@@ -5601,9 +5610,12 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
   parser.tagged_ranks_ = nullptr;
   parser.tagged_nodes_ = nullptr;
   tagged_ranks.finalize();
+  // Node ids start over in each input file, so the tagged nodes are only in rank order per file
+  tagged_sequence->sort([](const TaggedNode& a, const TaggedNode& b) { return a.rank < b.rank; },
+                        concurrency);
   const size_t tagged_count = tagged_sequence->size();
   tagged_sequence.reset();
-  mem_map<OSMNode> tagged_nodes;
+  mem_map<TaggedNode> tagged_nodes;
   if (tagged_count > 0) {
     tagged_nodes.map(tagged_nodes_file, tagged_count);
   }
