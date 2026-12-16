@@ -61,13 +61,14 @@ DirectedEdgeBuilder::DirectedEdgeBuilder(const OSMWay& way,
   if (way.ferry()) {
     set_dest_only(false);
   } else {
-    set_dest_only(!reclass_ferry && (way.destination_only() || way.no_thru_traffic()));
-    if (reclass_ferry && (way.destination_only() || way.no_thru_traffic())) {
+    const bool dest_only = way.destination_only(forward) || way.no_thru_traffic();
+    set_dest_only(!reclass_ferry && dest_only);
+    if (reclass_ferry && dest_only) {
       LOG_DEBUG("Overriding dest_only attribution to false for ferry.");
     }
   }
 
-  set_dest_only_hgv(way.destination_only_hgv());
+  set_dest_only_hgv(way.destination_only_hgv(forward));
   set_dismount(way.dismount());
   set_use_sidepath(way.use_sidepath());
   set_sac_scale(way.sac_scale());
