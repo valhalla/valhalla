@@ -465,6 +465,7 @@ std::unordered_map<std::string, std::string> read_os_tz_links() {
         links_to_targets.emplace(std::move(link), std::move(target));
       }
     }
+    break;
   }
   if (links_to_targets.empty())
     LOG_WARN("No tzdata.zi found, time zone links won't resolve to their canonical name");
