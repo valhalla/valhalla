@@ -59,8 +59,6 @@ edge.weighted_grade
 edge.max_upward_grade
 edge.max_downward_grade
 edge.curvature
-edge.destination_only
-edge.destination_only_hgv
 edge.indoor
 edge.hov_type  // see https://github.com/valhalla/demos/blob/aab1cd6d118703529c0f32e240271592b02e7f82/tile/index.html#L275-L311
 edge.cycle_lane  // see https://github.com/valhalla/demos/blob/aab1cd6d118703529c0f32e240271592b02e7f82/tile/index.html#L275-L311
@@ -97,6 +95,8 @@ edge.stop_sign_<direction>
 edge.yield_sign_<direction>
 edge.access_<direction>
 edge.live_speed_<direction>
+edge.destination_only_<direction> 
+edge.destination_only_hgv_<direction> 
 
 // node attributes
 node.drive_on_right
