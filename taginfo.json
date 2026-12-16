@@ -6440,6 +6440,34 @@
       "description": "Sets vehicle access in the backward direction"
     },
     {
+      "key": "motorcar:forward",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets motorcar access in the forward direction"
+    },
+    {
+      "key": "motorcar:backward",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets motorcar access in the backward direction"
+    },
+    {
+      "key": "hgv:forward",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets hgv access in the forward direction"
+    },
+    {
+      "key": "hgv:backward",
+      "object_types": [
+        "way"
+      ],
+      "description": "Sets hgv access in the backward direction"
+    },
+    {
       "key": "foot:forward",
       "object_types": [
         "way"
