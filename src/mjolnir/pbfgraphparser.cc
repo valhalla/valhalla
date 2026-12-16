@@ -380,12 +380,32 @@ struct graph_parser {
     };
     tag_handlers_["private"] = [this]() {
       // Make sure we do not unset this flag if set previously
-      if (tag_.second == "true")
-        way_.set_destination_only(true);
+      if (tag_.second == "true") {
+        way_.set_destination_only(true, true);
+        way_.set_destination_only(false, true);
+      }
     };
     tag_handlers_["private_hgv"] = [this]() {
+      if (tag_.second == "true") {
+        way_.set_destination_only_hgv(true, true);
+        way_.set_destination_only_hgv(false, true);
+      }
+    };
+    tag_handlers_["private_forward"] = [this]() {
       if (tag_.second == "true")
-        way_.set_destination_only_hgv(true);
+        way_.set_destination_only(true, true);
+    };
+    tag_handlers_["private_backward"] = [this]() {
+      if (tag_.second == "true")
+        way_.set_destination_only(false, true);
+    };
+    tag_handlers_["private_hgv_forward"] = [this]() {
+      if (tag_.second == "true")
+        way_.set_destination_only_hgv(true, true);
+    };
+    tag_handlers_["private_hgv_backward"] = [this]() {
+      if (tag_.second == "true")
+        way_.set_destination_only_hgv(false, true);
     };
     tag_handlers_["service"] = [this]() {
       if (tag_.second == "rest_area") {
@@ -441,13 +461,17 @@ struct graph_parser {
           way_.set_use(Use::kLivingStreet);
           break;
         case Use::kParkingAisle:
-          way_.set_destination_only(true);
-          way_.set_destination_only_hgv(true);
+          way_.set_destination_only(true, true);
+          way_.set_destination_only(false, true);
+          way_.set_destination_only_hgv(true, true);
+          way_.set_destination_only_hgv(false, true);
           way_.set_use(Use::kParkingAisle);
           break;
         case Use::kDriveway:
-          way_.set_destination_only(true);
-          way_.set_destination_only_hgv(true);
+          way_.set_destination_only(true, true);
+          way_.set_destination_only(false, true);
+          way_.set_destination_only_hgv(true, true);
+          way_.set_destination_only_hgv(false, true);
           way_.set_use(Use::kDriveway);
           break;
         case Use::kAlley:
@@ -457,8 +481,10 @@ struct graph_parser {
           way_.set_use(Use::kEmergencyAccess);
           break;
         case Use::kDriveThru:
-          way_.set_destination_only(true);
-          way_.set_destination_only_hgv(true);
+          way_.set_destination_only(true, true);
+          way_.set_destination_only(false, true);
+          way_.set_destination_only_hgv(true, true);
+          way_.set_destination_only_hgv(false, true);
           way_.set_use(Use::kDriveThru);
           break;
         case Use::kServiceRoad:
