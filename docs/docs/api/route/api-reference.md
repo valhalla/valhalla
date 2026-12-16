@@ -351,6 +351,7 @@ For example a bus request with the result in Spanish using the OSRM (Open Source
 | `he-IL` | `he` | Hebrew (Israel) |
 | `hi-IN` | `hi` | Hindi (India) |
 | `hu-HU` | `hu` | Hungarian (Hungary) |
+| `id-ID` | `id` | Indonesian (Indonesia) |
 | `it-IT` | `it` | Italian (Italy) |
 | `ja-JP` | `ja` | Japanese (Japan) |
 | `nb-NO` | `nb` | Bokmal (Norway) |
