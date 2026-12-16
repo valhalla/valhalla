@@ -12,9 +12,9 @@
 #include "mjolnir/osmway.h"
 #include "mjolnir/timeparsing.h"
 #include "mjolnir/util.h"
-#include "way_node_index.h"
 #include "proto/common.pb.h"
 #include "scoped_timer.h"
+#include "way_node_index.h"
 
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/algorithm/string/join.hpp>
