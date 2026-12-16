@@ -12,6 +12,7 @@
 #include "mjolnir/osmway.h"
 #include "mjolnir/timeparsing.h"
 #include "mjolnir/util.h"
+#include "way_node_index.h"
 #include "proto/common.pb.h"
 #include "scoped_timer.h"
 
@@ -43,6 +44,19 @@ constexpr size_t kOsmBuffersPerLua = 4;
 // buffer allows Lua workers not to stuck if next needed buffer takes more time than others.
 constexpr size_t kWaysChunksPerLua = 8;
 constexpr char kExceptDestinationRestrictionFlag = '~';
+
+// No location packs to this, as set_latlng() never stores 0xFFFFFFFE in lng7_
+constexpr uint64_t kMissingCoords = 0xFFFFFFFEull;
+
+// Packs a node's location into one word, lat7_ high and lng7_ low
+uint64_t PackCoords(const OSMNode& node) {
+  return (uint64_t(node.lat7_) << 32) | node.lng7_;
+}
+
+void UnpackCoords(uint64_t coords, OSMNode& node) {
+  node.lat7_ = static_cast<uint32_t>(coords >> 32);
+  node.lng7_ = static_cast<uint32_t>(coords);
+}
 
 // Convenience method to get a number from a string. Uses try/catch in case
 // to_int throws an exception
@@ -2062,6 +2076,9 @@ struct graph_parser {
     bss_nodes_->push_back({n, bss_info_index});
   }
 
+  // Keeps the location of a node the kept ways reference, and its data if it has tags. A node
+  // referenced more than once is an intersection so it is counted here, FillWayNodes() counts
+  // the rest.
   void node(const osmium::Node& node) {
     changeset(node.changeset());
 
@@ -2072,26 +2089,7 @@ struct graph_parser {
     }
     last_node_ = osmid;
 
-    // if we found all of the node ids we were looking for already we can bail
-    if (current_way_node_index_ >= way_nodes_->size()) {
-      return;
-    }
-
-    // if the current osmid of this node of this pbf file is greater than the waynode we are looking
-    // for then it must be in another pbf file. so we need to move on to the next waynode that could
-    // possibly actually be in this pbf file
-    if (osmid > (*(*way_nodes_)[current_way_node_index_]).node.osmid_) {
-      current_way_node_index_ = way_nodes_->find_first_of(
-          OSMWayNode{{osmid}},
-          [](const OSMWayNode& a, const OSMWayNode& b) { return a.node.osmid_ <= b.node.osmid_; },
-          current_way_node_index_);
-    }
-
-    // if this nodes id is less than the waynode we are looking for then we know its a node we can
-    // skip because it means there were no ways that we kept that referenced it. also we could run out
-    // of waynodes to look for and in that case we are done as well
-    if (current_way_node_index_ >= way_nodes_->size() ||
-        osmid < (*(*way_nodes_)[current_way_node_index_]).node.osmid_) {
+    if (!way_node_index_->contains(osmid)) {
       return;
     }
 
@@ -2102,38 +2100,20 @@ struct graph_parser {
     n.set_id(osmid);
     n.set_latlng(node.location().lon(), node.location().lat());
     osmdata_.edge_count += n.intersection();
-
-    // If way parsing marked it as the beginning or end of a way (dead ends) we'll keep that too
-    sequence<OSMWayNode>::iterator element = (*way_nodes_)[current_way_node_index_];
-    auto way_node = *element;
-    bool intersection = n.intersection() || way_node.node.intersection_;
-
-    // If multiple ways reference this its also an intersection
-    if (!intersection && current_way_node_index_ < way_nodes_->size() - 1 &&
-        osmid == (*(*way_nodes_)[current_way_node_index_ + 1]).node.osmid_) {
-      intersection = true;
-    }
-
-    // Finally set the intersection flag for any reason that we outlined above
-    if (intersection) {
-      n.set_intersection(true);
+    if (way_node_index_->shared(osmid)) {
       osmdata_.node_count++;
+      osmdata_.edge_count--; // more accurate but undercounts by skipping lone edges
+    }
+    const uint64_t rank = way_node_index_->rank(osmid);
+    node_coords_[rank] = PackCoords(n);
+    if (!node.tags().empty()) {
+      tagged_ranks_->add(rank);
+      tagged_nodes_->push_back(n);
     }
 
-    // Update all copies of this node that various ways referenced
-    while (current_way_node_index_ < way_nodes_->size() &&
-           (way_node = element = (*way_nodes_)[current_way_node_index_]).node.osmid_ == osmid) {
-      // we need to keep the duplicate flag that way parsing set
-      n.flat_loop_ = way_node.node.flat_loop_;
-      way_node.node = n;
-      element = way_node;
-      ++current_way_node_index_;
-      osmdata_.edge_count += intersection;
-    }
     if (++osmdata_.osm_node_count % 5000000 == 0) {
       LOG_DEBUG("Processed " + std::to_string(osmdata_.osm_node_count) + " nodes on ways");
     }
-    osmdata_.edge_count -= intersection; // more accurate but undercounts by skipping lone edges
   }
 
   // Returns the node attributes set by its Lua-transformed tags
@@ -5104,6 +5084,11 @@ struct graph_parser {
   // Ways and nodes written to file, nodes are written in the order they appear in way (shape)
   std::unique_ptr<sequence<OSMWay>> ways_;
   std::unique_ptr<sequence<OSMWayNode>> way_nodes_;
+  // While parsing nodes: which ids the way nodes reference, and the data kept for each, by rank
+  const WayNodeIndex* way_node_index_ = nullptr;
+  uint64_t* node_coords_ = nullptr;
+  WayNodeIndex* tagged_ranks_ = nullptr;
+  sequence<OSMNode>* tagged_nodes_ = nullptr;
   // When updating the references with the node information we keep the last index we looked at
   // this lets us only have to iterate over the whole set once
   size_t current_way_node_index_;
@@ -5147,6 +5132,90 @@ struct graph_parser {
     return 0;
   }
 };
+
+// Runs body(begin, end, part) over count items split into one range per thread
+template <class Body> void ForEachRange(size_t count, size_t concurrency, const Body& body) {
+  const size_t thread_count = std::max<size_t>(1, std::min(concurrency, count));
+  const size_t chunk_size = (count + thread_count - 1) / thread_count;
+  std::vector<std::thread> threads;
+  threads.reserve(thread_count);
+  for (size_t t = 0; t < thread_count; ++t) {
+    threads.emplace_back([&body, t, chunk_size, count]() {
+      body(std::min(count, t * chunk_size), std::min(count, (t + 1) * chunk_size), t);
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+}
+
+// Indexes the node ids the way nodes reference
+WayNodeIndex BuildWayNodeIndex(const mem_map<OSMWayNode>& way_nodes, size_t concurrency) {
+  SCOPED_TIMER();
+  const OSMWayNode* data = way_nodes;
+  std::vector<uint64_t> max_ids(std::max<size_t>(1, concurrency), 0);
+  ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t part) {
+    for (size_t i = begin; i < end; ++i) {
+      max_ids[part] = std::max(max_ids[part], data[i].node.osmid_);
+    }
+  });
+  WayNodeIndex index(*std::max_element(max_ids.begin(), max_ids.end()));
+  ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t) {
+    for (size_t i = begin; i < end; ++i) {
+      index.add(data[i].node.osmid_);
+    }
+  });
+  index.finalize();
+  return index;
+}
+
+// Copies the node data into the way nodes, keeping the flat_loop_ and intersection_ flags way
+// parsing set. Way nodes whose node is missing from the input are left as they are.
+void FillWayNodes(mem_map<OSMWayNode>& way_nodes,
+                  const WayNodeIndex& index,
+                  const mem_map<uint64_t>& node_coords,
+                  const WayNodeIndex& tagged_ranks,
+                  const mem_map<OSMNode>& tagged_nodes,
+                  const OSMNode& empty_node,
+                  size_t concurrency,
+                  OSMData& osmdata) {
+  SCOPED_TIMER();
+  OSMWayNode* data = way_nodes;
+  const uint64_t* coords = node_coords;
+  const OSMNode* tagged = tagged_nodes;
+  std::vector<int64_t> node_counts(std::max<size_t>(1, concurrency), 0);
+  std::vector<int64_t> edge_counts(node_counts.size(), 0);
+  ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t part) {
+    for (size_t i = begin; i < end; ++i) {
+      OSMWayNode& way_node = data[i];
+      const uint64_t osmid = way_node.node.osmid_;
+      const uint64_t rank = index.rank(osmid);
+      if (coords[rank] == kMissingCoords) {
+        continue;
+      }
+      OSMNode n = tagged_ranks.contains(rank) ? tagged[tagged_ranks.rank(rank)] : empty_node;
+      n.set_id(osmid);
+      UnpackCoords(coords[rank], n);
+      const bool shared = index.shared(osmid);
+      const bool intersection = n.intersection() || shared || way_node.node.intersection_;
+      if (intersection && !shared) {
+        ++node_counts[part];
+        --edge_counts[part];
+      }
+      edge_counts[part] += intersection;
+
+      n.flat_loop_ = way_node.node.flat_loop_;
+      if (intersection) {
+        n.set_intersection(true);
+      }
+      way_node.node = n;
+    }
+  });
+  for (size_t part = 0; part < node_counts.size(); ++part) {
+    osmdata.node_count += node_counts[part];
+    osmdata.edge_count += edge_counts[part];
+  }
+}
 
 } // namespace
 
@@ -5480,19 +5549,27 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
   }
   parser.reset(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
 
-  // we need to sort the refs so that we can easily (sequentially) update them
-  // during node processing, we use memory mapping here because otherwise we aren't
-  // using much mem, the scoping makes sure to let it go when done sorting
   const auto concurrency =
       std::max<size_t>(1, pt.get<size_t>("concurrency", std::thread::hardware_concurrency()));
 
-  LOG_INFO("Sorting osm way node references by node id...");
-  {
-    sequence<OSMWayNode> way_nodes(way_nodes_file, false);
-    way_nodes.sort([](const OSMWayNode& a,
-                      const OSMWayNode& b) { return a.node.osmid_ < b.node.osmid_; },
-                   concurrency);
+  // Index the node ids the way nodes reference, so they can stay in way order
+  const size_t way_node_count = sequence<OSMWayNode>(way_nodes_file, false).size();
+  mem_map<OSMWayNode> way_nodes;
+  if (way_node_count > 0) {
+    way_nodes.map(way_nodes_file, way_node_count);
   }
+  LOG_INFO("Indexing osm way node references by node id...");
+  const WayNodeIndex index = BuildWayNodeIndex(way_nodes, concurrency);
+  const std::string node_coords_file = way_nodes_file + ".coords";
+  const std::string tagged_nodes_file = way_nodes_file + ".tagged";
+  mem_map<uint64_t> node_coords;
+  if (index.size() > 0) {
+    std::filesystem::remove(node_coords_file);
+    node_coords.create(node_coords_file, index.size());
+    std::fill_n(static_cast<uint64_t*>(node_coords), index.size(), kMissingCoords);
+  }
+  WayNodeIndex tagged_ranks(index.size());
+  auto tagged_sequence = std::make_unique<sequence<OSMNode>>(tagged_nodes_file, true);
 
   // Parse node in all the input files. Skip any that are not marked from
   // being used in a way.
@@ -5500,11 +5577,13 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
   LOG_INFO("Parsing nodes...");
   bool create = true;
   for (auto& file : input_files) {
-    // each time we parse nodes we have to run through the way nodes file from the beginning because
-    // because osm node ids are only sorted at the single pbf file level
-    parser.reset(nullptr, new sequence<OSMWayNode>(way_nodes_file, false), nullptr, nullptr, nullptr,
-                 nullptr, new sequence<OSMNodeLinguistic>(linguistic_node_file, create));
+    parser.reset(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                 new sequence<OSMNodeLinguistic>(linguistic_node_file, create));
     create = false;
+    parser.way_node_index_ = &index;
+    parser.node_coords_ = node_coords;
+    parser.tagged_ranks_ = &tagged_ranks;
+    parser.tagged_nodes_ = tagged_sequence.get();
     parser.current_way_node_index_ = parser.last_node_ = parser.last_way_ = parser.last_relation_ = 0;
 
     osmium::io::Reader reader(file, osmium::osm_entity_bits::node);
@@ -5517,24 +5596,28 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
   }
   uint64_t max_osm_id = parser.last_node_;
   parser.reset(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  parser.way_node_index_ = nullptr;
+  parser.node_coords_ = nullptr;
+  parser.tagged_ranks_ = nullptr;
+  parser.tagged_nodes_ = nullptr;
+  tagged_ranks.finalize();
+  const size_t tagged_count = tagged_sequence->size();
+  tagged_sequence.reset();
+  mem_map<OSMNode> tagged_nodes;
+  if (tagged_count > 0) {
+    tagged_nodes.map(tagged_nodes_file, tagged_count);
+  }
   LOG_INFO("Finished with " + std::to_string(osmdata.osm_node_count) +
            " nodes contained in routable ways");
 
-  // we need to sort the refs so that we easily iterate over them for building edges
-  // so we line them first by way index then by shape index of the node
-  LOG_INFO("Sorting osm way node references by way index and node shape index...");
-  {
-    sequence<OSMWayNode> way_nodes(way_nodes_file, false);
-    way_nodes.sort(
-        [](const OSMWayNode& a, const OSMWayNode& b) {
-          if (a.way_index == b.way_index) {
-            // TODO: if its equal we have screwed something up, should we check and throw here?
-            return a.way_shape_node_index < b.way_shape_node_index;
-          }
-          return a.way_index < b.way_index;
-        },
-        concurrency);
-  }
+  LOG_INFO("Filling osm way node references with their node data...");
+  FillWayNodes(way_nodes, index, node_coords, tagged_ranks, tagged_nodes, parser.empty_node_,
+               concurrency, osmdata);
+  way_nodes.unmap();
+  node_coords.unmap();
+  tagged_nodes.unmap();
+  std::filesystem::remove(node_coords_file);
+  std::filesystem::remove(tagged_nodes_file);
 
   // Some OSM extracts do not have changeset Ids. For these set the max changeset Id
   // to the max OSM Id
