@@ -144,6 +144,8 @@ const std::unordered_map<std::string_view, bool> AttributesController::kDefaultA
     {kEdgeLiveSpeedFwd, false},
     {kEdgeFreeflowSpeedFwd, false},
     {kEdgeConstrainedSpeedFwd, false},
+    {kEdgeDestinationOnlyFwd, false},
+    {kEdgeDestinationOnlyHGVFwd, false},
 
     {kEdgeSpeedBwd, false},
     {kEdgeDeadendBwd, false},
@@ -156,6 +158,8 @@ const std::unordered_map<std::string_view, bool> AttributesController::kDefaultA
     {kEdgeLiveSpeedBwd, false},
     {kEdgeFreeflowSpeedBwd, false},
     {kEdgeConstrainedSpeedBwd, false},
+    {kEdgeDestinationOnlyBwd, false},
+    {kEdgeDestinationOnlyHGVBwd, false},
 
     // Node keys
     {kIncidents, false},

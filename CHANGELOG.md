@@ -1,5 +1,6 @@
 ## UNRELEASED
 * **Removed**
+   * BREAKING: removed `destonly` and `destonly_hgv` properties of the `/tile` edges layer, replaced by their `:fwd`/`:bwd` variants [#6551](https://github.com/valhalla/valhalla/pull/6551)
 * **Bug Fix**
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
@@ -14,6 +15,9 @@
    * CHANGED: higher max edgeinfo offset [#6552](https://github.com/valhalla/valhalla/pull/6552)
    * CHANGED: Faster `DoubleBucketQueue::clear()` [#6589](https://github.com/valhalla/valhalla/pull/6589)
    * ADDED: custom attributes [#6474](https://github.com/valhalla/valhalla/pull/6474)
+   * CHANGED: Faster untagged OSM Nodes parsing [#6593](https://github.com/valhalla/valhalla/pull/6593)
+   * ADDED: Indonesian (`id-ID`) narrative language [#6596](https://github.com/valhalla/valhalla/pull/6596)
+   * ADDED: Per-direction destination-only [#6551](https://github.com/valhalla/valhalla/pull/6551)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**
