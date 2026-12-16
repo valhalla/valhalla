@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <vector>
 
 namespace valhalla {
@@ -19,30 +20,54 @@ namespace mjolnir {
  * and read back by way node in way order.
  *
  * It replaces sorting the way nodes by node id and back, which at planet scale means moving
- * ~110 GiB twice; the bits take 2 * (max id) / 8 bytes, ~3.5 GB for today's planet.
+ * ~110 GiB twice.
  *
- * Ids from kMaxDenseId up, which real OSM data does not have but synthetic or negative ones do,
- * would need too many bits, so they are kept in a sorted list instead and ranked after all the
- * others.
+ * The ids are split into blocks of kBlockIds, and only the blocks holding a referenced id get bits,
+ * so the memory follows the number of referenced nodes rather than the largest id: OSM ids are
+ * global, so even a small extract has ids close to the planet's largest. Ids from kMaxDenseId up,
+ * which real OSM data does not have but synthetic or negative ones do, are kept in a sorted list
+ * instead and ranked after all the others.
  *
- * Fill it with add(), then call finalize() once before asking for ranks.
+ * Fill it in passes: reserve() every id (or reserve_all()), allocate(), add() every id, then
+ * finalize() once before asking for ranks.
  */
 class WayNodeIndex {
 public:
-  // Ids past this would need more than 8 GiB per bit set
+  // Ids past this would need a block directory of more than 512 MiB
   static constexpr uint64_t kMaxDenseId = uint64_t(1) << 36;
 
-  // max_id is the largest id below kMaxDenseId that will be added, which sizes the bits
-  explicit WayNodeIndex(uint64_t max_id) {
-    const size_t words = (std::min(max_id, kMaxDenseId - 1) >> 6) + 1;
-    referenced_.assign(words, 0);
-    shared_.assign(words, 0);
+  // max_id is the largest id below kMaxDenseId that will be added, which sizes the block directory
+  explicit WayNodeIndex(uint64_t max_id)
+      : directory_((std::min(max_id, kMaxDenseId - 1) >> kBlockShift) + 1, 0) {
+  }
+
+  // Marks the block of the id as needing bits. Safe to call from several threads at once.
+  void reserve(uint64_t id) {
+    if (id < kMaxDenseId) {
+      std::atomic_ref<uint32_t>(directory_[id >> kBlockShift]).store(1, std::memory_order_relaxed);
+    }
+  }
+
+  // Marks every block as needing bits, for ids that are dense anyway
+  void reserve_all() {
+    std::fill(directory_.begin(), directory_.end(), 1);
+  }
+
+  // Gives each reserved block its bits
+  void allocate() {
+    uint32_t blocks = 0;
+    for (auto& entry : directory_) {
+      entry = entry ? blocks++ : kNoBlock;
+    }
+    referenced_.assign(size_t(blocks) * kBlockWords, 0);
+    shared_.assign(size_t(blocks) * kBlockWords, 0);
+    block_ranks_.resize(blocks);
   }
 
   /**
-   * Records one way node referencing the id; a second reference marks it as shared. Safe to call
-   * from several threads at once, as each bit is set atomically and the list of large ids is
-   * locked.
+   * Records one way node referencing the id, whose block must have been reserved; a second
+   * reference marks it as shared. Safe to call from several threads at once, as each bit is set
+   * atomically and the list of large ids is locked.
    */
   void add(uint64_t id) {
     if (id >= kMaxDenseId) {
@@ -50,26 +75,27 @@ public:
       large_ids_.push_back(id);
       return;
     }
+    const size_t word = word_of(id);
+    if (word == kNoWord) {
+      throw std::logic_error("WayNodeIndex: id added to a block that was not reserved");
+    }
     const uint64_t bit = uint64_t(1) << (id & 63);
-    std::atomic_ref<uint64_t> word(referenced_[id >> 6]);
-    if (word.fetch_or(bit, std::memory_order_relaxed) & bit) {
-      std::atomic_ref<uint64_t>(shared_[id >> 6]).fetch_or(bit, std::memory_order_relaxed);
+    if (std::atomic_ref<uint64_t>(referenced_[word]).fetch_or(bit, std::memory_order_relaxed) & bit) {
+      std::atomic_ref<uint64_t>(shared_[word]).fetch_or(bit, std::memory_order_relaxed);
     }
   }
 
   /**
-   * Builds the rank directory: the count of referenced ids before every block of kBlockWords
-   * words, so rank() only has to count bits within one block. Large ids are sorted, and those
-   * seen more than once marked as shared.
+   * Counts the referenced ids before every block, so rank() only has to count bits within one
+   * block. Large ids are sorted, and those seen more than once marked as shared.
    */
   void finalize() {
-    block_ranks_.resize(referenced_.size() / kBlockWords + 1);
     uint64_t count = 0;
-    for (size_t w = 0; w < referenced_.size(); ++w) {
-      if (w % kBlockWords == 0) {
-        block_ranks_[w / kBlockWords] = count;
+    for (size_t block = 0; block < block_ranks_.size(); ++block) {
+      block_ranks_[block] = count;
+      for (size_t w = 0; w < kBlockWords; ++w) {
+        count += std::popcount(referenced_[block * kBlockWords + w]);
       }
-      count += std::popcount(referenced_[w]);
     }
     dense_size_ = count;
 
@@ -88,14 +114,16 @@ public:
     if (id >= kMaxDenseId) {
       return std::binary_search(large_ids_.begin(), large_ids_.end(), id);
     }
-    return (id >> 6) < referenced_.size() && (referenced_[id >> 6] >> (id & 63)) & 1;
+    const size_t word = word_of(id);
+    return word != kNoWord && (referenced_[word] >> (id & 63)) & 1;
   }
 
   bool shared(uint64_t id) const {
     if (id >= kMaxDenseId) {
       return std::binary_search(shared_large_ids_.begin(), shared_large_ids_.end(), id);
     }
-    return (id >> 6) < shared_.size() && (shared_[id >> 6] >> (id & 63)) & 1;
+    const size_t word = word_of(id);
+    return word != kNoWord && (shared_[word] >> (id & 63)) & 1;
   }
 
   /**
@@ -106,9 +134,10 @@ public:
       return dense_size_ +
              (std::lower_bound(large_ids_.begin(), large_ids_.end(), id) - large_ids_.begin());
     }
-    const size_t word = id >> 6;
-    uint64_t count = block_ranks_[word / kBlockWords];
-    for (size_t w = word - word % kBlockWords; w < word; ++w) {
+    const size_t block = directory_[id >> kBlockShift];
+    const size_t word = word_of(id);
+    uint64_t count = block_ranks_[block];
+    for (size_t w = block * kBlockWords; w < word; ++w) {
       count += std::popcount(referenced_[w]);
     }
     return count + std::popcount(referenced_[word] & ((uint64_t(1) << (id & 63)) - 1));
@@ -119,9 +148,31 @@ public:
     return dense_size_ + large_ids_.size();
   }
 
-private:
-  static constexpr size_t kBlockWords = 8;
+  // The memory the index holds, in bytes
+  size_t bytes() const {
+    return directory_.size() * sizeof(uint32_t) +
+           (referenced_.size() + shared_.size() + block_ranks_.size()) * sizeof(uint64_t) +
+           (large_ids_.size() + shared_large_ids_.size()) * sizeof(uint64_t);
+  }
 
+private:
+  static constexpr size_t kBlockShift = 9;
+  static constexpr size_t kBlockIds = size_t(1) << kBlockShift;
+  static constexpr size_t kBlockWords = kBlockIds / 64;
+  static constexpr uint32_t kNoBlock = UINT32_MAX;
+  static constexpr size_t kNoWord = SIZE_MAX;
+
+  // The word holding the id's bits, or kNoWord if its block has none
+  size_t word_of(uint64_t id) const {
+    const size_t entry = id >> kBlockShift;
+    if (entry >= directory_.size() || directory_[entry] == kNoBlock) {
+      return kNoWord;
+    }
+    return size_t(directory_[entry]) * kBlockWords + ((id >> 6) & (kBlockWords - 1));
+  }
+
+  // Per block of ids: before allocate(), whether it was reserved; after, its index or kNoBlock
+  std::vector<uint32_t> directory_;
   std::vector<uint64_t> referenced_;
   std::vector<uint64_t> shared_;
   std::vector<uint64_t> block_ranks_;

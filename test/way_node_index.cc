@@ -14,6 +14,8 @@ TEST(WayNodeIndex, RanksAreDenseInIdOrder) {
   // ids spread across words and rank blocks, added out of order
   const std::vector<uint64_t> ids = {5000, 3, 64, 0, 63, 511, 512, 513, 4095, 4096};
   WayNodeIndex index(5000);
+  index.reserve_all();
+  index.allocate();
   for (auto it = ids.rbegin(); it != ids.rend(); ++it) {
     index.add(*it);
   }
@@ -35,6 +37,8 @@ TEST(WayNodeIndex, RanksAreDenseInIdOrder) {
 
 TEST(WayNodeIndex, SecondReferenceMarksShared) {
   WayNodeIndex index(100);
+  index.reserve_all();
+  index.allocate();
   index.add(7);
   index.add(9);
   index.add(9);
@@ -52,6 +56,10 @@ TEST(WayNodeIndex, ConcurrentAddsMatchSerial) {
   const uint64_t max_id = 1 << 20;
   WayNodeIndex serial(max_id);
   WayNodeIndex concurrent(max_id);
+  serial.reserve_all();
+  serial.allocate();
+  concurrent.reserve_all();
+  concurrent.allocate();
   auto id_of = [](uint64_t i) { return (i * 2654435761u) % (1 << 20); };
   const uint64_t count = 1 << 18;
   for (uint64_t i = 0; i < count; ++i) {
@@ -81,6 +89,8 @@ TEST(WayNodeIndex, ConcurrentAddsMatchSerial) {
 TEST(WayNodeIndex, LargeIdsRankAfterTheOthers) {
   const uint64_t large = WayNodeIndex::kMaxDenseId;
   WayNodeIndex index(5);
+  index.reserve_all();
+  index.allocate();
   for (uint64_t id : {UINT64_MAX, uint64_t(5), large, UINT64_MAX - 1, uint64_t(1), large}) {
     index.add(id);
   }
@@ -96,6 +106,29 @@ TEST(WayNodeIndex, LargeIdsRankAfterTheOthers) {
   EXPECT_FALSE(index.contains(large + 1));
   EXPECT_TRUE(index.shared(large));
   EXPECT_FALSE(index.shared(UINT64_MAX));
+}
+
+TEST(WayNodeIndex, OnlyReservedBlocksTakeMemory) {
+  // ids as spread as in a small extract: a few close to zero, a few close to today's largest
+  const std::vector<uint64_t> ids = {3, 700, 13999999000, 14000000000, 14000000001};
+  WayNodeIndex index(ids.back());
+  for (uint64_t id : ids) {
+    index.reserve(id);
+  }
+  index.allocate();
+  for (uint64_t id : ids) {
+    index.add(id);
+  }
+  index.finalize();
+
+  // the block directory, plus bits for 4 blocks of 512 ids rather than for 14 billion ids
+  EXPECT_LT(index.bytes(), 120u << 20);
+  for (size_t rank = 0; rank < ids.size(); ++rank) {
+    EXPECT_TRUE(index.contains(ids[rank]));
+    EXPECT_EQ(index.rank(ids[rank]), rank);
+  }
+  EXPECT_FALSE(index.contains(701));
+  EXPECT_FALSE(index.contains(7000000000));
 }
 
 } // namespace

@@ -5158,8 +5158,8 @@ template <class Body> void ForEachRange(size_t count, size_t concurrency, const 
   }
 }
 
-// Indexes the node ids the way nodes reference, sizing its bits by the largest id below
-// WayNodeIndex::kMaxDenseId
+// Indexes the node ids the way nodes reference, in three passes: the largest id sizes the block
+// directory, then the blocks the ids fall in get their bits, then the ids are added
 WayNodeIndex BuildWayNodeIndex(const mem_map<OSMWayNode>& way_nodes, size_t concurrency) {
   SCOPED_TIMER();
   const OSMWayNode* data = way_nodes;
@@ -5175,10 +5175,18 @@ WayNodeIndex BuildWayNodeIndex(const mem_map<OSMWayNode>& way_nodes, size_t conc
   WayNodeIndex index(*std::max_element(max_ids.begin(), max_ids.end()));
   ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t) {
     for (size_t i = begin; i < end; ++i) {
+      index.reserve(data[i].node.osmid_);
+    }
+  });
+  index.allocate();
+  ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t) {
+    for (size_t i = begin; i < end; ++i) {
       index.add(data[i].node.osmid_);
     }
   });
   index.finalize();
+  LOG_INFO("Indexed " + std::to_string(index.size()) + " osm node ids in " +
+           std::to_string(index.bytes() >> 20) + " MiB");
   return index;
 }
 
@@ -5582,6 +5590,8 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
     std::fill_n(static_cast<uint64_t*>(node_coords), index.size(), kMissingCoords);
   }
   WayNodeIndex tagged_ranks(index.size());
+  tagged_ranks.reserve_all();
+  tagged_ranks.allocate();
   auto tagged_sequence = std::make_unique<sequence<TaggedNode>>(tagged_nodes_file, true);
 
   // Parse node in all the input files. Skip any that are not marked from
