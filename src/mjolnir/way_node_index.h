@@ -32,6 +32,7 @@ public:
   // Ids past this would need more than 8 GiB per bit set
   static constexpr uint64_t kMaxDenseId = uint64_t(1) << 36;
 
+  // max_id is the largest id below kMaxDenseId that will be added, which sizes the bits
   explicit WayNodeIndex(uint64_t max_id) {
     const size_t words = (std::min(max_id, kMaxDenseId - 1) >> 6) + 1;
     referenced_.assign(words, 0);

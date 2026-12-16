@@ -80,7 +80,7 @@ TEST(WayNodeIndex, ConcurrentAddsMatchSerial) {
 
 TEST(WayNodeIndex, LargeIdsRankAfterTheOthers) {
   const uint64_t large = WayNodeIndex::kMaxDenseId;
-  WayNodeIndex index(UINT64_MAX);
+  WayNodeIndex index(5);
   for (uint64_t id : {UINT64_MAX, uint64_t(5), large, UINT64_MAX - 1, uint64_t(1), large}) {
     index.add(id);
   }

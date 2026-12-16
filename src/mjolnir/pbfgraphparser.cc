@@ -5158,14 +5158,18 @@ template <class Body> void ForEachRange(size_t count, size_t concurrency, const 
   }
 }
 
-// Indexes the node ids the way nodes reference
+// Indexes the node ids the way nodes reference, sizing its bits by the largest id below
+// WayNodeIndex::kMaxDenseId
 WayNodeIndex BuildWayNodeIndex(const mem_map<OSMWayNode>& way_nodes, size_t concurrency) {
   SCOPED_TIMER();
   const OSMWayNode* data = way_nodes;
   std::vector<uint64_t> max_ids(std::max<size_t>(1, concurrency), 0);
   ForEachRange(way_nodes.size(), concurrency, [&](size_t begin, size_t end, size_t part) {
     for (size_t i = begin; i < end; ++i) {
-      max_ids[part] = std::max(max_ids[part], data[i].node.osmid_);
+      const uint64_t id = data[i].node.osmid_;
+      if (id < WayNodeIndex::kMaxDenseId) {
+        max_ids[part] = std::max(max_ids[part], id);
+      }
     }
   });
   WayNodeIndex index(*std::max_element(max_ids.begin(), max_ids.end()));
