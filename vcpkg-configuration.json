@@ -10,7 +10,7 @@
     {
       "kind": "git",
       "repository": "https://github.com/kevinkreiser/prime_server",
-      "baseline": "d21c595b946b447a826ef6b0b559b3eb30522c68",
+      "baseline": "05cd05e6157f45e7c738b8f847827ff8cd16e7f9",
       "packages": [
         "prime-server"
       ]
