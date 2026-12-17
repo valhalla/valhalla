@@ -9,7 +9,7 @@
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
    * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
-   * FIXED: stalls and memory jumps when a long-lived connection closes, by upgrading prime_server to 0.14.0 [#6616](https://github.com/valhalla/valhalla/issues/6616)
+   * FIXED: stalls and memory jumps when a long-lived connection closes, by upgrading prime_server to 0.14.1 [#6616](https://github.com/valhalla/valhalla/issues/6616)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
