@@ -21,7 +21,7 @@ Also, please comment on any non self-explanatory changes _inline_ instead of the
 
 ### Issue and descriptions 
 
-These _have_ to be written by you, a human. We would like to know what motivated you to open the issue/PR. You are allowed to include LLM generated output alongside it, but put it in a collapsible `<detail></detail>` section so that we can focus on the human part of the conversation. 
+These _have_ to be written by you, a human. We would like to know what motivated you to open the issue/PR. You are allowed to include LLM generated output alongside it, but put it in a collapsible `<details></details>` section so that we can focus on the human part of the conversation. 
 
 ### Violating these guidelines 
 

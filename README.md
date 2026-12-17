@@ -22,17 +22,6 @@ Valhalla is an open source routing engine and accompanying libraries for use wit
 | ----- | ----- | ------- | ------------- | ----------- |
 | [![Build Linux](https://github.com/valhalla/valhalla/actions/workflows/linux.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/linux.yml) | [![Build OSX](https://github.com/valhalla/valhalla/actions/workflows/osx.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/osx.yml) | [![Build Windows](https://github.com/valhalla/valhalla/actions/workflows/windows.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/windows.yml) | [![codecov](https://codecov.io/gh/valhalla/valhalla/branch/master/graph/badge.svg)](https://codecov.io/gh/valhalla/valhalla) | [![timezone_db](https://img.shields.io/badge/tzdb%20version-2025c-blue.svg)](https://github.com/valhalla/valhalla/actions/workflows/publish_tz_db.yml) |
 
-## Generative AI usage
-
-While we absolutely accept AI usage for Valhalla (and its related projects), we require the following guidelines to be followed:
-
-1. The human developer understood every line of code written and verifies that the proposed implementation is actually working
-2. PR description (re-)written by a human is non-negotiable
-3. contrived AI logic with weird generic variable names should be rewritten to match human perception
-4. non-obvious code changes should be commented on _inline_ (not in the PR description!)
-
-2\. & 3. are pretty subjective, where we have a lot more patience. However, PRs ignoring these guidelines entirely, might be closed without further notice. And the worst offenders might get blocked from the Valhalla organization.
-
 ## License
 
 Valhalla, and all of the projects under the Valhalla organization, use the [MIT License](https://github.com/valhalla/valhalla/blob/master/COPYING).  Avatar/logo by [Jordan](https://www.jaykaydraws.com/portfolio). 
@@ -138,9 +127,7 @@ For more details, see the [Rust README](https://github.com/valhalla/valhalla/blo
 
 ## Contributing
 
-We :heart: contributions to Valhalla. They could be non-technical, e.g. translations into other languages (see [`locales/`](https://github.com/valhalla/valhalla/tree/master/locales)) or documentation improvements, or technical ones like bug fixes or feature implementations. It's important to open an issue before setting out to work on a PR.
-
-Ideally, get familiar with our [Contribution guidelines](https://github.com/valhalla/valhalla/blob/master/CONTRIBUTING.md) first.
+We :heart: contributions to Valhalla. They could be non-technical, e.g. translations into other languages (see [`locales/`](https://github.com/valhalla/valhalla/tree/master/locales)) or documentation improvements, or technical ones like bug fixes or feature implementations. Before opening and issue or PR, it is important that you have read and understood our [contribution guidelines](https://github.com/valhalla/valhalla/blob/master/CONTRIBUTING.md).
 
 ## Command Line Tools
 
