@@ -73,7 +73,7 @@ constexpr uint32_t kMaxRuralLevel = 2;
 
 // First relative density level of suburban and of urban areas
 constexpr uint32_t kSuburbanLevel = 4;
-constexpr uint32_t kUrbanLevel = 8;
+constexpr uint32_t kUrbanLevel = 9;
 
 // Non-rural street nodes per km^2 within kCoarseDensityRadius at which an area is urban
 constexpr float kUrbanNodeDensity = 140.0f;

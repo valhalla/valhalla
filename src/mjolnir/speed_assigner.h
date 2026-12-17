@@ -64,8 +64,8 @@ The json basically looks like this:
 // relative density bounds of the suburban band for the default and the density_v2 classification
 constexpr uint32_t kMinSuburbanDensity = 5;
 constexpr uint32_t kMaxSuburbanDensity = 10;
-constexpr uint32_t kMinSuburbanDensityV2 = 4;
-constexpr uint32_t kMaxSuburbanDensityV2 = 7;
+constexpr uint32_t kMinSuburbanDensityV2 = 3;
+constexpr uint32_t kMaxSuburbanDensityV2 = 8;
 constexpr uint32_t kUnconfiguredSpeed = 0;
 
 /**
