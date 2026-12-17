@@ -9,6 +9,7 @@
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
    * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
+   * FIXED: stalls and memory jumps when a long-lived connection closes, by upgrading prime_server to 0.14.1 [#6616](https://github.com/valhalla/valhalla/issues/6616)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
@@ -73,6 +74,7 @@
    * ADDED: `use_curvature` costing option for motorcycle costing [#6449](https://github.com/valhalla/valhalla/pull/6449)
    * ADDED: detailed documentation for `/locate` [#6471](https://github.com/valhalla/valhalla/pull/6471)
    * CHANGED: `/tile` verbose output is now gated by its own `service_limits.tile.allow_verbose` instead of `service_limits.status.allow_verbose` [#6510](https://github.com/valhalla/valhalla/pull/6510)
+   * ADDED: `ENABLE_OS_TZDB` CMake option to use the OS time zone database at runtime instead of the vendored tzdata [#6499](https://github.com/valhalla/valhalla/pull/6499)
 
 ## Release Date: 2026-10-01 Valhalla 3.9.1
 * **Removed**
