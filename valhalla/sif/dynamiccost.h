@@ -590,6 +590,8 @@ public:
    * @param   pred     Predecessor edge information.
    * @param   tile     Pointer to the graph tile containing the to edge.
    * @param   reader   Grahpreader to get the tile containing the predecessor if needed
+   * @param   skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                 the request explicitly allows
    * @return  Returns the cost and time (seconds)
    */
   virtual Cost TransitionCost(const baldr::DirectedEdge* edge,
@@ -616,6 +618,8 @@ public:
    * @param  reader             Graphreader to optionally get the tile containing the "to" edge.
    * @param  has_measured_speed Do we have any of the measured speed types set?
    * @param  internal_turn      Did we make a uturn on a short internal edge?
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return                    Returns the cost and time (seconds)
    */
   virtual Cost TransitionCostReverse(const uint32_t idx,
@@ -1645,6 +1649,7 @@ protected:
    * @param edge Directed edge entering.
    * @param pred Predecessor edge or edgelabel.
    * @param idx  Index used for name consistency.
+   * @param skip_destonly_penalty Don't add the destination only penalty.
    * @return Returns the transition cost (cost, elapsed time).
    */
   template <typename predecessor_t>
