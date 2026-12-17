@@ -28,10 +28,10 @@ void check_shape(const google::protobuf::RepeatedPtrField<valhalla::Location>& s
   };
 }
 
-void check_distance(const google::protobuf::RepeatedPtrField<valhalla::Location>& shape,
-                    float max_distance,
-                    float max_breakage_distance,
-                    float max_factor = 1.0f) {
+float check_distance(const google::protobuf::RepeatedPtrField<valhalla::Location>& shape,
+                     float max_distance,
+                     float max_breakage_distance,
+                     float max_factor = 1.0f) {
 
   // Adjust max - this enables max edge_walk distance to be larger
   max_distance *= max_factor;
@@ -58,6 +58,7 @@ void check_distance(const google::protobuf::RepeatedPtrField<valhalla::Location>
     throw valhalla_exception_t{172, std::to_string(static_cast<size_t>(max_breakage_distance)) +
                                         " meters"};
   }
+  return crow_distance;
 }
 
 void check_alternates_shape(unsigned int alternates,
@@ -100,9 +101,6 @@ void loki_worker_t::init_trace(Api& request) {
   // parse_locations(request.mutable_options()->mutable_shape(), request);
   auto& options = *request.mutable_options();
 
-  // check distance for hierarchy pruning
-  check_hierarchy_distance(request);
-
   // we require shape or encoded polyline but we dont know which at first
   if (!options.shape_size()) {
     throw valhalla_exception_t{114};
@@ -119,7 +117,9 @@ void loki_worker_t::init_trace(Api& request) {
   check_shape(options.shape(), max_trace_shape);
   float breakage_distance =
       options.has_breakage_distance_case() ? options.breakage_distance() : default_breakage_distance;
-  check_distance(options.shape(), max_distance.find("trace")->second, breakage_distance, max_factor);
+  const auto distance = check_distance(options.shape(), max_distance.find("trace")->second,
+                                       breakage_distance, max_factor);
+  check_hierarchy_distance(request, distance);
 
   // Validate best paths and best paths shape for `map_snap` requests
   if (options.shape_match() == ShapeMatch::map_snap) {

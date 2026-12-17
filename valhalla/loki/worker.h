@@ -60,7 +60,7 @@ protected:
   void parse_costing(Api& request, bool allow_none = false);
   void resolve_linear_cost_factors(Api& request);
   void locations_from_shape(Api& request);
-  void check_hierarchy_distance(Api& request);
+  void check_hierarchy_distance(Api& request, double distance);
 
   void init_locate(Api& request);
   void init_route(Api& request);

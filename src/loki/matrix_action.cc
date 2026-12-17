@@ -11,7 +11,7 @@ namespace {
 
 void check_distance(Api& request,
                     float matrix_max_distance,
-                    float& max_location_distance,
+                    double& max_location_distance,
                     size_t max_timedep_distance) {
   auto& options = *request.mutable_options();
   bool added_warning = false;
@@ -21,7 +21,6 @@ void check_distance(Api& request,
       // check if distance between latlngs exceed max distance limit
       auto path_distance = to_ll(source).Distance(to_ll(target));
 
-      // only want to log the maximum distance between 2 locations for matrix
       if (path_distance >= max_location_distance) {
         max_location_distance = path_distance;
       }
@@ -101,12 +100,12 @@ void loki_worker_t::matrix(Api& request) {
   };
 
   // check the distances
-  auto max_location_distance = std::numeric_limits<float>::min();
+  double max_location_distance = 0.0;
   check_distance(request, max_matrix_distance.find(costing_name)->second, max_location_distance,
                  max_timedep_dist_matrix);
 
   // check distance for hierarchy pruning
-  check_hierarchy_distance(request);
+  check_hierarchy_distance(request, max_location_distance);
 
   // correlate the various locations to the underlying graph
   google::protobuf::RepeatedPtrField<Location> sources_targets;

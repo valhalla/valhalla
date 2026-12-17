@@ -14,9 +14,9 @@ void check_locations(const size_t location_count, const size_t max_locations) {
   };
 }
 
-void check_distance(const google::protobuf::RepeatedPtrField<valhalla::Location>& locations,
-                    float max_distance,
-                    bool all_pairs) {
+float check_distance(const google::protobuf::RepeatedPtrField<valhalla::Location>& locations,
+                     float max_distance,
+                     bool all_pairs) {
   // test if total distance along a polyline formed by connecting locations exceeds the maximum
   // or if all_pairs is specified test all pairs of locations to see if any are over the threshold
   float total_path_distance = 0.0f;
@@ -31,6 +31,7 @@ void check_distance(const google::protobuf::RepeatedPtrField<valhalla::Location>
         break;
     }
   }
+  return total_path_distance;
 }
 
 } // namespace
@@ -55,16 +56,17 @@ void loki_worker_t::route(Api& request) {
   init_route(request);
   auto& options = *request.mutable_options();
   const auto& costing_name = Costing_Enum_Name(options.costing_type());
+  float distance;
   if (request.options().action() == Options::centroid) {
     check_locations(options.locations_size(), max_locations.find("centroid")->second);
-    check_distance(options.locations(), max_distance.find("centroid")->second, true);
+    distance = check_distance(options.locations(), max_distance.find("centroid")->second, true);
   } else {
     check_locations(options.locations_size(), max_locations.find(costing_name)->second);
-    check_distance(options.locations(), max_distance.find(costing_name)->second, false);
+    distance = check_distance(options.locations(), max_distance.find(costing_name)->second, false);
   }
 
   // check distance for hierarchy pruning
-  check_hierarchy_distance(request);
+  check_hierarchy_distance(request, distance);
 
   auto connectivity_level = TileHierarchy::levels().back();
   uint32_t connectivity_radius = 0;

@@ -1,8 +1,11 @@
 #include "gurka.h"
+#include "proto_conversions.h"
 #include "valhalla/worker.h"
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
+
+#include <algorithm>
 
 using namespace valhalla;
 
@@ -73,4 +76,60 @@ TEST(Standalone, BidirAstarFallback) {
     EXPECT_THAT(api.info().warnings(0).description(),
                 testing::HasSubstr("max_timedep_distance for arrive_by"));
   }
+}
+
+TEST(Standalone, HierarchyPruningDistance) {
+  const std::string ascii_map = R"(
+    A-B
+      |
+      C---D
+  )";
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 50);
+  const gurka::ways ways = {{"AB", {{"highway", "residential"}}},
+                            {"BC", {{"highway", "residential"}}},
+                            {"CD", {{"highway", "residential"}}}};
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/warnings_hierarchy_distance",
+                               {{"service_limits.max_distance_disable_hierarchy_culling", "150"}});
+  const std::unordered_map<std::string, std::string> options{
+      {"/costing_options/auto/disable_hierarchy_pruning", "1"}};
+  auto expect_limit = [](const Api& api, bool exceeded) {
+    SCOPED_TRACE(Options_Action_Enum_Name(api.options().action()));
+    EXPECT_EQ(api.options().costings().at(Costing::auto_).options().disable_hierarchy_pruning(),
+              !exceeded);
+    const auto& warnings = api.info().warnings();
+    EXPECT_EQ(std::count_if(warnings.begin(), warnings.end(),
+                            [](const auto& warning) { return warning.code() == 205; }),
+              exceeded ? 1 : 0);
+  };
+
+  // Optional display locations can be farther apart than the trace being matched.
+  const auto trace = gurka::detail::build_valhalla_request({"shape", "locations"},
+                                                           {{layout.at("A"), layout.at("B")},
+                                                            {layout.at("A"), layout.at("D")}},
+                                                           "auto", options, "via");
+  expect_limit(gurka::do_action(Options::trace_attributes, map, trace), false);
+
+  // A-B-C is 200 m along the waypoints, but every pair is less than 150 m apart.
+  for (const auto action :
+       {Options::route, Options::centroid, Options::trace_route, Options::trace_attributes}) {
+    expect_limit(gurka::do_action(action, map, {"A", "B"}, "auto", options), false);
+    expect_limit(gurka::do_action(action, map, {"A", "B", "C"}, "auto", options), true);
+  }
+
+  expect_limit(gurka::do_action(Options::optimized_route, map, {"A", "B", "C"}, "auto", options),
+               false);
+  expect_limit(gurka::do_action(Options::optimized_route, map, {"A", "B", "D"}, "auto", options),
+               true);
+  for (const auto action : {Options::sources_to_targets, Options::expansion}) {
+    auto matrix_options = options;
+    if (action == Options::expansion) {
+      matrix_options["/action"] = "sources_to_targets";
+    }
+    expect_limit(gurka::do_action(action, map, {"A"}, {"B", "C"}, "auto", matrix_options), false);
+    expect_limit(gurka::do_action(action, map, {"A"}, {"B", "D"}, "auto", matrix_options), true);
+  }
+
+  map.config.put("service_limits.max_distance_disable_hierarchy_culling", 0);
+  expect_limit(gurka::do_action(Options::sources_to_targets, map, {"A"}, {"A"}, "auto", options),
+               false);
 }
