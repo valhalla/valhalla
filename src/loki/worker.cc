@@ -488,9 +488,9 @@ void loki_worker_t::set_interrupt(const std::function<void()>* interrupt_functio
   reader->SetInterrupt(interrupt);
 }
 
-// Check if total arc distance exceeds the max distance limit for disable_hierarchy_pruning.
+// Check if the distance exceeds the max distance limit for disable_hierarchy_pruning.
 // If true, add a warning and set the disable_hierarchy_pruning costing option to false.
-void loki_worker_t::check_hierarchy_distance(Api& request) {
+void loki_worker_t::check_hierarchy_distance(Api& request, double distance) {
   auto& options = *request.mutable_options();
   // Bail early if the mode of travel is not vehicular.
   // Bike and pedestrian don't use hierarchies anyway.
@@ -505,32 +505,8 @@ void loki_worker_t::check_hierarchy_distance(Api& request) {
     return;
   }
 
-  // For route action check if total distances between locations exceed the max limit.
-  // For matrix action, check every pair of source and target.
-  bool max_distance_exceeded = false;
-  if (request.options().action() == Options_Action_sources_to_targets) {
-    for (auto& source : *options.mutable_sources()) {
-      for (auto& target : *options.mutable_targets()) {
-        if (to_ll(source).Distance(to_ll(target)) > max_distance_disable_hierarchy_culling) {
-          max_distance_exceeded = true;
-          break;
-        }
-      }
-    }
-  } else {
-    auto locations = options.locations();
-    float arc_distance = 0.0f;
-    for (auto source = locations.begin(); source != locations.end() - 1; ++source) {
-      arc_distance += to_ll(*source).Distance(to_ll(*(source + 1)));
-      if (arc_distance > max_distance_disable_hierarchy_culling) {
-        max_distance_exceeded = true;
-        break;
-      }
-    }
-  }
-
   // Turn off disable_hierarchy_pruning and add a warning if max limit exceeded.
-  if (max_distance_exceeded) {
+  if (distance > max_distance_disable_hierarchy_culling) {
     add_warning(request, 205);
     costing_options->second.mutable_options()->set_disable_hierarchy_pruning(false);
   }
