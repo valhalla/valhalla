@@ -109,8 +109,15 @@ jobs:
 
       - name: Restore ccache
         id: ccache
-        uses: actions/cache@v4
+        uses: tespkg/actions-cache@v1
         with:
+          endpoint: fsn1.your-objectstorage.com
+          accessKey: ${{ secrets.HETZNER_S3_ACCESS_KEY }}
+          secretKey: ${{ secrets.HETZNER_S3_ACCESS_SECRET }}
+          bucket: gha-cache-2
+          use-fallback: false
+          retry: true
+          retry-count: 3
           path: ccache-cache
           key: ccache-docker-${{ matrix.variant }}-${{ steps.vars.outputs.arch }}-${{ github.sha }}
           restore-keys: |

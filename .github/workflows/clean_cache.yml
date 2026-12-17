@@ -68,6 +68,8 @@ jobs:
             branch="${{ github.ref_name }}"
           fi
           ./mc find hetzner/gha-cache-2 --path "ccache-debug-linux-x86_64-${branch}*" --exec "./mc rm --force {}"
+          # docker ccaches are keyed by commit, so they pile up
+          ./mc find hetzner/gha-cache-2 --path "ccache-docker-*" --older-than 7d --exec "./mc rm --force {}"
           # the others hardly accumulate, can be done manually every now and then
           if [[ ${{ github.event.inputs.clear_all == 'true' }} ]]; then
             ./mc find hetzner/gha-cache-2 --path "ccache-release-linux-x86_64-${branch}*" --exec "./mc rm --force {}"
