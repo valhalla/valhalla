@@ -16,3 +16,7 @@ We will only target master for security patches. If a package maintainer specifi
 - Click the "Report a vulnerability" button — this only appears if private vulnerability reporting is enabled.
 - Fill out the advisory details form. Only the title and description are required, but the more detail the better (affected versions, severity, steps to reproduce, etc.).
 - Click "Submit report".
+
+## Generative AI usage  
+
+Please have a look at our generative AI usage guidelines before submitting a security advisory.
