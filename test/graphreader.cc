@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 
@@ -988,6 +989,180 @@ TEST(TileUrl, ConnectTimeout) {
     reader.GetGraphTile(GraphId(0, 2, 0));
   } catch (const std::runtime_error&) {}
   EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(10));
+}
+
+struct scoped_dir_cleanup_t {
+  std::filesystem::path path;
+  explicit scoped_dir_cleanup_t(std::filesystem::path p) : path(std::move(p)) {
+    std::filesystem::remove_all(path);
+  }
+  ~scoped_dir_cleanup_t() {
+    std::error_code ec;
+    std::filesystem::remove_all(path, ec);
+  }
+};
+
+class static_tile_getter_t : public tile_getter_t {
+public:
+  static_tile_getter_t(std::vector<char> body, size_t& requests)
+      : body_(std::move(body)), requests_(requests) {
+  }
+
+  GET_response_t get(const std::string&, const uint64_t, const uint64_t) override {
+    ++requests_;
+    return {body_, status_code_t::SUCCESS, 200};
+  }
+
+  HEAD_response_t head(const std::string&, header_mask_t) override {
+    return {};
+  }
+
+  bool gzipped() const override {
+    return false;
+  }
+
+private:
+  std::vector<char> body_;
+  size_t& requests_;
+};
+
+std::vector<char> make_header_only_tile(const GraphId& tile_id, const uint32_t density) {
+  GraphTileHeader header;
+  header.set_graphid(tile_id);
+  header.set_end_offset(sizeof(header));
+  header.set_density(density);
+  std::vector<char> tile(sizeof(header));
+  std::memcpy(tile.data(), &header, sizeof(header));
+  return tile;
+}
+
+TEST(TileUrl, CachesToTileUrlCacheNotTileDir) {
+  scoped_dir_cleanup_t cache_cleanup{VALHALLA_BUILD_DIR "test/data/tile_url_cache_test"};
+  const std::string utrecht_dir = VALHALLA_BUILD_DIR "test/data/utrecht_tiles";
+  const GraphId tile_id(3196, 0, 0);
+
+  boost::property_tree::ptree pt;
+  pt.put("tile_dir", utrecht_dir);
+  pt.put("tile_url", "http://tiles.invalid/{tilePath}");
+  pt.put("tile_url_cache", cache_cleanup.path.string());
+
+  size_t requests = 0;
+  auto getter = std::make_unique<static_tile_getter_t>(make_header_only_tile(tile_id, 11), requests);
+  GraphReader reader(pt, std::move(getter));
+
+  EXPECT_TRUE(reader.tile_dir().empty());
+  EXPECT_EQ(reader.tile_url_cache(), cache_cleanup.path.string());
+  EXPECT_EQ(reader.GetTileSetLocation(), "http://tiles.invalid/{tilePath}");
+  // Must not fall back to tile_dir even when tile_dir has the same GraphId
+  EXPECT_FALSE(reader.DoesTileExist(tile_id));
+
+  auto tile = reader.GetGraphTile(tile_id);
+  ASSERT_NE(tile, nullptr);
+  EXPECT_EQ(tile->header()->end_offset(), sizeof(GraphTileHeader));
+  EXPECT_EQ(tile->header()->density(), 11);
+  EXPECT_EQ(requests, 1u);
+
+  EXPECT_TRUE(std::filesystem::exists(cache_cleanup.path / "id.txt"));
+  EXPECT_TRUE(std::filesystem::exists(cache_cleanup.path / GraphTile::FileSuffix(tile_id)));
+  EXPECT_FALSE(std::filesystem::exists(std::filesystem::path(utrecht_dir) / "id.txt"));
+
+  // Evict in-memory cache and ensure disk lookups read from tile_url_cache without re-fetching
+  reader.Clear();
+  EXPECT_TRUE(reader.DoesTileExist(tile_id));
+  const auto header = reader.GetGraphTileHeader(tile_id);
+  ASSERT_TRUE(header.has_value());
+  EXPECT_EQ(header->density(), 11);
+  auto cached = reader.GetGraphTile(tile_id);
+  ASSERT_NE(cached, nullptr);
+  EXPECT_EQ(cached->header()->density(), 11);
+  EXPECT_EQ(requests, 1u);
+}
+
+TEST(TileUrl, UrlWithoutCacheDoesNotWriteToTileDir) {
+  scoped_dir_cleanup_t dir_cleanup{VALHALLA_BUILD_DIR "test/data/tile_url_unused_dir"};
+  const GraphId tile_id(746, 2, 0);
+
+  boost::property_tree::ptree pt;
+  pt.put("tile_dir", dir_cleanup.path.string());
+  pt.put("tile_url", "http://tiles.invalid/{tilePath}");
+
+  size_t requests = 0;
+  auto getter = std::make_unique<static_tile_getter_t>(make_header_only_tile(tile_id, 5), requests);
+  GraphReader reader(pt, std::move(getter));
+
+  EXPECT_TRUE(reader.tile_dir().empty());
+  EXPECT_TRUE(reader.tile_url_cache().empty());
+  auto tile = reader.GetGraphTile(tile_id);
+  ASSERT_NE(tile, nullptr);
+  EXPECT_EQ(tile->header()->density(), 5);
+  EXPECT_EQ(requests, 1u);
+  EXPECT_FALSE(std::filesystem::exists(dir_cleanup.path));
+
+  reader.Clear();
+  EXPECT_FALSE(reader.DoesTileExist(tile_id));
+  // No disk cache exists, so header lookup must re-fetch from URL rather than reading tile_dir
+  const auto header = reader.GetGraphTileHeader(tile_id);
+  ASSERT_TRUE(header.has_value());
+  EXPECT_EQ(header->density(), 5);
+  EXPECT_EQ(requests, 2u);
+}
+
+TEST(TileUrl, ChangedUrlInCacheThrows) {
+  scoped_dir_cleanup_t cache_cleanup{VALHALLA_BUILD_DIR "test/data/tile_url_changed_cache"};
+  boost::property_tree::ptree pt;
+  pt.put("tile_url", "http://tiles.invalid/{tilePath}");
+  pt.put("tile_url_cache", cache_cleanup.path.string());
+
+  size_t requests = 0;
+  {
+    auto getter = std::make_unique<static_tile_getter_t>(std::vector<char>{}, requests);
+    GraphReader reader(pt, std::move(getter));
+  }
+
+  pt.put("tile_url", "http://other.invalid/{tilePath}");
+  try {
+    auto getter = std::make_unique<static_tile_getter_t>(std::vector<char>{}, requests);
+    GraphReader reader(pt, std::move(getter));
+    FAIL() << "Expected std::runtime_error for changed tile_url";
+  } catch (const std::runtime_error& e) {
+    EXPECT_NE(std::string(e.what()).find("mjolnir.tile_url_cache"), std::string::npos);
+  }
+}
+
+TEST(TileUrl, TileExtractTakesPrecedenceOverTileUrl) {
+  scoped_dir_cleanup_t cache_cleanup{VALHALLA_BUILD_DIR "test/data/tile_url_ignored_cache"};
+  const std::string extract_path = VALHALLA_BUILD_DIR "test/data/utrecht_tiles/tiles.tar";
+
+  boost::property_tree::ptree pt;
+  pt.put("tile_extract", extract_path);
+  pt.put("tile_url", "http://tiles.invalid/{tilePath}");
+  pt.put("tile_url_cache", cache_cleanup.path.string());
+
+  size_t requests = 0;
+  auto getter = std::make_unique<static_tile_getter_t>(std::vector<char>{}, requests);
+  GraphReader reader(pt, std::move(getter));
+
+  EXPECT_TRUE(reader.tile_dir().empty());
+  EXPECT_TRUE(reader.tile_url_cache().empty());
+  EXPECT_EQ(reader.GetTileSetLocation(), extract_path);
+  EXPECT_FALSE(std::filesystem::exists(cache_cleanup.path));
+  ASSERT_NE(reader.GetGraphTile(GraphId(3196, 0, 0)), nullptr);
+  EXPECT_EQ(requests, 0u);
+}
+
+TEST(TileUrl, TileUrlCacheWithoutTileUrlIsIgnored) {
+  scoped_dir_cleanup_t cache_cleanup{VALHALLA_BUILD_DIR "test/data/tile_url_unused_cache"};
+  const std::string utrecht_dir = VALHALLA_BUILD_DIR "test/data/utrecht_tiles";
+
+  boost::property_tree::ptree pt;
+  pt.put("tile_dir", utrecht_dir);
+  pt.put("tile_url_cache", cache_cleanup.path.string());
+
+  GraphReader reader(pt);
+  EXPECT_EQ(reader.tile_dir(), utrecht_dir);
+  EXPECT_TRUE(reader.tile_url_cache().empty());
+  EXPECT_FALSE(std::filesystem::exists(cache_cleanup.path));
+  EXPECT_TRUE(reader.DoesTileExist(GraphId(3196, 0, 0)));
 }
 
 } // namespace

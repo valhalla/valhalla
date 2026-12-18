@@ -113,6 +113,7 @@ int main(int argc, char** argv) {
 
   config.get_child("mjolnir").erase("tile_extract");
   config.get_child("mjolnir").erase("tile_url");
+  config.get_child("mjolnir").erase("tile_url_cache");
   config.get_child("mjolnir").erase("traffic_extract");
 
   // queue some tiles up to modify

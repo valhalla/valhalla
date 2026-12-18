@@ -2,6 +2,7 @@
 * **Removed**
    * BREAKING: removed `destonly` and `destonly_hgv` properties of the `/tile` edges layer, replaced by their `:fwd`/`:bwd` variants [#6551](https://github.com/valhalla/valhalla/pull/6551)
 * **Bug Fix**
+   * FIXED: add dedicated `mjolnir.tile_url_cache` config to stop overloading and mixing `mjolnir.tile_dir` with `mjolnir.tile_url` [#6211](https://github.com/valhalla/valhalla/issues/6211)
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
