@@ -1038,3 +1038,54 @@ TEST(LinearFeature, allow_in_unidirectional_astar) {
     gurka::assert::raw::expect_path(result, {"AB", "BC", "CD"});
   }
 }
+
+TEST(LinearFeature, allow_skips_destination_only_penalty) {
+  const std::string ascii_map = R"(
+    A----B----C----D
+         |    |
+         E----F
+  )";
+  const gurka::ways ways = {
+      {"AB", {{"highway", "residential"}}},
+      {"BC", {{"highway", "residential"}, {"motor_vehicle", "destination"}}},
+      {"CD", {{"highway", "residential"}}},
+      {"BE", {{"highway", "residential"}}},
+      {"EF", {{"highway", "residential"}}},
+      {"FC", {{"highway", "residential"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/linear_feature_allow_destonly");
+  const auto shape = encode_shape({"B", "C"}, map.nodes);
+
+  // none = bidirectional A*, 1 = depart_at (forward A*), 2 = arrive_by (reverse A*)
+  for (const std::string date_time_type : {"", "1", "2"}) {
+    SCOPED_TRACE(date_time_type);
+    std::unordered_map<std::string, std::string> options;
+    if (!date_time_type.empty()) {
+      options = {{"/date_time/type", date_time_type}, {"/date_time/value", "2026-11-10T08:00"}};
+    }
+    auto result = gurka::do_action(Options::route, map, {"A", "D"}, "auto", options);
+    gurka::assert::raw::expect_path(result, {"AB", "BE", "EF", "FC", "CD"});
+
+    // the allowed edge doesn't pay the destination only penalty, so it beats the detour
+    auto with_allow = options;
+    with_allow["/linear_cost_factors/0/shape"] = shape;
+    with_allow["/linear_cost_factors/0/allow_types/-"] = "all";
+    result = gurka::do_action(Options::route, map, {"A", "D"}, "auto", with_allow);
+    gurka::assert::raw::expect_path(result, {"AB", "BC", "CD"});
+  }
+
+  auto td_map = map;
+  td_map.config.put("thor.source_to_target_algorithm", "timedistancematrix");
+  for (const auto* matrix_map : {&map, &td_map}) {
+    auto result = gurka::do_action(Options::sources_to_targets, *matrix_map, {"A"}, {"D"}, "auto");
+    EXPECT_EQ(result.matrix().distances(0), 1900);
+
+    result = gurka::do_action(Options::sources_to_targets, *matrix_map, {"A"}, {"D"}, "auto",
+                              {{"/linear_cost_factors/0/shape", shape},
+                               {"/linear_cost_factors/0/allow_types/-", "all"}});
+    EXPECT_EQ(result.matrix().distances(0), 1500);
+  }
+}
