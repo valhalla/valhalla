@@ -89,7 +89,7 @@ struct linguistic_text_header_t {
  *
  * @return a tuple that contains
  *   a) the decoded levels array and
- *   b) the precision used
+ *   b) the number of decimal places used
  */
 std::pair<std::vector<std::pair<float, float>>, uint32_t> decode_levels(const std::string& encoded);
 
@@ -298,7 +298,7 @@ public:
    * Get levels of the edge.
    * @see https://wiki.openstreetmap.org/wiki/Key:level
    * @return a pair where the first member is a vector of contiguous level ranges (inclusive) and
-   * the the second member is the max precision found on any of the level tokens.
+   * the second member is the maximum number of decimal places in the level tokens.
    */
   std::pair<std::vector<std::pair<float, float>>, uint32_t> levels() const;
 

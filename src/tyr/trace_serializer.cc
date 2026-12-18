@@ -246,15 +246,13 @@ void serialize_edges(const AttributesController& controller,
       if (controller(kEdgeLevels)) {
         if (edge.levels_size()) {
           writer.start_array("levels");
-          writer.set_precision(edge.level_precision());
           for (const auto& level : edge.levels()) {
             writer.start_array();
-            writer(level.start());
-            writer(level.end());
+            writer.write_decimal(level.start(), edge.level_precision());
+            writer.write_decimal(level.end(), edge.level_precision());
             writer.end_array();
           }
           writer.end_array();
-          writer.set_precision(tyr::kDefaultPrecision);
         }
       }
       if (controller(kEdgeLength)) {

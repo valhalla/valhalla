@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -1799,6 +1800,19 @@ inline bool is_multi_level(const std::vector<std::pair<float, float>>& levels) {
   return levels.size() == 1 ? levels[0].first != levels[0].second : levels.size() != 0;
 }
 
+// A user-selected level inside a range can have more decimal places than the range tag.
+uint32_t request_level_decimal_places(float level) {
+  constexpr uint32_t max_places =
+      std::numeric_limits<float>::max_digits10 - std::numeric_limits<float>::min_exponent10;
+  const auto value = static_cast<double>(level);
+  double scale = 10.0;
+  for (uint32_t places = 1; places < max_places; ++places, scale *= 10.0) {
+    if (static_cast<float>(std::round(value * scale) / scale) == level)
+      return places;
+  }
+  return max_places;
+}
+
 } // namespace
 
 namespace valhalla {
@@ -2163,16 +2177,20 @@ void TripLegBuilder::Build(
         auto* change = trip_path.add_level_changes();
         change->set_level(lvl);
         change->set_shape_index(begin_index);
-        change->set_precision(std::max(static_cast<uint32_t>(1), levels.second));
+        const bool uses_origin_filter =
+            multilevel && is_first_edge && origin.search_filter().has_level_case();
+        change->set_precision(uses_origin_filter ? request_level_decimal_places(lvl)
+                                                 : std::max(1u, levels.second));
         prev_level = lvl;
       }
 
       // special case multilevel last edge
       if (is_last_edge && multilevel && dest.search_filter().has_level_case()) {
         auto* change = trip_path.add_level_changes();
-        change->set_level(dest.search_filter().level());
+        const float dest_level = dest.search_filter().level();
+        change->set_level(dest_level);
         change->set_shape_index(trip_shape.size() - 1);
-        change->set_precision(std::max(static_cast<uint32_t>(1), levels.second));
+        change->set_precision(request_level_decimal_places(dest_level));
       }
     }
 

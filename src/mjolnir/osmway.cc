@@ -32,7 +32,9 @@ std::string encode_level(const float lvl, const int precision = 0) {
   // than 4191 (even in the case of higher precision)
   encoded.reserve(2);
 
-  int val = static_cast<int>(lvl * pow(10, precision));
+  int val = precision == 0
+                ? static_cast<int>(lvl)
+                : static_cast<int>(std::round(static_cast<double>(lvl) * std::pow(10, precision)));
 
   val = val < 0 ? ~(*reinterpret_cast<unsigned int*>(&val) << 1) : val << 1;
   // we take 7 bits of this at a time
@@ -1178,15 +1180,14 @@ void OSMWay::GetTaggedValues(const UniqueNames& name_offset_map,
     // sentinel value that marks discontinuity
     std::string sep = encode_level(kLevelRangeSeparator);
 
-    auto prec_power = pow(10, precision);
     for (auto it = values.begin(); it != values.end(); ++it) {
       if (it != values.begin())
         levels_encoded.append(sep);
 
       auto& range = *it;
-      levels_encoded.append(encode_level(range.first * prec_power));
+      levels_encoded.append(encode_level(range.first, precision));
       if (range.first != range.second)
-        levels_encoded.append(encode_level(range.second * prec_power));
+        levels_encoded.append(encode_level(range.second, precision));
     }
 
     std::string precision_enc = encode_level(static_cast<float>(precision));

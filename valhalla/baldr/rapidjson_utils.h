@@ -16,9 +16,14 @@
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
 
+#include <cmath>
+#include <cstdint>
 #include <fstream>
+#include <iomanip>
 #include <istream>
+#include <limits>
 #include <locale>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -324,6 +329,22 @@ public:
 
   inline void set_precision(int precision) {
     writer.SetMaxDecimalPlaces(precision);
+  }
+
+  // Write a rounded decimal without changing the writer's truncation limit for other fields.
+  inline void write_decimal(float value, uint32_t places) {
+    if (!std::isfinite(value)) {
+      writer.Null();
+      return;
+    }
+
+    constexpr uint32_t max_places =
+        std::numeric_limits<float>::max_digits10 - std::numeric_limits<float>::min_exponent10;
+    std::ostringstream decimal;
+    decimal.imbue(std::locale::classic());
+    decimal << std::fixed << std::setprecision(places < max_places ? places : max_places) << value;
+    const auto number = decimal.str();
+    writer.RawValue(number.data(), number.size(), rapidjson::kNumberType);
   }
 
   template <typename K, typename V> inline void operator()(const K& key, const V& value) {
