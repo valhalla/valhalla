@@ -1766,13 +1766,23 @@ function filter_tags_generic(kv)
     kv["sac_scale"] = "difficult_alpine_hiking"
   end
 
-  --- TODO(nils): "private" also has directionality which we don't parse and handle yet
   kv["private"] = any_in(private, kv["access"]) or
                   any_in(private, kv["motor_vehicle"]) or
                   any_in(private, kv["motorcar"]) or
                   any_in(private, kv["vehicle"]) or
                   "false"
   kv["private_hgv"] = any_in(private, kv["hgv"]) or kv["private"] or "false"
+  -- also get directional private tags
+  kv["private_forward"] = any_in(private, kv["motor_vehicle:forward"]) or
+                          any_in(private, kv["motorcar:forward"]) or
+                          any_in(private, kv["vehicle:forward"]) or
+                          "false"
+  kv["private_backward"] = any_in(private, kv["motor_vehicle:backward"]) or
+                           any_in(private, kv["motorcar:backward"]) or
+                           any_in(private, kv["vehicle:backward"]) or
+                           "false"
+  kv["private_hgv_forward"] = any_in(private, kv["hgv:forward"]) or kv["private_forward"]
+  kv["private_hgv_backward"] = any_in(private, kv["hgv:backward"]) or kv["private_backward"]
   kv["no_thru_traffic"] = any_in(no_thru_traffic, kv["access"]) or "false"
   kv["ferry"] = tostring(ferry)
   kv["rail"] = tostring(kv["auto_forward"] == "true" and (kv["railway"] == "rail" or kv["route"] == "shuttle_train"))

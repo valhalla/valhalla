@@ -61,7 +61,7 @@ env DEBIAN_FRONTEND=noninteractive sudo apt install --yes --quiet \
 
 if [ "$build_prime_server" = true ]; then
   # build prime_server from source (pointed at tagged release)
-  readonly primeserver_version=0.12.0
+  readonly primeserver_version=0.14.1
   readonly primeserver_dir=/tmp/prime_server
   git clone --branch="$primeserver_version" --recurse-submodules https://github.com/kevinkreiser/prime_server "$primeserver_dir"
   pushd "$primeserver_dir"

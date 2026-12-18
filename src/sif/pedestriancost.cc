@@ -387,6 +387,8 @@ public:
    * @param  pred          Predecessor edge information.
    * @param  tile          Pointer to the graph tile containing the to edge.
    * @param  reader_getter Functor that facilitates access to a limited version of the graph reader
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return  Returns the cost and time (seconds)
    */
   virtual Cost TransitionCost(const baldr::DirectedEdge* edge,
@@ -394,7 +396,8 @@ public:
                               const EdgeLabel& pred,
                               const graph_tile_ptr& tile,
                               const std::function<LimitedGraphReader()>& reader_getter,
-                              const bool edge_destonly) const override;
+                              const bool edge_destonly,
+                              const bool skip_destonly_penalty) const override;
 
   /**
    * Returns the cost to make the transition from the predecessor edge
@@ -411,6 +414,8 @@ public:
    * reader
    * @param  has_measured_speed Do we have any of the measured speed types set?
    * @param  internal_turn      Did we make an turn on a short internal edge.
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return  Returns the cost and time (seconds)
    */
   virtual Cost TransitionCostReverse(const uint32_t idx,
@@ -422,7 +427,8 @@ public:
                                      const std::function<LimitedGraphReader()>& reader_getter,
                                      const bool /*has_measured_speed*/,
                                      const InternalTurn /*internal_turn*/,
-                                     const bool opp_edge_destonly) const override;
+                                     const bool opp_edge_destonly,
+                                     const bool skip_destonly_penalty) const override;
 
   /**
    * Get the cost factor for A* heuristics. This factor is multiplied
@@ -567,7 +573,8 @@ public:
                                  const predecessor_t* pred,
                                  const uint32_t idx,
                                  const bool edge_destonly = false,
-                                 const bool pred_destonly = false) const {
+                                 const bool pred_destonly = false,
+                                 const bool skip_destonly_penalty = false) const {
     // Cases with both time and penalty: country crossing, ferry, gate, toll booth
     sif::Cost c;
     c += country_crossing_cost_ * (node->type() == baldr::NodeType::kBorderControl);
@@ -580,8 +587,9 @@ public:
          (edge->use() == baldr::Use::kRailFerry && pred->use() != baldr::Use::kRailFerry);
 
     // Additional penalties without any time cost
-    c.cost += destination_only_penalty_ *
-              ((edge_destonly || edge->destonly()) && !(pred_destonly || pred->destonly()));
+    c.cost +=
+        destination_only_penalty_ * (!skip_destonly_penalty && (edge_destonly || edge->destonly()) &&
+                                     !(pred_destonly || pred->destonly()));
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost +=
@@ -801,7 +809,8 @@ Cost PedestrianCost::TransitionCost(const baldr::DirectedEdge* edge,
                                     const EdgeLabel& pred,
                                     const graph_tile_ptr& tile,
                                     const std::function<LimitedGraphReader()>& reader_getter,
-                                    const bool edge_destonly) const {
+                                    const bool edge_destonly,
+                                    const bool skip_destonly_penalty) const {
   // TODO: Consider separate transition penalties for ladders and steps.
   if (edge->use() == Use::kSteps || edge->use() == Use::kLadder) {
     return {step_penalty_, 0.0f};
@@ -829,7 +838,7 @@ Cost PedestrianCost::TransitionCost(const baldr::DirectedEdge* edge,
   // Get the transition cost for country crossing, ferry, gate, toll booth,
   // destination only, alley, maneuver penalty
   uint32_t idx = pred.opp_local_idx();
-  Cost c = base_transition_cost(node, edge, &pred, idx, edge_destonly);
+  Cost c = base_transition_cost(node, edge, &pred, idx, edge_destonly, false, skip_destonly_penalty);
 
   // Costs for crossing an intersection.
   if (edge->edge_to_right(idx) && edge->edge_to_left(idx)) {
@@ -853,7 +862,8 @@ Cost PedestrianCost::TransitionCostReverse(const uint32_t idx,
                                            const std::function<LimitedGraphReader()>& reader_getter,
                                            const bool /*has_measured_speed*/,
                                            const InternalTurn /*internal_turn*/,
-                                           const bool opp_edge_destonly) const {
+                                           const bool opp_edge_destonly,
+                                           const bool skip_destonly_penalty) const {
 
   // Pedestrians should be able to make uturns on short internal edges; therefore, InternalTurn
   // is ignored for now.
@@ -885,7 +895,8 @@ Cost PedestrianCost::TransitionCostReverse(const uint32_t idx,
 
   // Get the transition cost for country crossing, ferry, gate, toll booth,
   // destination only, alley, maneuver penalty
-  Cost c = base_transition_cost(node, edge, pred, idx, pred_label.destonly(), opp_edge_destonly);
+  Cost c = base_transition_cost(node, edge, pred, idx, pred_label.destonly(), opp_edge_destonly,
+                                skip_destonly_penalty);
 
   // Costs for crossing an intersection.
   if (edge->edge_to_right(idx) && edge->edge_to_left(idx)) {

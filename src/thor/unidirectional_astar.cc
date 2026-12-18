@@ -213,13 +213,17 @@ inline bool UnidirectionalAStar<expansion_direction, FORWARD>::ExpandInner(
                        : costing_->EdgeCost(opp_edge, opp_edge_id, endtile, time_info, flow_sources);
   auto reader_getter = [&graphreader]() { return baldr::LimitedGraphReader(graphreader); };
 
+  // edges the user explicitly allowed don't get the destination only penalty
+  const bool skip_destonly_penalty =
+      costing_->AllowedLinearFeature(FORWARD ? meta.edge_id : pred.opp_edgeid());
   auto transition_cost_of = [&](const bool edge_destonly) {
     return FORWARD ? costing_->TransitionCost(meta.edge, nodeinfo, pred, tile, reader_getter,
-                                              edge_destonly)
+                                              edge_destonly, skip_destonly_penalty)
                    : costing_->TransitionCostReverse(meta.edge->localedgeidx(), nodeinfo, opp_edge,
                                                      opp_pred_edge, pred, endtile, reader_getter,
                                                      0 != (flow_sources & kDefaultFlowMask),
-                                                     pred.internal_turn(), edge_destonly);
+                                                     pred.internal_turn(), edge_destonly,
+                                                     skip_destonly_penalty);
   };
 
   auto endpoint = endtile->get_node_ll(meta.edge->endnode());

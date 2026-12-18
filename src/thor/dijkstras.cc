@@ -184,17 +184,21 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
     Cost transition_cost, newcost;
     uint8_t flow_sources;
     auto reader_getter = [&]() { return baldr::LimitedGraphReader(graphreader); };
+    // edges the user explicitly allowed don't get the destination only penalty
+    const bool skip_destonly_penalty =
+        costing_->AllowedLinearFeature(FORWARD ? edgeid : pred.opp_edgeid());
     if (FORWARD) {
-      transition_cost =
-          costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter, edge_destonly);
+      transition_cost = costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter,
+                                                 edge_destonly, skip_destonly_penalty);
       newcost = pred.cost() +
                 costing_->EdgeCost(directededge, edgeid, tile, offset_time, flow_sources) +
                 transition_cost;
     } else {
-      transition_cost = costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo,
-                                                        opp_edge, opp_pred_edge, pred, t2,
-                                                        reader_getter, pred.has_measured_speed(),
-                                                        pred.internal_turn(), edge_destonly);
+      transition_cost =
+          costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo, opp_edge,
+                                          opp_pred_edge, pred, t2, reader_getter,
+                                          pred.has_measured_speed(), pred.internal_turn(),
+                                          edge_destonly, skip_destonly_penalty);
       newcost = pred.cost() + costing_->EdgeCost(opp_edge, oppedgeid, t2, offset_time, flow_sources) +
                 transition_cost;
     }
