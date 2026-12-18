@@ -98,6 +98,9 @@ edge.live_speed_<direction>
 edge.destination_only_<direction> 
 edge.destination_only_hgv_<direction> 
 
+// custom attributes, see https://valhalla.github.io/valhalla/custom_attributes/
+edge.custom_attribute
+
 // node attributes
 node.drive_on_right
 node.elevation
