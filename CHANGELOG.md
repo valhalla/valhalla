@@ -10,6 +10,8 @@
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
    * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
+   * FIXED: stalls and memory jumps when a long-lived connection closes, by upgrading prime_server to 0.14.1 [#6616](https://github.com/valhalla/valhalla/issues/6616)
+   * FIXED: don't apply destination only penalty on always allowed edges [#6599](https://github.com/valhalla/valhalla/pull/6599)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
@@ -18,6 +20,7 @@
    * CHANGED: Faster untagged OSM Nodes parsing [#6593](https://github.com/valhalla/valhalla/pull/6593)
    * ADDED: Indonesian (`id-ID`) narrative language [#6596](https://github.com/valhalla/valhalla/pull/6596)
    * ADDED: Per-direction destination-only [#6551](https://github.com/valhalla/valhalla/pull/6551)
+   * CHANGED: allocate `EdgeStatus` arrays in blocks on first use to cut CostMatrix memory [#6606](https://github.com/valhalla/valhalla/pull/6606)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**

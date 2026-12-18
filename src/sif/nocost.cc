@@ -149,6 +149,8 @@ public:
    * @param  pred          Predecessor edge information.
    * @param  tile          Pointer to the graph tile containing the to edge.
    * @param  reader_getter Functor that facilitates access to a limited version of the graph reader
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return Returns the cost and time (seconds)
    */
   virtual Cost TransitionCost(const baldr::DirectedEdge*,
@@ -156,6 +158,7 @@ public:
                               const EdgeLabel&,
                               const baldr::graph_tile_ptr&,
                               const std::function<baldr::LimitedGraphReader()>&,
+                              const bool,
                               const bool) const override {
     return {};
   }
@@ -173,6 +176,8 @@ public:
    * reader
    * @param  has_measured_speed Do we have any of the measured speed types set?
    * @param  internal_turn      Did we make an turn on a short internal edge.
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return  Returns the cost and time (seconds)
    */
   virtual Cost TransitionCostReverse(const uint32_t,
@@ -184,6 +189,7 @@ public:
                                      const std::function<baldr::LimitedGraphReader()>&,
                                      const bool,
                                      const InternalTurn,
+                                     const bool,
                                      const bool) const override {
     return {};
   }
