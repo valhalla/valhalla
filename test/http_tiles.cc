@@ -1,5 +1,7 @@
 #include "baldr/curl_tilegetter.h"
+#include "baldr/graphreader.h"
 #include "baldr/graphtile.h"
+#include "midgard/pointll.h"
 #include "test.h"
 #include "tile_server.h"
 #include "tyr/actor.h"
@@ -35,14 +37,18 @@ std::string get_tile_url(const bool is_tar) {
   return oss.str();
 }
 
-boost::property_tree::ptree make_conf(const std::string& tile_dir,
+boost::property_tree::ptree make_conf(const std::string& tile_url_cache,
                                       const bool tile_url_gz,
                                       const bool is_tar,
-                                      const std::string& upw) {
+                                      const std::string& upw,
+                                      const std::string& tile_dir = "") {
 
   auto conf = test::make_config(tile_dir, {{"mjolnir.user_agent", "MapboxNavigationNative"}});
 
   conf.put("mjolnir.tile_url", get_tile_url(is_tar));
+  if (!tile_url_cache.empty()) {
+    conf.put("mjolnir.tile_url_cache", tile_url_cache);
+  }
   if (tile_dir.empty()) {
     conf.erase("mjolnir.tile_dir");
   }
@@ -55,11 +61,12 @@ boost::property_tree::ptree make_conf(const std::string& tile_dir,
   return conf;
 }
 
-void test_route(const std::string& tile_dir,
+void test_route(const std::string& tile_url_cache,
                 const bool tile_url_gz,
                 const bool is_tar,
-                const std::string& upw = "") {
-  auto conf = make_conf(tile_dir, tile_url_gz, is_tar, upw);
+                const std::string& upw = "",
+                const std::string& tile_dir = "") {
+  auto conf = make_conf(tile_url_cache, tile_url_gz, is_tar, upw, tile_dir);
   tyr::actor_t actor(conf);
 
   auto route_json = actor.route(R"({"locations":[{"lat":52.09620,"lon": 5.11909,"type":"break"},
@@ -167,6 +174,22 @@ TEST_F(HttpTilesWithCache, test_cache_no_gz) {
 
 TEST_F(HttpTilesWithCache, test_cache_gz) {
   test_route("url_tile_cache", true, false);
+}
+
+TEST_F(HttpTilesWithCache, test_tile_dir_isolated_from_tile_url) {
+  test_route("url_tile_cache", false, true, "", tile_source_dir);
+  EXPECT_FALSE(std::filesystem::exists(tile_source_dir + "/id.txt"));
+  EXPECT_TRUE(std::filesystem::exists("url_tile_cache/id.txt"));
+
+  baldr::GraphReader reader(
+      make_conf("url_tile_cache", false, true, "", tile_source_dir).get_child("mjolnir"));
+  EXPECT_TRUE(reader.tile_dir().empty());
+  EXPECT_EQ(reader.tile_url_cache(), "url_tile_cache");
+  EXPECT_EQ(reader.GetTileSetLocation(), get_tile_url(true));
+  auto tile = reader.GetGraphTile(midgard::PointLL{5.11909f, 52.09620f});
+  ASSERT_NE(tile, nullptr);
+  EXPECT_TRUE(reader.DoesTileExist(tile->id()));
+  EXPECT_TRUE(std::filesystem::exists("url_tile_cache/" + baldr::GraphTile::FileSuffix(tile->id())));
 }
 
 struct TestTileDownloadData {

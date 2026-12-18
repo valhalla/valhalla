@@ -919,6 +919,10 @@ public:
     return tile_dir_;
   }
 
+  const std::string& tile_url_cache() const {
+    return tile_url_cache_;
+  }
+
   /**
    * Returns the location of the tile extract
    * @return  Returns the tile extract file path.
@@ -926,9 +930,7 @@ public:
   const std::string& tile_extract() const;
 
   /**
-   * Returns the tilesets location whether thats a tile_dir or a tile_extract. Purely url
-   * based configurations will return the url but if they have file storage they return
-   * tile_dir
+   * Returns the tilesets location whether that is a tile_dir, a tile_extract, or a tile_url.
    */
   const std::string& GetTileSetLocation() const {
     if (!tile_extract_->tiles.empty())
@@ -994,13 +996,15 @@ protected:
   };
   std::shared_ptr<const tile_extract_t> tile_extract_;
 
-  // Information about where the tiles are kept
-  const std::string tile_dir_;
-
   // Stuff for getting at remote tiles
   std::unique_ptr<tile_getter_t> tile_getter_;
   const size_t max_concurrent_users_;
   const std::string tile_url_;
+  const std::string tile_url_cache_;
+
+  // Information about where local tiles are kept
+  const std::string tile_dir_;
+
   const std::filesystem::path url_id_txt_path_;
   const bool is_tar_url_;
   // tileset build id recorded in id.txt; unset until the first downloaded tile establishes it
@@ -1026,8 +1030,8 @@ protected:
   bool enable_incidents_;
 
   /**
-   * Loads the tile_dir/id.txt, validates its URL matches the configured one, and returns the build
-   * id on the 2nd line.
+   * Loads tile_url_cache/id.txt, validates its URL matches the configured one, and returns the
+   * build id on the 2nd line.
    *
    * @param id_txt_path the filesystem::path to the id.txt
    * @param tile_url    the tile url in the config to match to the one in id.txt

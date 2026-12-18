@@ -228,7 +228,7 @@ void store(const std::string& cache_location,
 graph_tile_ptr GraphTile::CacheTileURL(const std::string& tile_url,
                                        const GraphId& graphid,
                                        tile_getter_t* tile_getter,
-                                       const std::string& tile_dir,
+                                       const std::string& tile_url_cache,
                                        uint64_t range_offset,
                                        uint64_t range_size,
                                        const std::filesystem::path& id_txt_path,
@@ -248,9 +248,9 @@ graph_tile_ptr GraphTile::CacheTileURL(const std::string& tile_url,
       LOG_WARN(
           "Remote tile is missing the checksum attribute, please update the tile building valhalla instance");
     }
-    if (!tile_dir.empty()) {
+    if (!tile_url_cache.empty()) {
       if (!id_checksum) {
-        // first tile in a fresh tile_dir: record the URL & tileset build id
+        // first tile in a fresh tile_url_cache: record the URL & tileset build id
         static std::mutex mutex;
         std::lock_guard lock{mutex};
         std::ofstream id_txt_file(id_txt_path, std::ios::binary);
@@ -259,7 +259,7 @@ graph_tile_ptr GraphTile::CacheTileURL(const std::string& tile_url,
           id_txt_file << build_id << std::endl;
         }
       } else if (build_id != *id_checksum) {
-        LOG_ERROR("Remote tar file has changed, remove the tile_dir and restart.");
+        LOG_ERROR("Remote tar file has changed, remove the tile_url_cache and restart.");
         throw valhalla_exception_t(446);
       }
     }
@@ -301,7 +301,7 @@ graph_tile_ptr GraphTile::CacheTileURL(const std::string& tile_url,
   check_tile_checksum(*tile->header());
 
   // try to cache it on disk so we dont have to keep fetching it from url
-  store(tile_dir, graphid, tile_getter, result.bytes_);
+  store(tile_url_cache, graphid, tile_getter, result.bytes_);
   return tile;
 }
 

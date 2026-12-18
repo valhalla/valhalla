@@ -497,18 +497,39 @@ TileCache* TileCacheFactory::createTileCache(const boost::property_tree::ptree& 
 GraphReader::GraphReader(const boost::property_tree::ptree& pt,
                          std::unique_ptr<tile_getter_t>&& tile_getter,
                          bool traffic_readonly)
-    : tile_extract_(new tile_extract_t(pt, traffic_readonly)),
-      tile_dir_(tile_extract_->tiles.empty() ? pt.get<std::string>("tile_dir", "") : ""),
-      tile_getter_(std::move(tile_getter)),
+    : tile_extract_(new tile_extract_t(pt, traffic_readonly)), tile_getter_(std::move(tile_getter)),
       max_concurrent_users_(pt.get<size_t>("max_concurrent_reader_users", 1)),
-      tile_url_(pt.get<std::string>("tile_url", "")),
-      url_id_txt_path_(std::filesystem::path(tile_dir_) / "id.txt"),
+      tile_url_(tile_extract_->tiles.empty() ? pt.get<std::string>("tile_url", "") : ""),
+      tile_url_cache_(tile_url_.empty() ? "" : pt.get<std::string>("tile_url_cache", "")),
+      tile_dir_(tile_extract_->tiles.empty() && tile_url_.empty()
+                    ? pt.get<std::string>("tile_dir", "")
+                    : ""),
+      url_id_txt_path_(tile_url_cache_.empty() ? std::filesystem::path{}
+                                               : std::filesystem::path(tile_url_cache_) / "id.txt"),
       is_tar_url_(!tile_url_.empty() &&
                   tile_url_.find(GraphTile::kTilePathPattern) == std::string::npos),
       url_id_txt_checksum_(load_id_txt_checksum(url_id_txt_path_, tile_url_)),
       cache_(TileCacheFactory::createTileCache(pt)) {
 
   if (!tile_url_.empty()) {
+    const auto configured_tile_dir = pt.get<std::string>("tile_dir", "");
+    if (!configured_tile_dir.empty() && configured_tile_dir != tile_url_cache_) {
+      std::error_code ec;
+      const std::filesystem::path dir_path{configured_tile_dir};
+      if (tile_url_cache_.empty() && std::filesystem::exists(dir_path / "id.txt", ec)) {
+        LOG_WARN("Found id.txt in mjolnir.tile_dir (" + configured_tile_dir +
+                 ") with mjolnir.tile_url set; mjolnir.tile_dir is no longer used as a cache for "
+                 "mjolnir.tile_url. Configure mjolnir.tile_url_cache instead.");
+      } else {
+        for (const auto& level : TileHierarchy::levels()) {
+          if (std::filesystem::exists(dir_path / std::to_string(level.level), ec)) {
+            LOG_WARN("Ignoring mjolnir.tile_dir (" + configured_tile_dir +
+                     ") because mjolnir.tile_url is configured");
+            break;
+          }
+        }
+      }
+    }
     // Make a tile fetcher if we havent passed one in from somewhere else
     if (!tile_getter_) {
       tile_getter_ =
@@ -521,16 +542,16 @@ GraphReader::GraphReader(const boost::property_tree::ptree& pt,
       load_remote_tar_offsets();
     }
     // we allow to not cache tiles locally from URL
-    if (!tile_dir_.empty()) {
+    if (!tile_url_cache_.empty()) {
       // load & validate the id.txt if available
       // need to lock from here on since there's often many GraphReaders initializing at the same
       // time
       static std::mutex mutex;
       std::lock_guard lock{mutex};
       if (!std::filesystem::exists(url_id_txt_path_)) {
-        // no id.txt, then create it in the current tile_dir; the build id line is added once the
-        // first tile is downloaded
-        std::filesystem::create_directories(tile_dir_);
+        // no id.txt, then create it in the current tile_url_cache; the build id line is added once
+        // the first tile is downloaded
+        std::filesystem::create_directories(tile_url_cache_);
         std::ofstream out_url_file(url_id_txt_path_, std::ios::binary);
         out_url_file << tile_url_ << std::endl;
       }
@@ -570,9 +591,10 @@ bool GraphReader::DoesTileExist(const GraphId& graphid) const {
   if (cache_->Contains(graphid)) {
     return true;
   }
-  if (tile_dir_.empty())
+  const auto& disk_dir = tile_dir_.empty() ? tile_url_cache_ : tile_dir_;
+  if (disk_dir.empty())
     return false;
-  std::string file_location = tile_dir_;
+  std::string file_location = disk_dir;
   file_location += std::filesystem::path::preferred_separator;
   file_location += GraphTile::FileSuffix(graphid.tile_base());
   struct stat buffer;
@@ -642,10 +664,12 @@ graph_tile_ptr GraphReader::GetGraphTile(const GraphId& graphid) {
           ? std::make_unique<TarballGraphMemory>(tile_extract_->traffic_archive, traffic_ptr->second)
           : nullptr;
 
-  // Try to get it from tile_dir and if we cant, try URL
-  graph_tile_ptr tile = GraphTile::Create(tile_dir_, base, std::move(traffic_memory));
+  // Try to get it from tile_dir or tile_url_cache and if we cant, try URL
+  const auto& disk_dir = tile_dir_.empty() ? tile_url_cache_ : tile_dir_;
+  graph_tile_ptr tile =
+      disk_dir.empty() ? nullptr : GraphTile::Create(disk_dir, base, std::move(traffic_memory));
   if (!tile || !tile->header()) {
-    if (!tile_getter_) {
+    if (tile_url_.empty() || !tile_getter_) {
       return nullptr;
     }
 
@@ -667,7 +691,7 @@ graph_tile_ptr GraphReader::GetGraphTile(const GraphId& graphid) {
     long http_code = 404;
     // either we find its tar offset or it's a plain tiles URL
     if (tar_has_tile || !is_tar_url_) {
-      tile = GraphTile::CacheTileURL(tile_url_, base, tile_getter_.get(), tile_dir_, tar_offset,
+      tile = GraphTile::CacheTileURL(tile_url_, base, tile_getter_.get(), tile_url_cache_, tar_offset,
                                      tar_size, url_id_txt_path_, url_id_txt_checksum_, &http_code);
     }
 
@@ -714,9 +738,10 @@ std::optional<GraphTileHeader> GraphReader::GetGraphTileHeader(const GraphId& gr
     return header;
   }
 
-  // just the header span of the file in tile_dir
-  if (!tile_dir_.empty()) {
-    std::string file_location = tile_dir_;
+  // just the header span of the file in tile_dir or tile_url_cache
+  const auto& disk_dir = tile_dir_.empty() ? tile_url_cache_ : tile_dir_;
+  if (!disk_dir.empty()) {
+    std::string file_location = disk_dir;
     file_location += std::filesystem::path::preferred_separator;
     file_location += GraphTile::FileSuffix(base);
     std::ifstream file(file_location, std::ios::in | std::ios::binary);
@@ -1141,9 +1166,12 @@ IncidentResult GraphReader::GetIncidents(const GraphId& edge_id, graph_tile_ptr&
 
 std::optional<uint64_t> GraphReader::load_id_txt_checksum(const std::filesystem::path& id_txt_path,
                                                           const std::string& tile_url) {
-  std::ifstream in_id_txt_file(id_txt_path);
   // if no cache wanted or no id.txt yet, there's no build id to compare against
-  if (tile_dir_.empty() || !in_id_txt_file) {
+  if (tile_url_cache_.empty()) {
+    return std::nullopt;
+  }
+  std::ifstream in_id_txt_file(id_txt_path);
+  if (!in_id_txt_file) {
     return std::nullopt;
   }
 
@@ -1152,7 +1180,7 @@ std::optional<uint64_t> GraphReader::load_id_txt_checksum(const std::filesystem:
     throw std::runtime_error("Couldn't find a valid HTTP URL on the first line in " +
                              id_txt_path.string());
   } else if (file_url != tile_url) {
-    throw std::runtime_error("Tile URL changed, configure a different mjolnir.tile_dir");
+    throw std::runtime_error("Tile URL changed, configure a different mjolnir.tile_url_cache");
   }
 
   // the build id is only written once the first tile has been downloaded
