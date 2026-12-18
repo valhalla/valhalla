@@ -19,6 +19,7 @@
    * CHANGED: Faster untagged OSM Nodes parsing [#6593](https://github.com/valhalla/valhalla/pull/6593)
    * ADDED: Indonesian (`id-ID`) narrative language [#6596](https://github.com/valhalla/valhalla/pull/6596)
    * ADDED: Per-direction destination-only [#6551](https://github.com/valhalla/valhalla/pull/6551)
+   * ADDED: use ccache for docker image builds [#6595](https://github.com/valhalla/valhalla/pull/6595)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**

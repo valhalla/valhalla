@@ -1,0 +1,3 @@
+#pragma once
+
+#cmakedefine VALHALLA_VERSION_MODIFIER @VALHALLA_VERSION_MODIFIER@

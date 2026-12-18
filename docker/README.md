@@ -48,6 +48,14 @@ docker build  -f docker/Dockerfile-scripted -t ghcr.io/valhalla/valhalla-scripte
 The `--build-arg`s are:
  - `VALHALLA_BUILDER_IMAGE`: specify the base image, default `ghcr.io/valhalla/valhalla:latest`
 
+The base image (`docker/Dockerfile`) needs BuildKit, which is the default builder since Docker 23 (otherwise set `DOCKER_BUILDKIT=1`). Its compile step keeps a `ccache` directory in a BuildKit cache mount, so rebuilding after a source change only recompiles what changed:
+
+```shell script
+docker build -f docker/Dockerfile -t ghcr.io/valhalla/valhalla:latest .
+```
+
+The cache is kept per architecture and `BUILD_TYPE`, and lives in the builder until you clear it with `docker builder prune --filter type=exec.cachemount`.
+
 ## Environment variables
 
 Containers of this image have the following custom environment variables being passed:

@@ -1,5 +1,6 @@
 #pragma once
 #include <valhalla/valhalla.h>
+#include <valhalla/version_modifier.h>
 
 #include <boost/property_tree/ptree_fwd.hpp>
 
