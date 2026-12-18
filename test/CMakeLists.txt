@@ -56,7 +56,7 @@ target_include_directories(valhalla_test SYSTEM PUBLIC
 target_link_libraries(valhalla_test
   valhalla gtest gtest_main gmock
   $<$<BOOL:${ENABLE_COVERAGE}>:gcov>
-  ${CMAKE_THREAD_LIBS_INIT} ${lz4_target})
+  ${CMAKE_THREAD_LIBS_INIT} ${lz4_target} ${webp_target})
 target_compile_definitions(valhalla_test PUBLIC
   VALHALLA_SOURCE_DIR="${VALHALLA_SOURCE_DIR}/"
   VALHALLA_BUILD_DIR="${VALHALLA_BUILD_DIR}/")
@@ -92,13 +92,17 @@ endif()
 ## Lists tests
 set(tests aabb2 access_restriction actor admin attributes_controller configuration datetime directededge
   distanceapproximator double_bucket_queue edgecollapser edgeinfo edgestatus ellipse encode
-  enhancedtrippath factory graphid graphtile hilbert graphtileheader gridded_data grid_range_query grid_traversal instructions json laneconnectivity linesegment2 logging maneuversbuilder map_matcher_factory mapmatch_config
+  enhancedtrippath factory graphid graphtile hilbert graphtileheader gridded_data grid_range_query grid_traversal instructions json laneconnectivity linesegment2 logging lru_cache maneuversbuilder map_matcher_factory mapmatch_config
   narrative_dictionary nodeinfo nodetransition obb2 openlr optimizer parse_request point2 pointll pointtileindex
   polyline2 predictedspeeds queue routing sample sequence sign signs statsd street_name_hint streetname streetnames streetnames_factory
   streetnames_us streetname_us tilehierarchy tiles transitdeparture transitroute transitschedule
   transitstop turn turnlanes util_midgard util_skadi vector2 verbal_text_formatter verbal_text_formatter_us
   verbal_text_formatter_us_co verbal_text_formatter_us_tx viterbi_search compression traffictile
   incident_loading worker_nullptr_tiles curl_tilegetter filesystem_utils narrativebuilder util_odin)
+
+if(webp_target)
+  list(APPEND tests pmtiles pmtiles_source)
+endif()
 
 if(ENABLE_DATA_TOOLS)
   list(APPEND tests astar multimodal_astar complexrestriction countryaccess graphbuilder graphparser
@@ -107,8 +111,6 @@ if(ENABLE_DATA_TOOLS)
     thor_worker timedep_paths timeparsing trivial_paths uniquenames util_mjolnir utrecht lua alternates)
   if(ENABLE_HTTP AND ENABLE_SERVICES)
     list(APPEND tests http_tiles)
-    # TODO: fix https://github.com/valhalla/valhalla/issues/3740
-    # list(APPEND tests http_tiles elevation_builder)
   endif()
 endif()
 
@@ -386,32 +388,12 @@ if(NOT WIN32)
 endif()
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/test/data)
-add_custom_command(OUTPUT test/data/sample/N00
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/sample/N00
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/sample/N40
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/samplegz/N40
-  COMMAND ${CMAKE_COMMAND} -E make_directory test/data/samplelz4/N40
+add_custom_command(OUTPUT test/data/service
   COMMAND ${CMAKE_COMMAND} -E make_directory test/data/service
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
   COMMENT "Creating test directories")
-add_custom_target(test_directories DEPENDS test/data/sample/N00)
+add_custom_target(test_directories DEPENDS test/data/service)
 set_target_properties(test_directories PROPERTIES FOLDER "Tests")
-
-set (source "${CMAKE_BINARY_DIR}/test/data/utrecht_tiles")
-set (destination "${CMAKE_BINARY_DIR}/test/data/tile_src")
-# TODO: fix https://github.com/valhalla/valhalla/issues/3740
-#set (elevationbuild_test "${CMAKE_BINARY_DIR}/test/data/elevationbuild/tile_dir")
-#add_custom_command(
-#        TARGET utrecht_tiles POST_BUILD
-#        COMMAND ${CMAKE_COMMAND} -E make_directory ${destination}
-#        COMMAND ${CMAKE_COMMAND} -E make_directory ${elevationbuild_test}
-#        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/test/data/elevation_dst"
-#        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/test/data/elevation_src"
-#        COMMAND ${CMAKE_COMMAND} -E copy_directory ${source} ${destination}
-#        COMMAND ${CMAKE_COMMAND} -E copy_directory ${source} ${elevationbuild_test}
-#        DEPENDS ${destination}
-#        COMMENT "tiles copied from ${source} to ${destination}"
-#)
 
 ## Test run targets
 foreach(test ${tests} ${cost_inline_tests} ${tyr_inline_tests})

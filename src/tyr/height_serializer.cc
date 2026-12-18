@@ -103,10 +103,10 @@ std::string serializeHeight(const Api& request,
   }
   // get the distances between the postings
   if (ranges.size()) {
-    serialize_range_height(writer, ranges, heights, precision, skadi::get_no_data_value());
+    serialize_range_height(writer, ranges, heights, precision, skadi::kNoDataValue);
   } // just the postings
   else {
-    serialize_height(writer, heights, precision, skadi::get_no_data_value());
+    serialize_height(writer, heights, precision, skadi::kNoDataValue);
   }
 
   if (request.options().has_id_case()) {

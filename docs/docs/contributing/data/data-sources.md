@@ -13,7 +13,7 @@ Please consider donating to the OSM Foundation to help cover the administration 
 
 ## Elevation data
 
-Valhalla uses terrain data for building elevation-influenced routes, such as for bicycles. You can find more about the license and attribution requirements for elevation data [here](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+Valhalla uses terrain data for building elevation-influenced routes, such as for bicycles. You can find more about the license and attribution requirements for elevation data [here](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) for the HGT tiles, and [here](https://mapterhorn.com/attribution) for Mapterhorn PMTiles, whose sources are licensed separately per region.
 
 ## Boost Timezone Data
 

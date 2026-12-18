@@ -9,11 +9,20 @@
 #include "skadi/sample.h"
 #include "test.h"
 
+#ifdef ENABLE_WEBP
+#include "pmtiles_writer.h"
+#endif
+#ifdef VALHALLA_TEST_TILE_SERVER
+#include "tile_server.h"
+#include "worker.h"
+#endif
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <limits>
 
@@ -265,7 +274,6 @@ TEST(Standalone, ElevationCompareToSkadi) {
       std::vector<float> elevation_along_edges;
       for (const auto& e : elevation->GetArray()) {
         elevation_along_edges.push_back(std::round(e.GetFloat() * 10) / 10);
-        std::cout << std::round(e.GetFloat() * 10) / 10 << std::endl;
       }
 
       result.Parse(height_json.c_str());
@@ -275,7 +283,6 @@ TEST(Standalone, ElevationCompareToSkadi) {
       std::vector<float> elevation_from_skadi;
       for (const auto& e : elevation->GetArray()) {
         elevation_from_skadi.push_back(std::round(e.GetFloat() * 10) / 10);
-        std::cout << std::round(e.GetFloat() * 10) / 10 << std::endl;
       }
 
       EXPECT_EQ(elevation_along_edges.size(), elevation_from_skadi.size());
@@ -293,7 +300,7 @@ TEST(Standalone, ElevationCompareToSkadi) {
        }) {
     std::string route_json;
     [[maybe_unused]] auto route =
-        gurka::do_action(valhalla::Options::route, map, {"S", "F"}, "bicycle", {}, {}, &route_json);
+        gurka::do_action(valhalla::Options::route, map, waypoints, "bicycle", {}, {}, &route_json);
     rapidjson::Document result;
     result.Parse(route_json.c_str());
 
@@ -539,8 +546,8 @@ TEST(Standalone, OsloTunnelJunctions) {
   const auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_oslo_tunnels",
                                      {{"additional_data.elevation", elevation_dir}});
 
-  skadi::sample dem(elevation_dir);
-  auto height_at = [&](const std::string& node) { return dem.get(map.nodes.at(node)); };
+  auto dem = skadi::sample::create(elevation_dir);
+  auto height_at = [&](const std::string& node) { return dem->get(map.nodes.at(node)); };
   float low = kRidge, high = 0.f;
   for (const auto& [portal, height] : portals) {
     EXPECT_NEAR(height_at(std::string(1, portal)), height, 1.) << portal;
@@ -574,3 +581,140 @@ TEST(Standalone, OsloTunnelJunctions) {
     }
   }
 }
+
+namespace {
+
+const std::string kSourcesDir = "test/data/gurka_elevation_sources";
+
+// 1 m per N47E010 post eastwards; linear in longitude, so bilinear HGT and Mercator samples are exact
+double terrain(double lng) {
+  return 100.0 + (lng - 10.0) * 3600.0;
+}
+
+std::string fresh_dir(const std::string& name) {
+  const std::string dir = kSourcesDir + "/" + name;
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir + "/hgt/N47");
+  return dir;
+}
+
+std::string write_hgt(const std::string& dir) {
+  std::string cell(3601 * 3601 * 2, '\0');
+  for (size_t i = 0; i < 3601 * 3601; ++i) {
+    const uint16_t h = 100 + i % 3601;
+    cell[2 * i] = char(h >> 8);
+    cell[2 * i + 1] = char(h & 0xff);
+  }
+  std::ofstream(dir + "/hgt/N47/N47E010.hgt", std::ios::binary) << cell;
+  return dir + "/hgt";
+}
+
+// stored node and edge elevation of a small map in N47E010 follow `terrain`
+gurka::map build_with_elevation(const std::string& dir,
+                                std::unordered_map<std::string, std::string> config) {
+  const auto layout = gurka::detail::map_to_coordinates(R"(
+    A-----B-----C
+          |
+          D-----E
+  )",
+                                                        300, {10.5, 47.5});
+  const gurka::ways ways = {{"AB", {{"highway", "primary"}}},
+                            {"BC", {{"highway", "primary"}}},
+                            {"BD", {{"highway", "residential"}}},
+                            {"DE", {{"highway", "residential"}}}};
+  config["mjolnir.max_concurrent_reader_users"] = "4";
+  auto map = gurka::buildtiles(layout, ways, {}, {}, dir + "/tiles", config);
+
+  const auto [west, east] = std::minmax({layout.at("A").lng(), layout.at("C").lng()});
+  baldr::GraphReader reader(map.config.get_child("mjolnir"));
+  size_t nodes = 0, edges = 0;
+  for (const auto& id : reader.GetTileSet()) {
+    auto tile = reader.GetGraphTile(id);
+    for (uint32_t i = 0; i < tile->header()->nodecount(); ++i, ++nodes) {
+      const auto ll = tile->get_node_ll(baldr::GraphId(id.tileid(), id.level(), i));
+      EXPECT_NEAR(tile->node(i)->elevation(), terrain(ll.lng()), baldr::kNodeElevationPrecision);
+    }
+    for (const auto& edge : tile->GetDirectedEdges()) {
+      const float mean = tile->edgeinfo(&edge).mean_elevation();
+      EXPECT_GE(mean, terrain(west) - baldr::kElevationBinSize / 2);
+      EXPECT_LE(mean, terrain(east) + baldr::kElevationBinSize / 2);
+      ++edges;
+    }
+  }
+  EXPECT_GT(nodes, 0u);
+  EXPECT_GT(edges, 0u);
+  return map;
+}
+
+void expect_height(const gurka::map& map) {
+  std::string request = R"({"height_precision":2,"shape":[)";
+  for (const auto& [name, ll] : map.nodes) {
+    request += std::format(R"({{"lat":{},"lon":{}}},)", ll.lat(), ll.lng());
+  }
+  request.back() = ']';
+  std::string json;
+  gurka::do_action(Options::height, map, request + "}", {}, &json);
+  rapidjson::Document response;
+  response.Parse(json.c_str());
+  const auto heights = rapidjson::get_child_optional(response, "/height");
+  ASSERT_TRUE(heights && heights->IsArray());
+  rapidjson::SizeType i = 0;
+  for (const auto& [name, ll] : map.nodes) {
+    EXPECT_NEAR((*heights)[i++].GetDouble(), terrain(ll.lng()), 0.01) << name;
+  }
+}
+
+} // namespace
+
+TEST(ElevationSources, LocalHgt) {
+  const auto dir = fresh_dir("local_hgt");
+  expect_height(build_with_elevation(dir, {{"additional_data.elevation", write_hgt(dir)}}));
+}
+
+#ifdef ENABLE_WEBP
+// z6 tile 33/22 holds the map; Mercator x is linear in longitude, so every row is the same
+std::string write_archive(const std::string& dir) {
+  const auto webp = test::terrarium_webp([](uint32_t px, uint32_t) {
+    return terrain((512 * 33 + px + 0.5) * 360.0 / (512 * 64) - 180.0);
+  });
+  std::ofstream(dir + "/elevation.pmtiles", std::ios::binary)
+      << test::write_pmtiles({{{6, 33, 22}, webp}});
+  return dir + "/elevation.pmtiles";
+}
+
+TEST(ElevationSources, LocalPmtiles) {
+  const auto dir = fresh_dir("local_pmtiles");
+  // an existing local archive wins over the URL
+  expect_height(
+      build_with_elevation(dir, {{"additional_data.elevation", write_archive(dir)},
+                                 {"additional_data.elevation_url", "http://127.0.0.1:1/x.pmtiles"}}));
+}
+#endif
+
+#ifdef VALHALLA_TEST_TILE_SERVER
+void serve(const std::string& url, const std::string& dir, const std::string& archive) {
+  test_tile_server_t server;
+  server.set_url(url);
+  server.start(dir, archive, zmq_context());
+}
+
+TEST(ElevationSources, RemoteHgt) {
+  const auto dir = fresh_dir("remote_hgt");
+  serve("127.0.0.1:28007", write_hgt(dir), "");
+  std::filesystem::create_directories(dir + "/fetched");
+  const auto map = build_with_elevation(dir, {{"additional_data.elevation", dir + "/fetched"},
+                                              {"additional_data.elevation_url",
+                                               "http://127.0.0.1:28007/route-tile/v1/{tilePath}"}});
+  EXPECT_TRUE(std::filesystem::exists(dir + "/fetched/N47/N47E010.hgt"));
+  expect_height(map);
+}
+
+#ifdef ENABLE_WEBP
+TEST(ElevationSources, RemotePmtiles) {
+  const auto dir = fresh_dir("remote_pmtiles");
+  serve("127.0.0.1:28008", "", write_archive(dir));
+  build_with_elevation(dir, {{"additional_data.elevation_url",
+                              "http://127.0.0.1:28008/route-tar/elevation.pmtiles"}});
+}
+#endif
+#endif
