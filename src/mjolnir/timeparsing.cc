@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 using namespace valhalla::baldr;
@@ -29,12 +30,13 @@ enum class TokenKind : uint8_t {
   kComma,
   kSemicolon,
   kPlus,
-  kAlways,   // 24/7
-  kHoliday,  // PH or SH
-  kSunEvent, // sunrise, sunset, dawn or dusk
-  kOff,      // off or closed
-  kNoise,    // filler words like "and", skipped entirely
-  kUnknown,  // anything else, e.g. a `weight>3.5` qualifier, skipped within a rule
+  kAlways,    // 24/7
+  kHoliday,   // PH or SH
+  kSunEvent,  // sunrise, sunset, dawn or dusk
+  kOff,       // off or closed
+  kQualifier, // a condition that isn't about time, e.g. wet or the weight of `weight>3.5`
+  kNoise,     // filler words like "and", skipped entirely
+  kUnknown,   // anything else, e.g. the `>` of `weight>3.5`, skipped within a rule
   kEnd,
 };
 
@@ -79,17 +81,27 @@ const std::unordered_map<std::string_view, Token> kWords = {
     {"and", {TokenKind::kNoise, 0}},
 };
 
+// Conditions of the OSM conditional restrictions scheme that aren't about time
+const std::unordered_set<std::string_view> kQualifiers = {
+    "wet",   "snow",  "weight",    "axleload",    "height",   "length",
+    "width", "axles", "occupants", "destination", "delivery",
+};
+
 // Recognizes a word of the condition regardless of its case
 Token word_token(std::string_view word) {
-  // longest recognized word is "wednesday"
-  char buffer[10];
+  // longest recognized word is "destination"
+  char buffer[12];
   if (word.size() >= sizeof(buffer)) {
     return {TokenKind::kUnknown, 0};
   }
   std::transform(word.begin(), word.end(), buffer, [](char c) { return std::tolower(c); });
 
-  auto found = kWords.find(std::string_view(buffer, word.size()));
-  return found != kWords.end() ? found->second : Token{TokenKind::kUnknown, 0};
+  const std::string_view lower(buffer, word.size());
+  auto found = kWords.find(lower);
+  if (found != kWords.end()) {
+    return found->second;
+  }
+  return Token{kQualifiers.contains(lower) ? TokenKind::kQualifier : TokenKind::kUnknown, 0};
 }
 
 std::vector<Token> tokenize(std::string_view str) {
@@ -219,7 +231,8 @@ uint8_t dow_mask_bit(int32_t dow) {
 }
 
 // A rule either parses in full, uses something TimeDomain can't represent (years, sun
-// events, semantic inversion with "off"), or is not a valid time condition at all
+// events, semantic inversion with "off", weather or vehicle properties without a time), or is
+// not a valid time condition at all
 enum class RuleResult : uint8_t { kOk, kUnsupported, kFailed };
 
 // The parse position within the token stream, shared by the rule parsing functions below
@@ -307,7 +320,8 @@ bool starts_dates(const TokenCursor& t, size_t ahead = 0) {
 // 20:00-06:00`, or a holiday. Skipping them leaves the rule covering more than the tag says
 bool is_ignorable(const TokenCursor& t, size_t ahead = 0) {
   const TokenKind kind = t.kind(ahead);
-  return kind == TokenKind::kUnknown || kind == TokenKind::kNumber || kind == TokenKind::kHoliday;
+  return kind == TokenKind::kUnknown || kind == TokenKind::kNumber || kind == TokenKind::kHoliday ||
+         kind == TokenKind::kQualifier;
 }
 
 RuleResult parse_date_point(TokenCursor& t, DatePoint& point, bool expect_month) {
@@ -550,6 +564,7 @@ RuleResult parse_rule(TokenCursor& t, std::vector<uint64_t>& time_domains) {
   Weekdays weekdays;
   std::vector<DateRange> dates;
   std::vector<TimeRange> times;
+  bool qualified = false;
   // dates and weekdays come in either order, e.g. Su,Mo Jul 16-Sep 04
   while (true) {
     RuleResult result;
@@ -567,6 +582,7 @@ RuleResult parse_rule(TokenCursor& t, std::vector<uint64_t>& time_domains) {
       continue;
     } else if (is_ignorable(t) || (t.kind() == TokenKind::kComma && is_ignorable(t, 1))) {
       // a comma inside a run of them is part of the same list, e.g. `motorcar,moped Mo-Sa 07:30`
+      qualified |= t.kind() == TokenKind::kQualifier;
       ++t.pos;
       continue;
     } else {
@@ -609,7 +625,8 @@ RuleResult parse_rule(TokenCursor& t, std::vector<uint64_t>& time_domains) {
   }
 
   if (dates.empty() && times.empty() && weekdays.dow == 0) {
-    return RuleResult::kFailed;
+    // valid tagging such as `wet` or `weight>7.5`, just not about time
+    return qualified ? RuleResult::kUnsupported : RuleResult::kFailed;
   }
 
   if (!at_rule_end(t)) {
