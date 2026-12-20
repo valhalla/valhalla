@@ -371,6 +371,9 @@ message Costing {
     oneof has_use_curvature {
       float use_curvature = 100;
     }
+    oneof has_uncontrolled_crossing_penalty {
+      float uncontrolled_crossing_penalty = 101;
+    }
   }
 
   oneof has_options {
