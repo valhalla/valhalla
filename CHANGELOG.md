@@ -18,7 +18,7 @@
    * CHANGED: Faster `DoubleBucketQueue::clear()` [#6589](https://github.com/valhalla/valhalla/pull/6589)
    * CHANGED: Faster untagged OSM Nodes parsing [#6593](https://github.com/valhalla/valhalla/pull/6593)
    * ADDED: Indonesian (`id-ID`) narrative language [#6596](https://github.com/valhalla/valhalla/pull/6596)
-   * ADDED: `uncontrolled_crossing_penalty` costing option for auto, bus and taxi [#6630](https://github.com/valhalla/valhalla/issues/6630)
+   * ADDED: `uncontrolled_crossing_penalty` costing option for auto, bus and taxi [#6631](https://github.com/valhalla/valhalla/pull/6631)
    * ADDED: Per-direction destination-only [#6551](https://github.com/valhalla/valhalla/pull/6551)
    * CHANGED: allocate `EdgeStatus` arrays in blocks on first use to cut CostMatrix memory [#6606](https://github.com/valhalla/valhalla/pull/6606)
 
