@@ -185,21 +185,23 @@ struct EdgeMetadata {
   const baldr::DirectedEdge* edge;
   baldr::GraphId edge_id;
   EdgeStatusInfo* edge_status;
+  // a node's edges can span two blocks, so each step indexes the tile again
+  EdgeStatusTile* tile_status = nullptr;
 
   inline static EdgeMetadata make(const baldr::GraphId& node,
                                   const baldr::NodeInfo* nodeinfo,
                                   const baldr::graph_tile_ptr& tile,
                                   EdgeStatus& edge_status_) {
     baldr::GraphId edge_id = {node.tileid(), node.level(), nodeinfo->edge_index()};
-    EdgeStatusInfo* edge_status = edge_status_.GetPtr(edge_id, tile);
+    EdgeStatusTile& tile_status = edge_status_.GetTile(edge_id, tile);
     const baldr::DirectedEdge* directededge = tile->directededge(edge_id);
-    return {directededge, edge_id, edge_status};
+    return {directededge, edge_id, &tile_status[edge_id.id()], &tile_status};
   }
 
   inline EdgeMetadata& operator++() {
     ++edge;
     ++edge_id;
-    ++edge_status;
+    edge_status = &(*tile_status)[edge_id.id()];
     return *this;
   }
 

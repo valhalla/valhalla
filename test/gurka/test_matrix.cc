@@ -210,7 +210,8 @@ public:
                       const EdgeLabel& /*pred*/,
                       const graph_tile_ptr& /*tile*/,
                       const std::function<baldr::LimitedGraphReader()>& /*reader_getter*/,
-                      const bool /*edge_destonly*/) const override {
+                      const bool /*edge_destonly*/,
+                      const bool /*skip_destonly_penalty*/) const override {
     return {5.0f, 5.0f};
   }
 
@@ -223,7 +224,8 @@ public:
                              const std::function<baldr::LimitedGraphReader()>& /*reader_getter*/,
                              const bool /*has_measured_speed*/,
                              const InternalTurn /*internal_turn*/,
-                             const bool /*opp_edge_destonly*/) const override {
+                             const bool /*opp_edge_destonly*/,
+                             const bool /*skip_destonly_penalty*/) const override {
     return {5.0f, 5.0f};
   }
 

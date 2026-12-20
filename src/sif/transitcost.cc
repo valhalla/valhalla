@@ -188,6 +188,8 @@ public:
    * @param  pred          Predecessor edge information.
    * @param  tile          Pointer to the graph tile containing the to edge.
    * @param  reader_getter Functor that facilitates access to a limited version of the graph reader
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return Returns the cost and time (seconds)
    */
   virtual Cost TransitionCost(const baldr::DirectedEdge* edge,
@@ -195,7 +197,8 @@ public:
                               const EdgeLabel& pred,
                               const graph_tile_ptr& tile,
                               const std::function<baldr::LimitedGraphReader()>& reader_getter,
-                              const bool edge_destonly) const override;
+                              const bool edge_destonly,
+                              const bool skip_destonly_penalty) const override;
 
   /**
    * Returns the transfer cost between 2 transit stops.
@@ -596,7 +599,8 @@ Cost TransitCost::TransitionCost(const baldr::DirectedEdge* edge,
                                  const EdgeLabel& pred,
                                  const graph_tile_ptr& /*tile*/,
                                  const std::function<baldr::LimitedGraphReader()>& /*reader_getter*/,
-                                 const bool /*edge_destonly*/) const {
+                                 const bool /*edge_destonly*/,
+                                 const bool /*skip_destonly_penalty*/) const {
   if (pred.mode() == TravelMode::kPedestrian) {
     // Apply any mode-based penalties when boarding transit
     // Do we want any time cost to board?
