@@ -58,7 +58,7 @@ Mapterhorn data is at `https://download.mapterhorn.com/`, listed in [`download_u
 
 Valhalla samples each point at the highest zoom the archive has there, up to `additional_data.elevation_max_zoom` (13 by default, see [Choosing a max zoom](#choosing-a-max-zoom)).
 
-Tile builds can also read an archive remotely through `additional_data.elevation_url`. Elevation tiles are fetched with HTTP range requests, so set `mjolnir.max_concurrent_reader_users` (default 1) to the number of build threads. A local archive is better for anything but a one-off regional build: remote tiles are only cached in memory, so a build fetches them again after they are evicted, and every build starts over.
+Tile builds can also read an archive remotely through `additional_data.elevation_url`. Elevation tiles are fetched with HTTP range requests, so set `mjolnir.max_concurrent_reader_users` (default 1) to the number of build threads. A local archive is better for anything but a one-off regional build: remote tiles are only cached in memory (`additional_data.elevation_cache_size`, 1 GiB by default), so a build fetches them again after they are evicted, and every build starts over.
 
 ### Planet archive (z12)
 
@@ -125,7 +125,7 @@ The table below comes from Switzerland, where the terrain is steep enough for el
 | 14                   | 3.3 m              | 2.6 GB                 | 0.17 m          | 0.14%       | 3.1x                 |
 | 15                   | 1.6 m              | 10 GB                  | 0.16 m          | 0.14%       | 7.8x                 |
 
-Elevation error is the mean difference from the LiDAR data at points 30 m apart along the routes, and slope error is the same over 90 m stretches. Build times are relative to z12. For comparison, the HGT tiles are off by 4.0 m and 3.0%.
+Elevation error is the mean difference from the LiDAR data at points 30 m apart along the routes, and slope error is the same over 90 m stretches. Build times are relative to z12 with the default 1 GiB `additional_data.elevation_cache_size`; raise it for higher zooms, which need four times as many tiles per level. For comparison, the HGT tiles are off by 4.0 m and 3.0%.
 
 Higher zooms add little on most roads, because Valhalla stores road elevation at most every 32 m. Roads next to steep terrain are the exception: on [a road between the Walensee and a cliff](https://www.openstreetmap.org/way/80574280), z14 cuts the z13 error by more than half.
 

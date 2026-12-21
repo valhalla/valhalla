@@ -188,6 +188,7 @@ config = {
         "elevation_url": Optional(str),
         "elevation_url_user_pw": Optional(str),
         "elevation_max_zoom": 13,
+        "elevation_cache_size": 1073741824,
     },
     "loki": {
         "actions": [
@@ -535,6 +536,7 @@ help_text = {
         "elevation_url": "Http location to read elevations from. this address is used if elevation tiles were not found in the elevation directory. Ex.: http://<your_valhalla_tile_server_host>:<your_valhalla_tile_server_port>/some/Optional/path/{tilePath}?some=Optional&query=params. Valhalla will look for the {tilePath} portion of the url and fill this out with an elevation path when it makes a request for that particular elevation. A URL without {tilePath} is a PMTiles archive",
         "elevation_url_user_pw": 'User & password for HTTP basic auth in the form of "user:password"',
         "elevation_max_zoom": "Highest zoom to sample from a .pmtiles elevation archive",
+        "elevation_cache_size": "Number of bytes used to cache elevation data in memory, shared by the tile build threads and per loki worker for /height",
     },
     "loki": {
         "actions": "Comma separated list of allowable actions for the service, one or more of: locate, route, height, optimized_route, isochrone, trace_route, trace_attributes, transit_available, expansion, centroid, status, tile",

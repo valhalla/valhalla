@@ -23,7 +23,16 @@ using namespace valhalla::loki;
 
 namespace {
 constexpr std::string_view kDefaultMaxAge = "1800";
+
+// /height reads only local elevation data
+std::unique_ptr<skadi::sample> local_sample(const boost::property_tree::ptree& config) {
+  boost::property_tree::ptree local;
+  if (auto data = config.get_child_optional("additional_data")) {
+    local.put_child("additional_data", *data).erase("elevation_url");
+  }
+  return skadi::sample::create(local);
 }
+} // namespace
 
 namespace valhalla {
 namespace loki {
@@ -323,9 +332,7 @@ loki_worker_t::loki_worker_t(const boost::property_tree::ptree& config,
       max_contour_min(config.get<size_t>("service_limits.isochrone.max_time_contour")),
       max_contour_km(config.get<size_t>("service_limits.isochrone.max_distance_contour")),
       max_trace_shape(config.get<size_t>("service_limits.trace.max_shape")),
-      sample(skadi::sample::create(config.get<std::string>("additional_data.elevation", ""),
-                                   config.get<uint8_t>("additional_data.elevation_max_zoom",
-                                                       skadi::kDefaultElevationMaxZoom))),
+      sample(local_sample(config)),
       max_elevation_shape(config.get<size_t>("service_limits.skadi.max_shape")),
       min_resample(config.get<float>("service_limits.skadi.min_resample")),
       allow_hard_exclusions(config.get<bool>("service_limits.allow_hard_exclusions", false)),

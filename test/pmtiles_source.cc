@@ -262,12 +262,12 @@ TEST(PmtilesSource, MaxZoomCapsSampledZoom) {
   const double z18 = oracle(n.all, n.inside.lng(), n.inside.lat());
   ASSERT_NE(z12, z18);
   for (uint8_t cap : {12, 13, 17}) {
-    pmtiles_source s(memory(n.archive), kDefaultCacheBytes, cap);
+    pmtiles_source s(memory(n.archive), kDefaultElevationCacheSize, cap);
     EXPECT_NEAR(s.get(n.inside), z12, 1e-9) << cap;
   }
-  pmtiles_source s(memory(n.archive), kDefaultCacheBytes, 40);
+  pmtiles_source s(memory(n.archive), kDefaultElevationCacheSize, 40);
   EXPECT_NEAR(s.get(n.inside), z18, 1e-9);
-  EXPECT_THROW(pmtiles_source(memory(n.archive), kDefaultCacheBytes, 11), std::runtime_error);
+  EXPECT_THROW(pmtiles_source(memory(n.archive), kDefaultElevationCacheSize, 11), std::runtime_error);
 }
 
 TEST(PmtilesSource, ConfigMaxZoom) {
@@ -280,10 +280,8 @@ TEST(PmtilesSource, ConfigMaxZoom) {
   boost::property_tree::ptree config;
   config.put("additional_data.elevation", path);
   EXPECT_NEAR(skadi::sample::create(config)->get(n.inside), z12, 1e-9);
-  EXPECT_NEAR(skadi::sample::create(path)->get(n.inside), z12, 1e-9);
   config.put("additional_data.elevation_max_zoom", 18);
   EXPECT_NEAR(skadi::sample::create(config)->get(n.inside), z18, 1e-9);
-  EXPECT_NEAR(skadi::sample::create(path, 18)->get(n.inside), z18, 1e-9);
   // out of uint8_t range falls back to the default
   for (int bad : {-1, 300}) {
     config.put("additional_data.elevation_max_zoom", bad);

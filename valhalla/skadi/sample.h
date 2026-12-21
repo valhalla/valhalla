@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <memory>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace valhalla {
@@ -18,6 +17,9 @@ namespace skadi {
 constexpr double kNoDataValue = -32768;
 // highest PMTiles zoom sampled unless `additional_data.elevation_max_zoom` sets another
 constexpr uint8_t kDefaultElevationMaxZoom = 13;
+// bytes of elevation data cached per sample unless `additional_data.elevation_cache_size` sets
+// another
+constexpr size_t kDefaultElevationCacheSize = size_t(1024) * 1024 * 1024;
 
 // Elevation at points; implementations are thread-safe
 class sample {
@@ -28,13 +30,6 @@ public:
    * @param[in] config  Configuration settings
    */
   static std::unique_ptr<sample> create(const boost::property_tree::ptree& config);
-
-  /**
-   * @param[in] data_source  HGT directory or `.pmtiles` file from which to sample
-   * @param[in] max_zoom     highest zoom of a `.pmtiles` file to sample
-   */
-  static std::unique_ptr<sample> create(const std::string& data_source,
-                                        uint8_t max_zoom = kDefaultElevationMaxZoom);
 
   virtual ~sample() = default;
 

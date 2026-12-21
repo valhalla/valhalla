@@ -32,7 +32,8 @@ class hgt_source final : public sample {
 public:
   explicit hgt_source(const std::string& data_source,
                       std::unique_ptr<baldr::tile_getter_t> remote_loader = nullptr,
-                      std::string url = "");
+                      std::string url = "",
+                      size_t cache_bytes = kDefaultElevationCacheSize);
   ~hgt_source() override;
 
   double get(const midgard::PointLL& coord) override;

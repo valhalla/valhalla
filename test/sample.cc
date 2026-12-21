@@ -304,7 +304,13 @@ TEST_F(HgtSource, GetAllAcrossCells) {
     EXPECT_EQ(single.get(points[i]), all[i]) << i;
   }
   EXPECT_TRUE(batch.get_all({}).empty());
-  EXPECT_EQ(skadi::sample::create("test/data/no_such_dir")->get(PointLL(0, 0)), skadi::kNoDataValue);
+  EXPECT_EQ(skadi::sample::create(elevation_config("test/data/no_such_dir"))->get(PointLL(0, 0)),
+            skadi::kNoDataValue);
+
+  // a cache too small to keep a cell still samples correctly
+  auto uncached = elevation_config(dir_);
+  uncached.put("additional_data.elevation_cache_size", 1);
+  EXPECT_EQ(skadi::sample::create(uncached)->get_all(points), all);
 }
 
 TEST_F(HgtSource, FetchesMissingCellOnce) {

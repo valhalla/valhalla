@@ -28,7 +28,6 @@ constexpr size_t HGT_BYTES = sizeof(int16_t) * HGT_PIXELS;
 constexpr int16_t NO_DATA_HIGH = 16384;
 constexpr int16_t NO_DATA_LOW = -16384;
 constexpr size_t TILE_COUNT = 180 * 360;
-constexpr size_t CACHED_CELLS = 50;
 
 // macro is faster than inline function for this...
 #define out_of_range(v) v > NO_DATA_HIGH || v < NO_DATA_LOW
@@ -229,8 +228,9 @@ public:
 
 hgt_source::hgt_source(const std::string& data_source,
                        std::unique_ptr<baldr::tile_getter_t> remote_loader,
-                       std::string url)
-    : cells_(CACHED_CELLS * HGT_BYTES), data_source_(data_source), url_(std::move(url)),
+                       std::string url,
+                       size_t cache_bytes)
+    : cells_(cache_bytes), data_source_(data_source), url_(std::move(url)),
       remote_loader_(std::move(remote_loader)) {
   while (data_source_.size() && data_source_.back() == std::filesystem::path::preferred_separator) {
     data_source_.pop_back();

@@ -546,7 +546,7 @@ TEST(Standalone, OsloTunnelJunctions) {
   const auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_oslo_tunnels",
                                      {{"additional_data.elevation", elevation_dir}});
 
-  auto dem = skadi::sample::create(elevation_dir);
+  auto dem = skadi::sample::create(map.config);
   auto height_at = [&](const std::string& node) { return dem->get(map.nodes.at(node)); };
   float low = kRidge, high = 0.f;
   for (const auto& [portal, height] : portals) {
