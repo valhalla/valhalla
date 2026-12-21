@@ -157,6 +157,36 @@ TEST(Polyline2, TestGeneralizeSimplification) {
   }
 }
 
+TEST(Polyline2, SelfIntersectionsOnShortPolylines) {
+  Polyline2<Point2> line;
+  EXPECT_TRUE(line.GetSelfIntersections().empty());
+  line.Add({0, 0});
+  EXPECT_TRUE(line.GetSelfIntersections().empty());
+  line.Add({2, 0});
+  EXPECT_TRUE(line.GetSelfIntersections().empty());
+  line.Add({2, 2});
+  EXPECT_TRUE(line.GetSelfIntersections().empty());
+}
+
+TEST(Polyline2, FirstAndLastSegmentsCross) {
+  Polyline2<Point2> line{{{0, 0}, {2, 2}, {0, 2}, {2, 0}}};
+  EXPECT_EQ(line.GetSelfIntersections(), (std::vector<Point2>{{1, 1}}));
+}
+
+TEST(Polyline2, LastSegmentCrossesMultipleSegments) {
+  Polyline2<Point2> line{{{0, 0}, {0, 4}, {2, 4}, {2, 0}, {4, 0}, {4, 2}, {-2, 2}}};
+  EXPECT_EQ(line.GetSelfIntersections(), (std::vector<Point2>{{0, 2}, {2, 2}}));
+}
+
+TEST(Polyline2, ClosedPolylineSelfIntersections) {
+  Polyline2<PointLL> square{{{0, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}}};
+  EXPECT_TRUE(square.GetSelfIntersections().empty());
+
+  // The closing segment crosses the second segment and shares a vertex with the first.
+  Polyline2<PointLL> bow_tie{{{0, 0}, {2, 0}, {0, 2}, {2, 2}, {0, 0}}};
+  EXPECT_EQ(bow_tie.GetSelfIntersections(), (std::vector<PointLL>{{1, 1}}));
+}
+
 TEST(Polyline2, PeuckerSelfIntersectionTest1) {
   // These are real-world coordinates pulled off an isochrone polygon with gen_factor=0.
   // Using the raw Douglas-Peucker algorithm results in a self-intersection (using a
