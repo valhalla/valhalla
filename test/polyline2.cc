@@ -2,6 +2,7 @@
 #include "midgard/point2.h"
 #include "midgard/pointll.h"
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -160,22 +161,20 @@ TEST(Polyline2, TestGeneralizeSimplification) {
 TEST(Polyline2, SelfIntersectionsOnShortPolylines) {
   Polyline2<Point2> line;
   EXPECT_TRUE(line.GetSelfIntersections().empty());
-  line.Add({0, 0});
-  EXPECT_TRUE(line.GetSelfIntersections().empty());
-  line.Add({2, 0});
-  EXPECT_TRUE(line.GetSelfIntersections().empty());
-  line.Add({2, 2});
-  EXPECT_TRUE(line.GetSelfIntersections().empty());
+  for (const auto& point : {Point2{0, 0}, Point2{2, 0}, Point2{2, 2}}) {
+    line.Add(point);
+    EXPECT_TRUE(line.GetSelfIntersections().empty()) << line.pts().size() << " points";
+  }
 }
 
 TEST(Polyline2, FirstAndLastSegmentsCross) {
   Polyline2<Point2> line{{{0, 0}, {2, 2}, {0, 2}, {2, 0}}};
-  EXPECT_EQ(line.GetSelfIntersections(), (std::vector<Point2>{{1, 1}}));
+  EXPECT_THAT(line.GetSelfIntersections(), testing::ElementsAre(Point2(1, 1)));
 }
 
 TEST(Polyline2, LastSegmentCrossesMultipleSegments) {
   Polyline2<Point2> line{{{0, 0}, {0, 4}, {2, 4}, {2, 0}, {4, 0}, {4, 2}, {-2, 2}}};
-  EXPECT_EQ(line.GetSelfIntersections(), (std::vector<Point2>{{0, 2}, {2, 2}}));
+  EXPECT_THAT(line.GetSelfIntersections(), testing::UnorderedElementsAre(Point2(0, 2), Point2(2, 2)));
 }
 
 TEST(Polyline2, ClosedPolylineSelfIntersections) {
@@ -184,7 +183,7 @@ TEST(Polyline2, ClosedPolylineSelfIntersections) {
 
   // The closing segment crosses the second segment and shares a vertex with the first.
   Polyline2<PointLL> bow_tie{{{0, 0}, {2, 0}, {0, 2}, {2, 2}, {0, 0}}};
-  EXPECT_EQ(bow_tie.GetSelfIntersections(), (std::vector<PointLL>{{1, 1}}));
+  EXPECT_THAT(bow_tie.GetSelfIntersections(), testing::ElementsAre(PointLL(1, 1)));
 }
 
 TEST(Polyline2, PeuckerSelfIntersectionTest1) {

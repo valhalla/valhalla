@@ -52,17 +52,15 @@ typename coord_t::value_type Polyline2<coord_t>::Length(const container_t& pts) 
  */
 template <typename coord_t> std::vector<coord_t> Polyline2<coord_t>::GetSelfIntersections() {
   std::vector<coord_t> intersections;
-  // Index segments by their endpoints and skip the adjacent segment at i + 1.
-  for (size_t i = 1; i + 2 < pts_.size(); ++i) {
-    const LineSegment2<coord_t> first(pts_[i - 1], pts_[i]);
-    for (size_t j = i + 2; j < pts_.size(); ++j) {
-      // The first and last segments of a closed polyline are also adjacent.
-      if (i == 1 && j + 1 == pts_.size() && pts_.front() == pts_.back()) {
-        continue;
-      }
-      const LineSegment2<coord_t> second(pts_[j - 1], pts_[j]);
+  const auto n = pts_.size();
+  for (size_t i = 1; i + 2 < n; ++i) {
+    const LineSegment2<coord_t> segment(pts_[i - 1], pts_[i]);
+    // The first and last segments are also adjacent on a closed polyline.
+    const bool skip_last = i == 1 && pts_.front() == pts_.back();
+    const auto end = skip_last ? n - 1 : n;
+    for (size_t j = i + 2; j < end; ++j) {
       coord_t intersection;
-      if (first.Intersect(second, intersection)) {
+      if (segment.Intersect({pts_[j - 1], pts_[j]}, intersection)) {
         intersections.push_back(intersection);
       }
     }
