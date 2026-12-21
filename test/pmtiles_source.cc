@@ -1,3 +1,4 @@
+#include "midgard/constants.h"
 #include "pmtiles_writer.h"
 #include "skadi/sample.h"
 #include "src/skadi/pmtiles_source.h"
@@ -9,7 +10,6 @@
 #include <cmath>
 #include <limits>
 #include <map>
-#include <numbers>
 #include <random>
 #include <stdexcept>
 #include <thread>
@@ -55,19 +55,21 @@ TEST(PmtilesSource, RejectsBadArchives) {
 
 namespace {
 
+constexpr double kMaxMercatorLat = 85.0511287798066;
+
 // global pixel of a point and the lon/lat of a global pixel, written independently of mercator.h
 std::pair<double, double> to_pixel(double lon, double lat, uint8_t z) {
   const double world = 512.0 * std::ldexp(1.0, z);
-  const double phi = lat * (std::numbers::pi / 180.0);
+  const double phi = lat * midgard::kRadPerDegD;
   return {(lon + 180.0) / 360.0 * world,
-          (1.0 - std::asinh(std::tan(phi)) / std::numbers::pi) / 2.0 * world};
+          (1.0 - std::asinh(std::tan(phi)) / midgard::kPiD) / 2.0 * world};
 }
 
 PointLL to_lonlat(double gx, double gy, uint8_t z) {
   const double world = 512.0 * std::ldexp(1.0, z);
   const double lon = gx / world * 360.0 - 180.0;
   const double lat =
-      std::atan(std::sinh(std::numbers::pi * (1.0 - 2.0 * gy / world))) * 180.0 / std::numbers::pi;
+      std::atan(std::sinh(midgard::kPiD * (1.0 - 2.0 * gy / world))) * midgard::kDegPerRadD;
   return {lon, lat};
 }
 
@@ -103,9 +105,6 @@ struct layout {
 double oracle(const layout& l, double lon, double lat, int* zoom = nullptr) {
   if (zoom) {
     *zoom = -1;
-  }
-  if (!(std::abs(lat) <= 85.0511287798066) || !(std::abs(lon) <= 360.0)) {
-    return kNoDataValue;
   }
   for (int z = l.max_zoom; z >= l.min_zoom; --z) {
     const auto [x, y] = to_pixel(lon, lat, uint8_t(z));
@@ -283,15 +282,7 @@ TEST(PmtilesSource, MatchesOracle) {
   for (double gx : {wrap - 0.7, wrap - 0.5, wrap - 0.3, 0.0, 0.2, 0.5}) {
     pts.push_back({to_lonlat(gx, row, 12), 12});
   }
-  const double nan = std::numeric_limits<double>::quiet_NaN();
   for (const PointLL& p : std::vector<PointLL>{{0.0, 0.0},
-                                               {8.5, 86.0},
-                                               {8.5, -86.0},
-                                               {8.5, 85.06},
-                                               {nan, 47.0},
-                                               {8.5, nan},
-                                               {400.0, 47.0},
-                                               {-400.0, 47.0},
                                                {w.min_lon - 1e-4, (w.min_lat + w.max_lat) / 2},
                                                {(w.min_lon + w.max_lon) / 2, w.max_lat + 1e-4}}) {
     pts.push_back({p, -1});
@@ -338,6 +329,52 @@ TEST(PmtilesSource, MatchesOracle) {
   // half a pixel below the void tile's top border the valid row above carries the whole weight
   const PointLL above = to_lonlat(512.0 * v.x + 200.5, 512.0 * v.y + 0.25, 12);
   EXPECT_NEAR(s.get(above), height({12, v.x, v.y - 1}, 200, 511), 1e-6);
+}
+
+TEST(PmtilesSource, NoDataOutsideMercatorRange) {
+  // tiles where out-of-range points would land if they were clamped or wrapped instead
+  const auto [px, py] = to_pixel(8.5, -17.0, 12);
+  const uint32_t column = uint32_t(px / 512), row = uint32_t(py / 512);
+  layout l;
+  for (const tile_key& k :
+       std::vector<tile_key>{{12, column, 0}, {12, column, 4095}, {12, 0, row}, {12, 4095, row}}) {
+    l.add(k);
+  }
+  std::vector<test::pmtiles_tile> tiles;
+  for (const auto& [packed, t] : l.tiles) {
+    tiles.push_back({t.key, encode_tile(t)});
+  }
+  pmtiles_source s(memory(test::write_pmtiles(tiles)));
+
+  const std::vector<PointLL> valid{{8.5, kMaxMercatorLat},
+                                   {8.5, -kMaxMercatorLat},
+                                   {180.0, -17.0},
+                                   {-180.0, -17.0}};
+  for (const PointLL& p : valid) {
+    EXPECT_NE(s.get(p), kNoDataValue) << p.lng() << "," << p.lat();
+  }
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const std::vector<PointLL> invalid{{8.5, std::nextafter(kMaxMercatorLat, 90.0)},
+                                     {8.5, std::nextafter(-kMaxMercatorLat, -90.0)},
+                                     {std::nextafter(180.0, 181.0), -17.0},
+                                     {std::nextafter(-180.0, -181.0), -17.0},
+                                     {nan, -17.0},
+                                     {8.5, nan}};
+  for (const PointLL& p : invalid) {
+    EXPECT_EQ(s.get(p), kNoDataValue) << p.lng() << "," << p.lat();
+  }
+
+  // big enough for get_all to group the batch by tile
+  std::vector<PointLL> batch;
+  for (int i = 0; i < 3; ++i) {
+    batch.insert(batch.end(), valid.begin(), valid.end());
+    batch.insert(batch.end(), invalid.begin(), invalid.end());
+  }
+  std::shuffle(batch.begin(), batch.end(), std::mt19937(11));
+  const auto got = s.get_all(batch);
+  for (size_t i = 0; i < batch.size(); ++i) {
+    EXPECT_EQ(got[i], s.get(batch[i])) << i;
+  }
 }
 
 TEST(PmtilesSource, CorruptTileThrows) {

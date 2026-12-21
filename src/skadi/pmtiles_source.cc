@@ -1,4 +1,5 @@
 #include "pmtiles_source.h"
+#include "midgard/constants.h"
 
 #include <webp/decode.h>
 
@@ -6,7 +7,6 @@
 #include <array>
 #include <cmath>
 #include <limits>
-#include <numbers>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -35,15 +35,16 @@ struct global_pixel {
   double y = 0;
 };
 
-// nullopt beyond kMaxMercatorLat (no data there, not clamped) and for |lon| > 360 or NaN
+// nullopt beyond kMaxMercatorLat (no data there, not clamped) and for |lon| > 180 or NaN
 std::optional<global_pixel> to_global_pixel(double lon, double lat, uint8_t z) {
-  if (!(std::abs(lat) <= kMaxMercatorLat) || !(std::abs(lon) <= 360.0) || z > kMaxMercatorZoom) {
+  if (std::isnan(lat) || std::isnan(lon) || std::abs(lat) > kMaxMercatorLat ||
+      std::abs(lon) > 180.0 || z > kMaxMercatorZoom) {
     return std::nullopt;
   }
   const double world = double(kTileSize) * double(uint64_t(1) << z);
-  const double phi = lat * (std::numbers::pi / 180.0);
+  const double phi = lat * midgard::kRadPerDegD;
   return global_pixel{(lon + 180.0) / 360.0 * world,
-                      (1.0 - std::asinh(std::tan(phi)) / std::numbers::pi) / 2.0 * world};
+                      (1.0 - std::asinh(std::tan(phi)) / midgard::kPiD) / 2.0 * world};
 }
 
 // Exact: zooms differ by a power of two.
