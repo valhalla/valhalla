@@ -23,6 +23,8 @@ struct pmtiles_writer_options {
       valhalla::skadi::pmtiles_compression::kNone;
   // 0 keeps every entry in the root, otherwise entries go into leaves of this many entries
   size_t leaf_entries = 0;
+  // zero bytes between the header and the root directory
+  size_t root_padding = 0;
 };
 
 struct pmtiles_tile {
@@ -149,7 +151,7 @@ inline std::string write_pmtiles(std::vector<pmtiles_tile> tiles,
       options.internal_compression == valhalla::skadi::pmtiles_compression::kGzip ? pmtiles_gzip("{}")
                                                                                   : std::string("{}");
 
-  const uint64_t root_offset = valhalla::skadi::kPmtilesHeaderSize;
+  const uint64_t root_offset = valhalla::skadi::kPmtilesHeaderSize + options.root_padding;
   const uint64_t metadata_offset = root_offset + root_bytes.size();
   const uint64_t leaves_offset = metadata_offset + metadata.size();
   const uint64_t data_offset = leaves_offset + leaves.size();
@@ -181,6 +183,7 @@ inline std::string write_pmtiles(std::vector<pmtiles_tile> tiles,
   put_position(180, 85.0511287);
   out.push_back(static_cast<char>(min_zoom));
   put_position(0, 0);
+  out.append(options.root_padding, '\0');
   out += root_bytes;
   out += metadata;
   out += leaves;
@@ -195,10 +198,11 @@ public:
   }
 
   std::vector<char> read(uint64_t offset, uint64_t length) override {
-    if (offset > buffer_.size() || length > buffer_.size() - offset) {
-      throw std::runtime_error("memory_reader: read past the end");
+    if (offset >= buffer_.size()) {
+      return {};
     }
-    return {buffer_.begin() + offset, buffer_.begin() + offset + length};
+    const auto begin = buffer_.begin() + offset;
+    return {begin, begin + std::min<uint64_t>(length, buffer_.size() - offset)};
   }
 
   uint64_t size() const override {

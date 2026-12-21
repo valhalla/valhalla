@@ -16,6 +16,8 @@ namespace valhalla {
 namespace skadi {
 
 constexpr size_t kPmtilesHeaderSize = 127;
+// the spec keeps the header and the root directory within the first 16 KiB
+constexpr size_t kPmtilesHeaderAndRootSize = 16384;
 constexpr uint8_t kPmtilesMaxZoom = 31;
 constexpr size_t kDefaultLeafCacheBytes = 64 << 20;
 
@@ -35,6 +37,7 @@ struct tile_key {
 class byte_reader {
 public:
   virtual ~byte_reader() = default;
+  // up to `length` bytes, fewer only where the source ends
   virtual std::vector<char> read(uint64_t offset, uint64_t length) = 0;
   // 0 when the size is unknown, as for a remote source
   virtual uint64_t size() const = 0;
@@ -119,6 +122,8 @@ private:
 
   directory_ptr leaf(uint64_t offset, uint32_t length) const;
   std::optional<pmtiles_entry> find(uint64_t tile_id) const;
+  // throws when the archive ends first
+  std::vector<char> read_exact(uint64_t offset, uint64_t length) const;
 
   std::unique_ptr<byte_reader> reader_;
   pmtiles_header header_;
@@ -137,12 +142,11 @@ public:
   }
 
 private:
-  std::string path_;
   uint64_t size_ = 0;
   midgard::mem_map<char> map_;
 };
 
-// HTTP range reads; every response must be a 206 with exactly the requested length.
+// HTTP range reads; every response must be a 206 of at most the requested length.
 class range_reader : public byte_reader {
 public:
   range_reader(std::shared_ptr<baldr::tile_getter_t> getter, std::string url);

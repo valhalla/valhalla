@@ -202,7 +202,8 @@ uint64_t zxy_to_tileid(const tile_key& key) {
 
 pmtiles_archive::pmtiles_archive(std::unique_ptr<byte_reader> reader, size_t leaf_cache_bytes)
     : reader_(std::move(reader)), leaves_(leaf_cache_bytes) {
-  header_ = parse_pmtiles_header(reader_->read(0, kPmtilesHeaderSize));
+  const std::vector<char> head = reader_->read(0, kPmtilesHeaderAndRootSize);
+  header_ = parse_pmtiles_header(head);
   // a local archive is checked for truncation up front, a remote one (size unknown) on each read
   const uint64_t size = reader_->size();
   if (size != 0 && header_.archive_end() > size) {
@@ -213,8 +214,23 @@ pmtiles_archive::pmtiles_archive(std::unique_ptr<byte_reader> reader, size_t lea
   if (header_.root_dir_length == 0) {
     throw std::runtime_error("PMTiles archive has an empty root directory");
   }
-  root_ = parse_pmtiles_directory(reader_->read(header_.root_dir_offset, header_.root_dir_length),
+  if (header_.root_dir_offset > head.size() ||
+      header_.root_dir_length > head.size() - header_.root_dir_offset) {
+    throw std::runtime_error("PMTiles root directory is not within the first " +
+                             std::to_string(kPmtilesHeaderAndRootSize) + " bytes");
+  }
+  root_ = parse_pmtiles_directory(std::span(head).subspan(header_.root_dir_offset,
+                                                          header_.root_dir_length),
                                   header_.internal_compression);
+}
+
+std::vector<char> pmtiles_archive::read_exact(uint64_t offset, uint64_t length) const {
+  auto bytes = reader_->read(offset, length);
+  if (bytes.size() != length) {
+    throw std::runtime_error("PMTiles archive is truncated: got " + std::to_string(bytes.size()) +
+                             " of " + std::to_string(length) + " bytes at " + std::to_string(offset));
+  }
+  return bytes;
 }
 
 pmtiles_archive::directory_ptr pmtiles_archive::leaf(uint64_t offset, uint32_t length) const {
@@ -225,7 +241,7 @@ pmtiles_archive::directory_ptr pmtiles_archive::leaf(uint64_t offset, uint32_t l
     throw std::runtime_error("PMTiles leaf directory lies outside the leaf section");
   }
   auto parsed = std::make_shared<const pmtiles_directory>(
-      parse_pmtiles_directory(reader_->read(header_.leaf_dirs_offset + offset, length),
+      parse_pmtiles_directory(read_exact(header_.leaf_dirs_offset + offset, length),
                               header_.internal_compression));
   return leaves_.insert(offset, parsed, parsed->size() * sizeof(pmtiles_entry) + kLeafSlotOverhead);
 }
@@ -270,10 +286,10 @@ std::vector<char> pmtiles_archive::tile(const tile_key& key) const {
       entry->length > header_.tile_data_length - entry->offset) {
     throw std::runtime_error("PMTiles tile lies outside the tile data section");
   }
-  return reader_->read(header_.tile_data_offset + entry->offset, entry->length);
+  return read_exact(header_.tile_data_offset + entry->offset, entry->length);
 }
 
-mmap_reader::mmap_reader(const std::string& path) : path_(path) {
+mmap_reader::mmap_reader(const std::string& path) {
   size_ = std::filesystem::file_size(path);
   if (size_ == 0) {
     return;
@@ -282,15 +298,11 @@ mmap_reader::mmap_reader(const std::string& path) : path_(path) {
 }
 
 std::vector<char> mmap_reader::read(uint64_t offset, uint64_t length) {
-  if (offset > size_ || length > size_ - offset) {
-    throw std::runtime_error("Read of " + std::to_string(length) + " bytes at " +
-                             std::to_string(offset) + " is past the end of " + path_);
-  }
-  if (length == 0) {
+  if (offset >= size_) {
     return {};
   }
   const char* begin = map_.get() + offset;
-  return {begin, begin + length};
+  return {begin, begin + std::min(length, size_ - offset)};
 }
 
 range_reader::range_reader(std::shared_ptr<baldr::tile_getter_t> getter, std::string url)
@@ -311,9 +323,9 @@ std::vector<char> range_reader::read(uint64_t offset, uint64_t length) {
   if (response.http_code_ != 206) {
     throw std::runtime_error("Range request was not honoured for " + where);
   }
-  if (response.bytes_.size() != length) {
-    throw std::runtime_error("Got " + std::to_string(response.bytes_.size()) + " bytes instead of " +
-                             std::to_string(length) + " for " + where);
+  if (response.bytes_.size() > length) {
+    throw std::runtime_error("Got " + std::to_string(response.bytes_.size()) +
+                             " bytes, more than requested, for " + where);
   }
   return std::move(response.bytes_);
 }

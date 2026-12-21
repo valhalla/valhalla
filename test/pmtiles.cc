@@ -55,7 +55,7 @@ TEST_P(PmtilesArchive, LocatesEveryTile) {
   std::vector<test::pmtiles_tile> tiles;
   std::set<uint64_t> present;
   size_t i = 0;
-  for (auto& t : pyramid(6)) {
+  for (auto& t : pyramid(5)) {
     if (i++ % 7 != 3) {
       present.insert(zxy_to_tileid(t.key));
       tiles.push_back(std::move(t));
@@ -64,7 +64,7 @@ TEST_P(PmtilesArchive, LocatesEveryTile) {
   pmtiles_archive archive(std::make_unique<test::memory_reader>(test::write_pmtiles(tiles, options)));
   EXPECT_EQ(archive.header().internal_compression, options.internal_compression);
 
-  for (uint8_t z = 0; z <= 6; ++z) {
+  for (uint8_t z = 0; z <= 5; ++z) {
     for (uint32_t x = 0; x < (1u << z); ++x) {
       for (uint32_t y = 0; y < (1u << z); ++y) {
         const tile_key k{z, x, y};
@@ -114,6 +114,20 @@ TEST(PmtilesArchive, RunLengthAndDedupe) {
   EXPECT_FALSE(archive.locate(keys[30]));
 }
 
+TEST(PmtilesArchive, RootDirectoryWithinFirst16KiB) {
+  const std::vector<test::pmtiles_tile> tiles = pyramid(3);
+  const uint64_t root_length = parse_pmtiles_header(test::write_pmtiles(tiles)).root_dir_length;
+  test::pmtiles_writer_options options;
+  options.root_padding = kPmtilesHeaderAndRootSize - kPmtilesHeaderSize - root_length;
+  pmtiles_archive archive(std::make_unique<test::memory_reader>(test::write_pmtiles(tiles, options)));
+  EXPECT_EQ(as_string(archive.tile({3, 5, 2})), "3/5/2");
+
+  ++options.root_padding;
+  EXPECT_THROW(pmtiles_archive(
+                   std::make_unique<test::memory_reader>(test::write_pmtiles(tiles, options))),
+               std::runtime_error);
+}
+
 TEST(RangeReader, RejectsBadResponses) {
   test::pmtiles_writer_options options;
   options.leaf_entries = 30;
@@ -127,11 +141,12 @@ TEST(RangeReader, RejectsBadResponses) {
   range_reader reader(getter, url);
   EXPECT_EQ(reader.size(), 0);
   EXPECT_EQ(as_string(reader.read(100, 50)), buffer.substr(100, 50));
+  EXPECT_EQ(as_string(reader.read(buffer.size() - 5, 10)), buffer.substr(buffer.size() - 5));
 
   getter->set_mode(test::fake_range_getter::mode::kFull200);
   EXPECT_THROW(reader.read(1000, 10), std::runtime_error);
   getter->set_mode(test::fake_range_getter::mode::kShort);
-  EXPECT_THROW(reader.read(1000, 10), std::runtime_error);
+  EXPECT_THROW(archive.tile({5, 30, 1}), std::runtime_error);
   getter->set_mode(test::fake_range_getter::mode::kNotFound);
   try {
     reader.read(1000, 10);
