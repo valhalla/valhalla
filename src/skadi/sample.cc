@@ -23,9 +23,11 @@ std::unique_ptr<baldr::curl_tile_getter_t> make_getter(const boost::property_tre
 }
 
 #ifdef ENABLE_WEBP
-std::unique_ptr<sample> open_pmtiles(std::unique_ptr<byte_reader> reader, const std::string& source) {
-  auto pmtiles = std::make_unique<pmtiles_source>(std::move(reader));
-  LOG_INFO("Elevation from PMTiles {}: zooms {}-{}", source, int(pmtiles->min_zoom()),
+std::unique_ptr<sample>
+open_pmtiles(std::unique_ptr<byte_reader> reader, const std::string& source, uint8_t max_zoom) {
+  auto pmtiles = std::make_unique<pmtiles_source>(std::move(reader), kDefaultCacheBytes, max_zoom);
+  LOG_INFO("Elevation from PMTiles {}: zooms {}-{}, sampling up to {}", source,
+           int(pmtiles->header().min_zoom), int(pmtiles->header().max_zoom),
            int(pmtiles->max_zoom()));
   return pmtiles;
 }
@@ -36,6 +38,8 @@ std::unique_ptr<sample> open_pmtiles(std::unique_ptr<byte_reader> reader, const 
 std::unique_ptr<sample> sample::create(const boost::property_tree::ptree& pt) {
   const auto elevation = pt.get<std::string>("additional_data.elevation", "");
   const auto url = pt.get<std::string>("additional_data.elevation_url", "");
+  const auto max_zoom =
+      pt.get<uint8_t>("additional_data.elevation_max_zoom", kDefaultElevationMaxZoom);
   const bool pmtiles_file = elevation.ends_with(".pmtiles");
   // a URL with {tilePath} fetches HGT cells, one without it is a PMTiles archive
   const bool pmtiles_url = !url.empty() && url.find("{tilePath}") == std::string::npos;
@@ -46,10 +50,10 @@ std::unique_ptr<sample> sample::create(const boost::property_tree::ptree& pt) {
 
 #ifdef ENABLE_WEBP
   if (pmtiles_file && std::filesystem::is_regular_file(elevation)) {
-    return open_pmtiles(std::make_unique<mmap_reader>(elevation), elevation);
+    return open_pmtiles(std::make_unique<mmap_reader>(elevation), elevation, max_zoom);
   }
   if (pmtiles_url) {
-    return open_pmtiles(std::make_unique<range_reader>(make_getter(pt), url), url);
+    return open_pmtiles(std::make_unique<range_reader>(make_getter(pt), url), url, max_zoom);
   }
   throw std::runtime_error("PMTiles elevation archive " + elevation + " does not exist");
 #else
@@ -57,9 +61,10 @@ std::unique_ptr<sample> sample::create(const boost::property_tree::ptree& pt) {
 #endif
 }
 
-std::unique_ptr<sample> sample::create(const std::string& data_source) {
+std::unique_ptr<sample> sample::create(const std::string& data_source, uint8_t max_zoom) {
   boost::property_tree::ptree pt;
   pt.put("additional_data.elevation", data_source);
+  pt.put("additional_data.elevation_max_zoom", max_zoom);
   return create(pt);
 }
 

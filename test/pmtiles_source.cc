@@ -3,11 +3,14 @@
 #include "skadi/sample.h"
 #include "src/skadi/pmtiles_source.h"
 
+#include <boost/property_tree/ptree.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <map>
 #include <random>
@@ -211,30 +214,82 @@ std::vector<PointLL> random_points(size_t n, uint32_t seed) {
 
 } // namespace
 
+// one z18 tile inside a z12 one, as in the regional archives
+struct nested_tiles {
+  layout all;
+  layout z12_only;
+  std::string archive;
+  PointLL inside;
+  PointLL outside;
+};
+
+const nested_tiles& nested() {
+  static const nested_tiles n = [] {
+    nested_tiles n;
+    const auto [x12, y12] = to_pixel(8.5, 47.0, 12);
+    const tile_key k12{12, uint32_t(x12 / 512), uint32_t(y12 / 512)};
+    const auto [x18, y18] = to_pixel(8.5, 47.0, 18);
+    n.all.add(k12);
+    n.all.add({18, uint32_t(x18 / 512), uint32_t(y18 / 512)});
+    n.z12_only.add(k12);
+    std::vector<test::pmtiles_tile> tiles;
+    for (const auto& [packed, t] : n.all.tiles) {
+      tiles.push_back({t.key, encode_tile(t)});
+    }
+    n.archive = test::write_pmtiles(tiles);
+    n.inside =
+        to_lonlat(std::floor(x18 / 512) * 512 + 300.25, std::floor(y18 / 512) * 512 + 200.75, 18);
+    n.outside = to_lonlat(512.0 * k12.x + 100.25, 512.0 * k12.y + 100.75, 12);
+    return n;
+  }();
+  return n;
+}
+
 TEST(PmtilesSource, SamplesArchiveMaxZoom) {
-  // one z18 tile inside a z12 one, as in the regional archives
-  layout l;
-  const auto [x12, y12] = to_pixel(8.5, 47.0, 12);
-  const tile_key k12{12, uint32_t(x12 / 512), uint32_t(y12 / 512)};
-  const auto [x18, y18] = to_pixel(8.5, 47.0, 18);
-  l.add(k12);
-  l.add({18, uint32_t(x18 / 512), uint32_t(y18 / 512)});
-  std::vector<test::pmtiles_tile> tiles;
-  for (const auto& [packed, t] : l.tiles) {
-    tiles.push_back({t.key, encode_tile(t)});
-  }
-  pmtiles_source s(memory(test::write_pmtiles(tiles)));
-  EXPECT_EQ(s.max_zoom(), 18);
-  EXPECT_EQ(s.min_zoom(), 12);
-  const PointLL inside =
-      to_lonlat(std::floor(x18 / 512) * 512 + 300.25, std::floor(y18 / 512) * 512 + 200.75, 18);
-  const PointLL outside = to_lonlat(512.0 * k12.x + 100.25, 512.0 * k12.y + 100.75, 12);
-  for (const PointLL& p : {inside, outside}) {
+  const nested_tiles& n = nested();
+  pmtiles_source s(memory(n.archive));
+  for (const PointLL& p : {n.inside, n.outside}) {
     int zoom = -1;
-    const double want = oracle(l, p.lng(), p.lat(), &zoom);
-    EXPECT_EQ(zoom, p == inside ? 18 : 12);
+    const double want = oracle(n.all, p.lng(), p.lat(), &zoom);
+    EXPECT_EQ(zoom, p == n.inside ? 18 : 12);
     EXPECT_NEAR(s.get(p), want, 1e-9);
   }
+}
+
+TEST(PmtilesSource, MaxZoomCapsSampledZoom) {
+  const nested_tiles& n = nested();
+  const double z12 = oracle(n.z12_only, n.inside.lng(), n.inside.lat());
+  const double z18 = oracle(n.all, n.inside.lng(), n.inside.lat());
+  ASSERT_NE(z12, z18);
+  for (uint8_t cap : {12, 13, 17}) {
+    pmtiles_source s(memory(n.archive), kDefaultCacheBytes, cap);
+    EXPECT_NEAR(s.get(n.inside), z12, 1e-9) << cap;
+  }
+  pmtiles_source s(memory(n.archive), kDefaultCacheBytes, 40);
+  EXPECT_NEAR(s.get(n.inside), z18, 1e-9);
+  EXPECT_THROW(pmtiles_source(memory(n.archive), kDefaultCacheBytes, 11), std::runtime_error);
+}
+
+TEST(PmtilesSource, ConfigMaxZoom) {
+  const nested_tiles& n = nested();
+  const std::string path = "test/data/pmtiles_config_max_zoom.pmtiles";
+  std::ofstream(path, std::ios::binary) << n.archive;
+  const double z12 = oracle(n.z12_only, n.inside.lng(), n.inside.lat());
+  const double z18 = oracle(n.all, n.inside.lng(), n.inside.lat());
+
+  boost::property_tree::ptree config;
+  config.put("additional_data.elevation", path);
+  EXPECT_NEAR(skadi::sample::create(config)->get(n.inside), z12, 1e-9);
+  EXPECT_NEAR(skadi::sample::create(path)->get(n.inside), z12, 1e-9);
+  config.put("additional_data.elevation_max_zoom", 18);
+  EXPECT_NEAR(skadi::sample::create(config)->get(n.inside), z18, 1e-9);
+  EXPECT_NEAR(skadi::sample::create(path, 18)->get(n.inside), z18, 1e-9);
+  // out of uint8_t range falls back to the default
+  for (int bad : {-1, 300}) {
+    config.put("additional_data.elevation_max_zoom", bad);
+    EXPECT_NEAR(skadi::sample::create(config)->get(n.inside), z12, 1e-9) << bad;
+  }
+  std::filesystem::remove(path);
 }
 
 TEST(PmtilesSource, PixelCentres) {

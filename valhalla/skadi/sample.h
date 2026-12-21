@@ -5,6 +5,7 @@
 
 #include <boost/property_tree/ptree_fwd.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <string>
@@ -15,6 +16,8 @@ namespace skadi {
 
 // elevation of a point without data
 constexpr double kNoDataValue = -32768;
+// highest PMTiles zoom sampled unless `additional_data.elevation_max_zoom` sets another
+constexpr uint8_t kDefaultElevationMaxZoom = 13;
 
 // Elevation at points; implementations are thread-safe
 class sample {
@@ -28,8 +31,10 @@ public:
 
   /**
    * @param[in] data_source  HGT directory or `.pmtiles` file from which to sample
+   * @param[in] max_zoom     highest zoom of a `.pmtiles` file to sample
    */
-  static std::unique_ptr<sample> create(const std::string& data_source);
+  static std::unique_ptr<sample> create(const std::string& data_source,
+                                        uint8_t max_zoom = kDefaultElevationMaxZoom);
 
   virtual ~sample() = default;
 

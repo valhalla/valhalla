@@ -179,7 +179,9 @@ struct pmtiles_cursor {
   uint64_t point = 0;
 };
 
-pmtiles_source::pmtiles_source(std::unique_ptr<byte_reader> reader, size_t cache_bytes)
+pmtiles_source::pmtiles_source(std::unique_ptr<byte_reader> reader,
+                               size_t cache_bytes,
+                               uint8_t max_zoom)
     : archive_(std::move(reader)), cache_(cache_bytes) {
   const pmtiles_header& h = archive_.header();
   if (h.tile_type != pmtiles_tile_type::kWebp) {
@@ -191,8 +193,11 @@ pmtiles_source::pmtiles_source(std::unique_ptr<byte_reader> reader, size_t cache
     throw std::runtime_error("PMTiles elevation needs uncompressed tiles, the archive has " +
                              std::to_string(int(h.tile_compression)));
   }
-  max_zoom_ = std::min(h.max_zoom, kMaxMercatorZoom);
-  min_zoom_ = h.min_zoom;
+  if (max_zoom < h.min_zoom) {
+    throw std::runtime_error("PMTiles elevation max zoom " + std::to_string(max_zoom) +
+                             " is below the archive's min zoom " + std::to_string(h.min_zoom));
+  }
+  max_zoom_ = std::min({h.max_zoom, kMaxMercatorZoom, max_zoom});
 }
 
 double pmtiles_source::get(const midgard::PointLL& coord) {
@@ -237,7 +242,7 @@ double pmtiles_source::get(const midgard::PointLL& coord, pmtiles_cursor& cursor
     return kNoDataValue;
   }
   // the highest zoom whose footprint tiles all exist
-  for (int z = max_zoom_; z >= int(min_zoom_); --z) {
+  for (int z = max_zoom_; z >= int(archive_.header().min_zoom); --z) {
     const footprint f = footprint_at(rescale(*p, max_zoom_, uint8_t(z)), uint8_t(z));
     bool all = true;
     for (uint8_t t = 0; t < f.tile_count && all; ++t) {
