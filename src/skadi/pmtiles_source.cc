@@ -179,7 +179,7 @@ struct pmtiles_cursor {
 };
 
 pmtiles_source::pmtiles_source(std::unique_ptr<byte_reader> reader, size_t cache_bytes)
-    : reader_(std::move(reader)), archive_(*reader_), cache_(cache_bytes) {
+    : archive_(std::move(reader)), cache_(cache_bytes) {
   const pmtiles_header& h = archive_.header();
   if (h.tile_type != pmtiles_tile_type::kWebp) {
     throw std::runtime_error("PMTiles elevation needs WebP tiles, the archive has tile type " +

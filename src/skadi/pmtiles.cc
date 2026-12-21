@@ -200,11 +200,11 @@ uint64_t zxy_to_tileid(const tile_key& key) {
   return zoom_base(key.z) + d;
 }
 
-pmtiles_archive::pmtiles_archive(byte_reader& reader, size_t leaf_cache_bytes)
-    : reader_(reader), leaves_(leaf_cache_bytes) {
-  header_ = parse_pmtiles_header(reader_.read(0, kPmtilesHeaderSize));
+pmtiles_archive::pmtiles_archive(std::unique_ptr<byte_reader> reader, size_t leaf_cache_bytes)
+    : reader_(std::move(reader)), leaves_(leaf_cache_bytes) {
+  header_ = parse_pmtiles_header(reader_->read(0, kPmtilesHeaderSize));
   // a local archive is checked for truncation up front, a remote one (size unknown) on each read
-  const uint64_t size = reader_.size();
+  const uint64_t size = reader_->size();
   if (size != 0 && header_.archive_end() > size) {
     throw std::runtime_error("PMTiles archive is truncated: sections end at " +
                              std::to_string(header_.archive_end()) + ", size is " +
@@ -213,7 +213,7 @@ pmtiles_archive::pmtiles_archive(byte_reader& reader, size_t leaf_cache_bytes)
   if (header_.root_dir_length == 0) {
     throw std::runtime_error("PMTiles archive has an empty root directory");
   }
-  root_ = parse_pmtiles_directory(reader_.read(header_.root_dir_offset, header_.root_dir_length),
+  root_ = parse_pmtiles_directory(reader_->read(header_.root_dir_offset, header_.root_dir_length),
                                   header_.internal_compression);
 }
 
@@ -225,7 +225,7 @@ pmtiles_archive::directory_ptr pmtiles_archive::leaf(uint64_t offset, uint32_t l
     throw std::runtime_error("PMTiles leaf directory lies outside the leaf section");
   }
   auto parsed = std::make_shared<const pmtiles_directory>(
-      parse_pmtiles_directory(reader_.read(header_.leaf_dirs_offset + offset, length),
+      parse_pmtiles_directory(reader_->read(header_.leaf_dirs_offset + offset, length),
                               header_.internal_compression));
   return leaves_.insert(offset, parsed, parsed->size() * sizeof(pmtiles_entry) + kLeafSlotOverhead);
 }
@@ -270,7 +270,7 @@ std::vector<char> pmtiles_archive::tile(const tile_key& key) const {
       entry->length > header_.tile_data_length - entry->offset) {
     throw std::runtime_error("PMTiles tile lies outside the tile data section");
   }
-  return reader_.read(header_.tile_data_offset + entry->offset, entry->length);
+  return reader_->read(header_.tile_data_offset + entry->offset, entry->length);
 }
 
 mmap_reader::mmap_reader(const std::string& path) : path_(path) {

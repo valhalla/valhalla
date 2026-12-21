@@ -98,10 +98,11 @@ pmtiles_directory parse_pmtiles_directory(std::span<const char> data,
 // Hilbert tile id; throws std::invalid_argument for z > 31 or x/y >= 2^z.
 uint64_t zxy_to_tileid(const tile_key& key);
 
-// PMTiles v3 archive over a borrowed reader that must outlive it; safe for concurrent use.
+// PMTiles v3 archive; safe for concurrent use.
 class pmtiles_archive {
 public:
-  explicit pmtiles_archive(byte_reader& reader, size_t leaf_cache_bytes = kDefaultLeafCacheBytes);
+  explicit pmtiles_archive(std::unique_ptr<byte_reader> reader,
+                           size_t leaf_cache_bytes = kDefaultLeafCacheBytes);
 
   const pmtiles_header& header() const {
     return header_;
@@ -119,7 +120,7 @@ private:
   directory_ptr leaf(uint64_t offset, uint32_t length) const;
   std::optional<pmtiles_entry> find(uint64_t tile_id) const;
 
-  byte_reader& reader_;
+  std::unique_ptr<byte_reader> reader_;
   pmtiles_header header_;
   pmtiles_directory root_;
 

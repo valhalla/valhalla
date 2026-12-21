@@ -42,8 +42,6 @@ private:
   const float* acquire(const tile_key& key, pmtiles_cursor& cursor);
   bool has(const tile_key& key, pmtiles_cursor& cursor) const;
 
-  // archive_ borrows *reader_, so reader_ is declared first
-  std::unique_ptr<byte_reader> reader_;
   pmtiles_archive archive_;
   uint8_t max_zoom_ = 0;
   uint8_t min_zoom_ = 0;

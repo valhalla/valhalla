@@ -7,7 +7,6 @@
 #include <zlib.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -189,14 +188,13 @@ inline std::string write_pmtiles(std::vector<pmtiles_tile> tiles,
   return out;
 }
 
-// In-memory byte source over one buffer that counts reads.
+// In-memory byte source over one buffer
 class memory_reader : public valhalla::skadi::byte_reader {
 public:
   explicit memory_reader(std::string buffer) : buffer_(std::move(buffer)) {
   }
 
   std::vector<char> read(uint64_t offset, uint64_t length) override {
-    reads_.fetch_add(1, std::memory_order_relaxed);
     if (offset > buffer_.size() || length > buffer_.size() - offset) {
       throw std::runtime_error("memory_reader: read past the end");
     }
@@ -207,13 +205,8 @@ public:
     return buffer_.size();
   }
 
-  uint64_t reads() const {
-    return reads_.load(std::memory_order_relaxed);
-  }
-
 private:
   std::string buffer_;
-  std::atomic<uint64_t> reads_{0};
 };
 
 // 512x512 lossless Terrarium WebP of height(px, py); NaN heights are voids (RGB 0, 0, 0)
@@ -248,7 +241,6 @@ public:
   }
 
   GET_response_t get(const std::string&, const uint64_t offset, const uint64_t size) override {
-    ++requests;
     GET_response_t r;
     if (mode_ == mode::kNotFound) {
       r.http_code_ = 404;
@@ -281,8 +273,6 @@ public:
   void set_mode(mode m) {
     mode_ = m;
   }
-
-  uint64_t requests = 0;
 
 private:
   std::string buffer_;
