@@ -151,6 +151,46 @@ TEST(PointLL, TestHeadingAtEndOfPolyline) {
       30.0, 266);
 }
 
+TEST(PointLL, TestHeadingAtExactVertex) {
+  // Right-angle polyline: east (90 deg) then north (0 deg)
+  const std::vector<PointLL> l_shape = {{0.0, 0.0}, {0.001, 0.0}, {0.001, 0.001}};
+  const double seg1 = l_shape[0].Distance(l_shape[1]);
+  const double seg2 = l_shape[1].Distance(l_shape[2]);
+
+  // Distance matches an exact interior vertex
+  EXPECT_NEAR(PointLL::HeadingAlongPolyline(l_shape, seg1), 90.0, 1e-6);
+  EXPECT_NEAR(PointLL::HeadingAtEndOfPolyline(l_shape, seg2), 0.0, 1e-6);
+
+  // Distance matches the exact total length of the polyline
+  EXPECT_NEAR(PointLL::HeadingAlongPolyline(l_shape, seg1 + seg2),
+              l_shape.front().Heading(l_shape.back()), 1e-6);
+  EXPECT_NEAR(PointLL::HeadingAtEndOfPolyline(l_shape, seg1 + seg2),
+              l_shape.front().Heading(l_shape.back()), 1e-6);
+
+  // Multi-segment polyline where target distance lands on a later vertex (d > 0)
+  const std::vector<PointLL> multi_seg = {{0.0, 0.0}, {0.001, 0.0}, {0.002, 0.0}, {0.002, 0.002}};
+  const double d01 = multi_seg[0].Distance(multi_seg[1]);
+  const double d12 = multi_seg[1].Distance(multi_seg[2]);
+  const double d23 = multi_seg[2].Distance(multi_seg[3]);
+
+  EXPECT_NEAR(PointLL::HeadingAlongPolyline(multi_seg, d01 + d12), 90.0, 1e-6);
+  EXPECT_NEAR(PointLL::HeadingAtEndOfPolyline(multi_seg, d23 + d12),
+              multi_seg[1].Heading(multi_seg[3]), 1e-6);
+
+  // Sub-range overload hitting an exact interior vertex
+  EXPECT_NEAR(PointLL::HeadingAlongPolyline(multi_seg, d12, 1, 3), 90.0, 1e-6);
+  EXPECT_NEAR(PointLL::HeadingAtEndOfPolyline(multi_seg, d23, 1, 3), 0.0, 1e-6);
+
+  // Leading/trailing duplicate vertex (zero-length segment) before exact vertex distance
+  const std::vector<PointLL> dup_pts = {{0.0, 0.0}, {0.0, 0.0}, {0.001, 0.0}, {0.001, 0.001}};
+  EXPECT_NEAR(PointLL::HeadingAlongPolyline(dup_pts, seg1), 90.0, 1e-6);
+  const std::vector<PointLL> dup_end_pts = {{0.0, 0.0},
+                                            {0.001, 0.0},
+                                            {0.001, 0.001},
+                                            {0.001, 0.001}};
+  EXPECT_NEAR(PointLL::HeadingAtEndOfPolyline(dup_end_pts, seg2), 0.0, 1e-6);
+}
+
 TEST(PointLL, TestHeadingPrecision) {
   auto actual = PointLL(11.6057196, 48.1032867).Heading(PointLL(11.6056538, 48.1035118));
   double expected = 348.954542;
