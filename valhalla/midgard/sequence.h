@@ -26,6 +26,9 @@
 #include <unistd.h>
 #endif // _WIN32
 #include <fcntl.h>
+#ifdef __linux__
+#include <sys/vfs.h>
+#endif
 
 // if we are on android
 #ifdef __ANDROID__
@@ -447,6 +450,25 @@ public:
       for (auto& thread : threads) {
         thread.join();
       }
+
+#ifdef __linux__
+      // On SMB, pending writes can keep the files busy after munmap. Flush both the
+      // sorted chunks and the merged output before removing and renaming the files.
+      // Older linux/magic.h headers lack CIFS_SUPER_MAGIC and SMB2_SUPER_MAGIC.
+      constexpr uint32_t cifs_magic = 0xff534d42;
+      constexpr uint32_t smb2_magic = 0xfe534d42;
+      struct statfs fs;
+      if (::statfs(file_name.c_str(), &fs) == 0 &&
+          (static_cast<uint32_t>(fs.f_type) == cifs_magic ||
+           static_cast<uint32_t>(fs.f_type) == smb2_magic)) {
+        for (const auto* mapping : {&memmap, &output}) {
+          if (::msync(mapping->get(), mapping->size() * sizeof(T), MS_SYNC) == -1) {
+            const int error = errno;
+            throw std::runtime_error(mapping->name() + "(msync): " + strerror(error));
+          }
+        }
+      }
+#endif
     }
 
     // Forget about this file for a second so we can swap in the temp file
