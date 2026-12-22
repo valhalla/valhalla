@@ -194,7 +194,7 @@ struct build_stats {
       {"failed_osm_time_range", "OSM time range conditions that could not be parsed",
        BuildStage::kParseWays, true},
       {"failed_osm_time_range_unknown",
-       "OSM time range conditions with unsupported features (years, sun events, ...)",
+       "OSM time range conditions with unsupported features (years, sun events, weather, ...)",
        BuildStage::kParseWays, true},
       {"failed_pedestrian_areas", "pedestrian areas that failed polygon assembly",
        BuildStage::kBuildAreas, true},

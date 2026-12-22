@@ -1,5 +1,6 @@
 #include "mjolnir/timeparsing.h"
 #include "baldr/timedomain.h"
+#include "mjolnir/util.h"
 
 #include <gtest/gtest.h>
 
@@ -391,6 +392,22 @@ TEST(TimeParsing, QualifiersAreSkipped) {
   // a qualifier on its own carries no time to keep
   EXPECT_TRUE(get_time_range("weight>7.5").empty());
   EXPECT_TRUE(get_time_range("fuel=diesel AND emissions<euro_6").empty());
+}
+
+// valid tagging that isn't about time is unsupported, other text without a time has failed
+TEST(TimeParsing, QualifierOnlyIsUnsupported) {
+  auto& stats = build_stats::get();
+  const uint32_t failed = stats.count(build_stats::kFailedOSMTimeRange);
+  const uint32_t unsupported = stats.count(build_stats::kUnsupportedOSMTimeRange);
+
+  EXPECT_TRUE(get_time_range("wet").empty());
+  EXPECT_TRUE(get_time_range("(weight>7.5)").empty());
+  EXPECT_EQ(stats.count(build_stats::kUnsupportedOSMTimeRange) - unsupported, 2u);
+  EXPECT_EQ(stats.count(build_stats::kFailedOSMTimeRange) - failed, 0u);
+
+  EXPECT_TRUE(get_time_range("qwerty").empty());
+  EXPECT_EQ(stats.count(build_stats::kUnsupportedOSMTimeRange) - unsupported, 2u);
+  EXPECT_EQ(stats.count(build_stats::kFailedOSMTimeRange) - failed, 1u);
 }
 
 // a holiday can't be resolved into dates, so it is ignored wherever it sits in a rule
