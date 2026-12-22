@@ -184,10 +184,7 @@ TEST(PointLL, TestHeadingAtExactVertex) {
   // Leading/trailing duplicate vertex (zero-length segment) before exact vertex distance
   const std::vector<PointLL> dup_pts = {{0.0, 0.0}, {0.0, 0.0}, {0.001, 0.0}, {0.001, 0.001}};
   EXPECT_NEAR(PointLL::HeadingAlongPolyline(dup_pts, seg1), 90.0, 1e-6);
-  const std::vector<PointLL> dup_end_pts = {{0.0, 0.0},
-                                            {0.001, 0.0},
-                                            {0.001, 0.001},
-                                            {0.001, 0.001}};
+  const std::vector<PointLL> dup_end_pts = {{0.0, 0.0}, {0.001, 0.0}, {0.001, 0.001}, {0.001, 0.001}};
   EXPECT_NEAR(PointLL::HeadingAtEndOfPolyline(dup_end_pts, seg2), 0.0, 1e-6);
 }
 
