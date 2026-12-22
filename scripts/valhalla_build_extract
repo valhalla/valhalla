@@ -374,7 +374,7 @@ def write_index_to_tar(tar_fp_: Path):
     """Loop through all tiles and write the correct index.bin file to the tar"""
     # get the offset and size from the tarred tile members
     index: List[Tuple[int, int, int]] = list()
-    with tarfile.open(tar_fp_, "r|") as tar:
+    with tarfile.open(tar_fp_, "r") as tar:
         for member in tar.getmembers():
             if member.name.endswith(".gph"):
                 LOGGER.debug(
