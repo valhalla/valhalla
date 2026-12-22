@@ -21,6 +21,7 @@
    * ADDED: Indonesian (`id-ID`) narrative language [#6596](https://github.com/valhalla/valhalla/pull/6596)
    * ADDED: Per-direction destination-only [#6551](https://github.com/valhalla/valhalla/pull/6551)
    * CHANGED: allocate `EdgeStatus` arrays in blocks on first use to cut CostMatrix memory [#6606](https://github.com/valhalla/valhalla/pull/6606)
+   * ADDED: Support Mapterhorn PMTiles elevation [#6558](https://github.com/valhalla/valhalla/pull/6558)
 
 ## Release Date: 2026-11-16 Valhalla 3.9.3
 * **Removed**
