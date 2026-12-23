@@ -1,6 +1,7 @@
 ## UNRELEASED
 * **Removed**
 * **Bug Fix**
+   * FIXED: complement level-compatible internal pedestrian ways instead of dropping pedestrian areas, accept `type=multipolygon` + `highway=pedestrian` unless `area=no`, enforce `level`/`level:ref`/`layer` compatibility, and deduplicate shared area member ways [#6517](https://github.com/valhalla/valhalla/issues/6517)
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
 * **Enhancement**

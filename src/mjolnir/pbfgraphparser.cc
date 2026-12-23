@@ -3858,7 +3858,7 @@ struct graph_parser {
     uint64_t from_way_id = 0;
     bool isRestriction = false, isTypeRestriction = false, hasRestriction = false;
     bool isRoad = false, isRoute = false, isBicycle = false, isConnectivity = false;
-    bool isMultipolygon = false, isPedestrian = false, isArea = false;
+    bool isMultipolygon = false, isPedestrian = false, isArea = true;
     bool isConditional = false, isProbable = false, has_multiple_times = false;
     uint32_t bike_network_mask = 0;
 
@@ -3866,6 +3866,8 @@ struct graph_parser {
     std::string from_lanes, from, to_lanes, to;
     std::string condition, direction;
     std::string hour_start, hour_end, day_start, day_end;
+    std::string level, level_ref;
+    int8_t layer = 0;
     uint32_t modes = 0;
 
     for (const auto& tag : tags) {
@@ -4009,8 +4011,16 @@ struct graph_parser {
           isPedestrian = true;
         }
       } else if (tag.first == "area") {
-        if (tag.second == "yes") {
-          isArea = true;
+        if (tag.second == "no") {
+          isArea = false;
+        }
+      } else if (tag.first == "level") {
+        level = tag.second;
+      } else if (tag.first == "level:ref") {
+        level_ref = tag.second;
+      } else if (tag.first == "layer") {
+        if (const auto parsed_layer = try_to_int(tag.second); parsed_layer.has_value()) {
+          layer = static_cast<int8_t>(parsed_layer.value());
         }
       }
     } // for (const auto& tag : results)
@@ -4293,8 +4303,14 @@ struct graph_parser {
         }
       }
     } else if (isMultipolygon && isPedestrian && isArea && pedestrian_areas_) {
+      const uint32_t level_index = level.empty() ? 0 : osmdata_.name_offset_map.index(level);
+      const uint32_t level_ref_index =
+          level_ref.empty() ? 0 : osmdata_.name_offset_map.index(level_ref);
       for (const auto& member : members) {
         OSMAreaMember area_member;
+        area_member.level_index = level_index;
+        area_member.level_ref_index = level_ref_index;
+        area_member.layer = layer;
         if (member.role == "outer" && member.member_type == osmium::item_type::way) {
           area_member.is_outer = true;
           area_member.way_id = member.member_id;
@@ -5424,6 +5440,19 @@ void PBFGraphParser::ParseAreaWays(const boost::property_tree::ptree& pt,
         OSMWay w{static_cast<uint64_t>(osm_way.id())};
         w.set_node_count(nodes.size());
         w.set_area(true);
+        for (const auto& tag : osm_way.tags()) {
+          if (std::string_view(tag.key()) == "level" && tag.value()[0] != '\0') {
+            std::string level_val(tag.value());
+            w.set_level_index(osmdata.name_offset_map.index(level_val));
+            w.set_multiple_levels(level_val.length() > 2);
+          } else if (std::string_view(tag.key()) == "level:ref" && tag.value()[0] != '\0') {
+            w.set_level_ref_index(osmdata.name_offset_map.index(tag.value()));
+          } else if (std::string_view(tag.key()) == "layer") {
+            if (const auto parsed_layer = try_to_int(tag.value()); parsed_layer.has_value()) {
+              w.set_layer(static_cast<int8_t>(parsed_layer.value()));
+            }
+          }
+        }
         ways.push_back(w);
         ++found;
       }

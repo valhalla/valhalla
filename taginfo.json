@@ -214,6 +214,14 @@
       "description": "Way will not be used in routing graph."
     },
     {
+      "key": "area",
+      "value": "no",
+      "object_types": [
+        "relation"
+      ],
+      "description": "Exclude a pedestrian multipolygon relation from pedestrian area generation."
+    },
+    {
       "key": "barrier",
       "value": "gate",
       "object_types": [
@@ -2632,14 +2640,16 @@
       "key": "level",
       "description": "Floor level of a building.",
       "object_types": [
-        "way"
+        "way",
+        "relation"
       ]
     },
     {
       "key": "level:ref",
       "description": "The ref or name of the floor level of a building.",
       "object_types": [
-        "way"
+        "way",
+        "relation"
       ]
     },
     {

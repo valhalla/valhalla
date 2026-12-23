@@ -7,6 +7,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 using namespace valhalla;
 using namespace valhalla::baldr;
 
@@ -490,4 +492,418 @@ TEST(area_routing, way_shared_by_relations) {
     EXPECT_FALSE(inside_hole) << "route shape crosses the inner ring at " << p.lng() << ","
                               << p.lat();
   }
+}
+
+// Synthetic gurka model reproducing the relation 16672428 failure pattern (Valhalla #6517):
+// a multipolygon pedestrian area with an internal mapped way and separate entrances.
+// Previously the entire polygon was dropped once an internal node was detected.
+TEST(area_routing, relation_16672428_regression) {
+  const std::string ascii_map = R"(
+    P---Q---R
+    |   |   |
+    A---N---B
+    |\  |   |
+    | M |   |
+    |  \|   |
+    D---C---S
+        |   |
+        E---T
+  )";
+
+  const gurka::ways ways = {
+      {"ANB", {}},
+      {"BC", {}},
+      {"CD", {}},
+      {"DA", {}},
+      {"AMC", {{"highway", "footway"}, {"name", "internal_path"}}},
+      {"QN", {{"highway", "footway"}, {"name", "north_entry"}}},
+      {"BR", {{"highway", "footway"}, {"name", "east_entry"}}},
+      {"CE", {{"highway", "footway"}, {"name", "south_entry"}}},
+      {"PQ", {{"highway", "footway"}, {"name", "perimeter_pq"}}},
+      {"QR", {{"highway", "footway"}, {"name", "perimeter_qr"}}},
+      {"RS", {{"highway", "footway"}, {"name", "perimeter_rs"}}},
+      {"ST", {{"highway", "footway"}, {"name", "perimeter_st"}}},
+      {"ET", {{"highway", "footway"}, {"name", "perimeter_et"}}},
+  };
+
+  // Real relation 16672428 (Jaarbeursplein) is type=multipolygon + highway=pedestrian without area=yes
+  const gurka::relations relations = {
+      {{{
+           {gurka::way_member, "ANB", "outer"},
+           {gurka::way_member, "BC", "outer"},
+           {gurka::way_member, "CD", "outer"},
+           {gurka::way_member, "DA", "outer"},
+       }},
+       {{"type", "multipolygon"}, {"highway", "pedestrian"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, relations, "test/data/gurka_area_rel_16672428",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // The existing internal path is still preserved and used between A and C.
+  auto ac_result = gurka::do_action(valhalla::Options::route, map, {"A", "C"}, "pedestrian");
+  auto ac_names = gurka::detail::get_paths(ac_result).front();
+  EXPECT_NE(std::find(ac_names.begin(), ac_names.end(), "internal_path"), ac_names.end());
+
+  // Separate entrance N (not on AMC) must still be able to cross the area to M via the
+  // synthesized medial-axis network instead of leaving the area dropped.
+  auto nm_result = gurka::do_action(valhalla::Options::route, map, {"N", "M"}, "pedestrian");
+  auto nm_names = gurka::detail::get_paths(nm_result).front();
+  ASSERT_FALSE(nm_names.empty());
+  for (const auto& n : nm_names) {
+    EXPECT_NE(n, "perimeter_pq");
+    EXPECT_NE(n, "perimeter_qr");
+    EXPECT_NE(n, "perimeter_rs");
+    EXPECT_NE(n, "perimeter_st");
+  }
+}
+
+TEST(area_routing, same_level_internal_way_complements_area) {
+  const std::string ascii_map = R"(
+    A----B
+    |\   |
+    | M  |
+    |  \ |
+    D----C
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA", {{"highway", "pedestrian"}, {"area", "yes"}, {"level", "0"}, {"name", "square"}}},
+      {"AMC", {{"highway", "footway"}, {"level", "0"}, {"name", "internal_path"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_area_same_level_internal",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // B and D share no edges with AMC; they must be connected by the complemented medial axis.
+  auto bd_result = gurka::do_action(valhalla::Options::route, map, {"B", "D"}, "pedestrian");
+  ASSERT_FALSE(gurka::detail::get_paths(bd_result).front().empty());
+
+  auto bm_result = gurka::do_action(valhalla::Options::route, map, {"B", "M"}, "pedestrian");
+  ASSERT_FALSE(gurka::detail::get_paths(bm_result).front().empty());
+
+  // The existing compatible internal way is preserved.
+  auto ac_result = gurka::do_action(valhalla::Options::route, map, {"A", "C"}, "pedestrian");
+  auto ac_names = gurka::detail::get_paths(ac_result).front();
+  EXPECT_NE(std::find(ac_names.begin(), ac_names.end(), "internal_path"), ac_names.end());
+}
+
+TEST(area_routing, same_level_crossing_without_shared_node) {
+  const std::string ascii_map = R"(
+    F--------G
+    |        |
+    | A----B |
+    X-|----|-Y
+    | |    | |
+    | D----C |
+    |        |
+    E--------H
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA", {{"highway", "pedestrian"}, {"area", "yes"}, {"level", "0"}, {"name", "square"}}},
+      // Crosses through the polygon interior without sharing any boundary node.
+      {"XY", {{"highway", "footway"}, {"level", "0"}, {"name", "crossing"}}},
+      {"FA", {{"highway", "footway"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"name", "exit"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_area_same_level_crossing",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // Compatible crossing XY is connected to the area's synthetic network.
+  auto result = gurka::do_action(valhalla::Options::route, map, {"X", "E"}, "pedestrian");
+  auto names = gurka::detail::get_paths(result).front();
+  ASSERT_FALSE(names.empty());
+  EXPECT_EQ(names.back(), "exit");
+}
+
+TEST(area_routing, different_level_crossing_is_not_connected) {
+  const std::string ascii_map = R"(
+      F
+      |
+    A---B
+    |   |
+  X-|-M-|-Y
+    |   |
+    D---C
+        |
+        E
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA", {{"highway", "pedestrian"}, {"area", "yes"}, {"level", "0"}, {"name", "square"}}},
+      {"XMY", {{"highway", "footway"}, {"level", "1"}, {"name", "overpass"}}},
+      {"FA", {{"highway", "footway"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"name", "exit"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_area_diff_level_crossing",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // The level=0 area is NOT skipped even though level=1 overpass crosses over it.
+  auto fe_result = gurka::do_action(valhalla::Options::route, map, {"F", "E"}, "pedestrian");
+  auto fe_names = gurka::detail::get_paths(fe_result).front();
+  ASSERT_FALSE(fe_names.empty());
+  EXPECT_EQ(std::find(fe_names.begin(), fe_names.end(), "overpass"), fe_names.end());
+
+  // The overpass itself remains routable.
+  auto xy_result = gurka::do_action(valhalla::Options::route, map, {"X", "Y"}, "pedestrian");
+  auto xy_names = gurka::detail::get_paths(xy_result).front();
+  EXPECT_NE(std::find(xy_names.begin(), xy_names.end(), "overpass"), xy_names.end());
+
+  // No cross-level merge between level=1 overpass and level=0 area.
+  EXPECT_THROW(gurka::do_action(valhalla::Options::route, map, {"X", "F"}, "pedestrian"),
+               std::runtime_error);
+}
+
+TEST(area_routing, different_level_ref_is_not_connected) {
+  const std::string ascii_map = R"(
+      F
+      |
+    A---B
+    |   |
+  X-|-M-|-Y
+    |   |
+    D---C
+        |
+        E
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA",
+       {{"highway", "pedestrian"},
+        {"area", "yes"},
+        {"level", "1"},
+        {"level:ref", "L1"},
+        {"name", "square"}}},
+      {"XMY", {{"highway", "footway"}, {"level", "1"}, {"level:ref", "L2"}, {"name", "other_ref"}}},
+      {"FA", {{"highway", "footway"}, {"level", "1"}, {"level:ref", "L1"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"level", "1"}, {"level:ref", "L1"}, {"name", "exit"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_area_diff_level_ref",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // Compatible level=1, level:ref=L1 entrances route through the area.
+  auto fe_result = gurka::do_action(valhalla::Options::route, map, {"F", "E"}, "pedestrian");
+  ASSERT_FALSE(gurka::detail::get_paths(fe_result).front().empty());
+
+  // Different level:ref must not merge even when numeric level matches.
+  EXPECT_THROW(gurka::do_action(valhalla::Options::route, map, {"X", "F"}, "pedestrian"),
+               std::runtime_error);
+}
+
+TEST(area_routing, relation_level_tags_prevent_cross_level_merge) {
+  const std::string ascii_map = R"(
+      F
+      |
+    A---B
+    |   |
+  X-|-M-|-Y
+    |   |
+    D---C
+        |
+        E
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA", {}},
+      {"XMY", {{"highway", "footway"}, {"level", "1"}, {"name", "upper_path"}}},
+      {"FA", {{"highway", "footway"}, {"level", "0"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"level", "0"}, {"name", "exit"}}},
+  };
+
+  const gurka::relations relations = {
+      {{{
+           {gurka::way_member, "ABCDA", "outer"},
+       }},
+       {{"type", "multipolygon"},
+        {"highway", "pedestrian"},
+        {"area", "yes"},
+        {"level", "0"},
+        {"level:ref", "G"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, relations, "test/data/gurka_area_rel_levels",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // Relation-level area still connects level=0 entrances.
+  auto fe_result = gurka::do_action(valhalla::Options::route, map, {"F", "E"}, "pedestrian");
+  auto fe_names = gurka::detail::get_paths(fe_result).front();
+  ASSERT_FALSE(fe_names.empty());
+  EXPECT_EQ(std::find(fe_names.begin(), fe_names.end(), "upper_path"), fe_names.end());
+
+  // Level=1 crossing is not merged with the level=0 relation area.
+  EXPECT_THROW(gurka::do_action(valhalla::Options::route, map, {"X", "F"}, "pedestrian"),
+               std::runtime_error);
+}
+
+TEST(area_routing, untagged_area_and_multilevel_compatibility) {
+  const std::string ascii_map = R"(
+      F
+      |
+    A---B
+    |   |
+  X-|-M-|-Y
+    |   |
+    D---C
+        |
+        E
+  )";
+
+  // Untagged area is implicitly ground level 0, layer 0; layer=1 bridge must not merge.
+  const gurka::ways bridge_ways = {
+      {"ABCDA", {{"highway", "pedestrian"}, {"area", "yes"}, {"name", "square"}}},
+      {"XMY", {{"highway", "footway"}, {"layer", "1"}, {"bridge", "yes"}, {"name", "bridge"}}},
+      {"FA", {{"highway", "footway"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"name", "exit"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto bridge_map =
+      gurka::buildtiles(layout, bridge_ways, {}, {}, "test/data/gurka_area_untagged_bridge",
+                        {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+  EXPECT_THROW(gurka::do_action(valhalla::Options::route, bridge_map, {"X", "F"}, "pedestrian"),
+               std::runtime_error);
+
+  // Overlapping multi-level range (level=0-1 vs level=1) is compatible and connected.
+  const gurka::ways multilevel_ways = {
+      {"ABCDA",
+       {{"highway", "pedestrian"}, {"area", "yes"}, {"level", "0-1"}, {"name", "square"}}},
+      {"XMY", {{"highway", "footway"}, {"level", "1"}, {"name", "upper_path"}}},
+      {"FA", {{"highway", "footway"}, {"level", "0"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"level", "0"}, {"name", "exit"}}},
+  };
+  auto multi_map =
+      gurka::buildtiles(layout, multilevel_ways, {}, {}, "test/data/gurka_area_multilevel",
+                        {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+  auto result = gurka::do_action(valhalla::Options::route, multi_map, {"X", "F"}, "pedestrian");
+  ASSERT_FALSE(gurka::detail::get_paths(result).front().empty());
+}
+
+// Models Utrecht Centraal Stationshal (relation 5667513):
+// type=multipolygon + highway=pedestrian (no area=yes) with level=1, layer=2.
+// Connected level=1 and level=0;1 ways omit layer or use a different layer, while
+// level=0 platforms below and level=2 footways above must remain isolated.
+TEST(area_routing, stationshal_multilevel_layer_compatibility) {
+  const std::string ascii_map = R"(
+      F     P
+      |     |
+    A-------B
+    |       |
+    |  M    |
+  L-|--K----|-R
+  U-|--V----|-W
+    |       |
+    D-------C
+        |
+        E
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA", {}},
+      {"FA", {{"highway", "footway"}, {"level", "1"}, {"layer", "2"}, {"name", "hall_entry"}}},
+      {"PB", {{"highway", "steps"}, {"level", "0;1"}, {"name", "stairs_01"}}},
+      {"CE", {{"highway", "pedestrian"}, {"level", "1"}, {"name", "hall_exit"}}},
+      // Incompatible lower platform (level=0) crossing under the level=1 hall
+      {"LKR", {{"highway", "pedestrian"}, {"level", "0"}, {"name", "platform_0"}}},
+      // Incompatible upper overpass (level=2, layer=4) crossing above the level=1 hall
+      {"UVW", {{"highway", "footway"}, {"level", "2"}, {"layer", "4"}, {"name", "overpass_2"}}},
+      // Compatible internal way on level=1 with no explicit layer tag
+      {"AM", {{"highway", "pedestrian"}, {"level", "1"}, {"name", "hall_internal"}}},
+  };
+
+  const gurka::relations relations = {
+      {{{
+           {gurka::way_member, "ABCDA", "outer"},
+       }},
+       {{"type", "multipolygon"},
+        {"highway", "pedestrian"},
+        {"level", "1"},
+        {"layer", "2"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, relations, "test/data/gurka_area_stationshal",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  // Compatible ways (level=1 without layer, level=0;1 steps, level=1 layer=2 entry) connect.
+  auto pe_result = gurka::do_action(valhalla::Options::route, map, {"P", "E"}, "pedestrian");
+  auto pe_names = gurka::detail::get_paths(pe_result).front();
+  ASSERT_FALSE(pe_names.empty());
+  EXPECT_EQ(std::find(pe_names.begin(), pe_names.end(), "platform_0"), pe_names.end());
+  EXPECT_EQ(std::find(pe_names.begin(), pe_names.end(), "overpass_2"), pe_names.end());
+
+  auto pm_result = gurka::do_action(valhalla::Options::route, map, {"P", "M"}, "pedestrian");
+  ASSERT_FALSE(gurka::detail::get_paths(pm_result).front().empty());
+
+  // Neither level=0 platform nor level=2 overpass merges with the level=1 hall.
+  EXPECT_THROW(gurka::do_action(valhalla::Options::route, map, {"L", "F"}, "pedestrian"),
+               std::runtime_error);
+  EXPECT_THROW(gurka::do_action(valhalla::Options::route, map, {"U", "F"}, "pedestrian"),
+               std::runtime_error);
+}
+
+// Regression test matching Utrecht relation 7167696 / way 487840919: a closed area=yes way
+// that is also an outer member of a multipolygon relation must not be restored twice.
+TEST(area_routing, tiny_shared_area_way_not_restored_twice) {
+  const std::string ascii_map = R"(
+    F---G
+    A-B |
+    | | |
+    D-C |
+    E---H
+  )";
+
+  const gurka::ways ways = {
+      {"ABCDA", {{"highway", "pedestrian"}, {"area", "yes"}, {"name", "tiny"}}},
+      {"FA", {{"highway", "footway"}, {"name", "entry"}}},
+      {"CE", {{"highway", "footway"}, {"name", "exit"}}},
+  };
+
+  const gurka::relations relations = {
+      {{{
+           {gurka::way_member, "ABCDA", "outer"},
+       }},
+       {{"type", "multipolygon"}, {"highway", "pedestrian"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 2);
+  auto map = gurka::buildtiles(layout, ways, {}, relations, "test/data/gurka_area_tiny_shared",
+                               {{"mjolnir.concurrency", "1"}, {"mjolnir.pedestrian_areas", "true"}});
+
+  const auto reader = test::make_clean_graphreader(map.config.get_child("mjolnir"));
+  // Because ABCDA is emitted by both ParseWays and ParseAreaWays, B and D are graph
+  // nodes too (splitting the perimeter into A-B, B-C, C-D, D-A). Each segment must
+  // appear exactly once (2 directed edges leaving A), never duplicated.
+  EXPECT_NO_THROW(gurka::findEdgeByNodes(*reader, map.nodes, "A", "B"));
+  EXPECT_NO_THROW(gurka::findEdgeByNodes(*reader, map.nodes, "B", "C"));
+  EXPECT_NO_THROW(gurka::findEdgeByNodes(*reader, map.nodes, "C", "D"));
+  EXPECT_NO_THROW(gurka::findEdgeByNodes(*reader, map.nodes, "D", "A"));
+  size_t ac_edge_count = 0;
+  const auto a_ll = map.nodes.at("A");
+  for (const auto& tid : reader->GetTileSet()) {
+    auto t = reader->GetGraphTile(tid);
+    for (uint32_t ni = 0; ni < t->header()->nodecount(); ++ni) {
+      const auto* n = t->node(GraphId(tid.tileid(), tid.level(), ni));
+      if (n->latlng(t->header()->base_ll()).Distance(a_ll) > 0.5) {
+        continue;
+      }
+      for (uint32_t i = 0; i < n->edge_count(); ++i) {
+        const auto* de = t->directededge(GraphId(tid.tileid(), tid.level(), n->edge_index() + i));
+        auto info = t->edgeinfo(de);
+        auto names = info.GetNames();
+        if (!names.empty() && names.front() == "tiny") {
+          ++ac_edge_count;
+        }
+      }
+    }
+  }
+  EXPECT_EQ(ac_edge_count, 2u);
 }

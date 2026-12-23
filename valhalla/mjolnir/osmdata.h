@@ -56,8 +56,11 @@ struct OSMBike {
 
 // OSM area data (stored within OSMData)
 struct OSMAreaMember {
-  uint64_t way_id;
-  bool is_outer;
+  uint64_t way_id = 0;
+  uint32_t level_index = 0;
+  uint32_t level_ref_index = 0;
+  int8_t layer = 0;
+  bool is_outer = false;
 };
 
 // OSM lane connectivity (stored within OSMData)

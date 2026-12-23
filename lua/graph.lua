@@ -2480,7 +2480,7 @@ function rels_proc (kv, nokeys)
      end
   end
 
-  if (kv["type"] == "multipolygon" and kv["highway"] == "pedestrian" and kv["area"] == "yes") then
+  if (kv["type"] == "multipolygon" and kv["highway"] == "pedestrian" and kv["area"] ~= "no") then
     return 0, kv
   end
 
