@@ -59,13 +59,7 @@ There are several key features that we hope can differentiate the Valhalla proje
 
 ## Platform Compatibility
 
-Valhalla is fully functional on many Linux and Mac OS distributions, and is also used on iOS and Android devices.
-
-For Windows, not all functionality is fully supported yet. Building the Valhalla library works flawlessly, as well as the following application modules:
-
-- `TOOLS`: utilities to query and benchmark various components
-- `DATA_TOOLS`: utilities to build input data and handle transit
-- `PYTHON_BINDINGS`: use all actions (route, isochrones, matrix etc) via the Valhalla Python library (needs a full (i.e. development) Python distribution in the `PATH`)
+Valhalla is fully functional on all modern 32-/64-bit Linux, MacOS, Windows, iOS and Android distributions. Graphs built on one platform can be consumed by any other platform.
 
 ## Organization
 
