@@ -585,6 +585,64 @@ TEST(LinkReclassification, test_acyclic_graph) {
   check_edge_classification(graph_reader, layout, "E", "J", baldr::RoadClass::kSecondary);
 }
 
+TEST(LinkReclassification, MinorRoadsDoNotDemoteRamp) {
+  // Minor roads joining a ramp between two trunks must not move the ramp off the trunks'
+  // hierarchy level, where the search could no longer use it far from the route ends
+  constexpr double gridsize_metres = 100;
+
+  const std::string ascii_map = R"(
+    a--A--------B----------------C
+                |                |
+                D--E             |
+                |                |
+             J--F                |
+                |                |
+    g--G--------H----------------I
+                                 |
+                                 K--L
+  )";
+
+  const gurka::ways ways = {
+      {"aA", {{"highway", "tertiary"}}},
+      {"ABC", {{"highway", "trunk"}}},
+      {"CI", {{"highway", "trunk"}}},
+      {"IHG", {{"highway", "trunk"}}},
+      {"Gg", {{"highway", "tertiary"}}},
+      {"BDF", {{"highway", "trunk_link"}, {"oneway", "yes"}}},
+      {"FH", {{"highway", "trunk_link"}, {"oneway", "yes"}}},
+      {"DE", {{"highway", "unclassified"}}},
+      {"JF", {{"highway", "residential"}}},
+      {"IK", {{"highway", "trunk_link"}, {"oneway", "yes"}}},
+      {"KL", {{"highway", "residential"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, gridsize_metres);
+  auto map =
+      gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_ramps_minor_roads",
+                        {{"mjolnir.reclassify_links", "true"},
+                         {"thor.bidirectional_astar.hierarchy_limits.max_up_transitions.1", "0"},
+                         {"thor.bidirectional_astar.hierarchy_limits.expand_within_distance.1",
+                          "500"},
+                         {"thor.unidirectional_astar.hierarchy_limits.max_up_transitions.1", "0"},
+                         {"thor.unidirectional_astar.hierarchy_limits.expand_within_distance.1",
+                          "500"}});
+  baldr::GraphReader graph_reader(map.config.get_child("mjolnir"));
+
+  check_edge_classification(graph_reader, layout, "B", "D", baldr::RoadClass::kTrunk);
+  check_edge_classification(graph_reader, layout, "D", "F", baldr::RoadClass::kTrunk);
+  check_edge_classification(graph_reader, layout, "F", "H", baldr::RoadClass::kTrunk);
+  // a ramp that only leads to a minor road is still demoted
+  check_edge_classification(graph_reader, layout, "I", "K", baldr::RoadClass::kTertiary);
+
+  // the trunk-only detour via C and I is what the search takes if the ramp is pruned
+  const std::vector<std::string> expected_path = {"aA", "ABC", "BDF", "BDF", "FH", "IHG", "Gg"};
+  auto result = gurka::do_action(valhalla::Options::route, map, {"a", "g"}, "auto");
+  gurka::assert::raw::expect_path(result, expected_path);
+  result = gurka::do_action(valhalla::Options::route, map, {"a", "g"}, "auto",
+                            {{"/date_time/type", "1"}, {"/date_time/value", "2026-01-05T08:00"}});
+  gurka::assert::raw::expect_path(result, expected_path);
+}
+
 TEST(RampsTCs, SlipLane) {
   // slip lane logic applies if link is long enough(> 200m at the moment)
   // so gridsize should be super small
