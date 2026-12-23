@@ -27,7 +27,8 @@ namespace sif {
 namespace {
 
 // Base transition costs
-constexpr float kDefaultServicePenalty = 75.0f; // Seconds
+constexpr float kDefaultServicePenalty = 75.0f;            // Seconds
+constexpr float kDefaultUncontrolledCrossingPenalty = 0.f; // Seconds
 
 // Other options
 constexpr float kDefaultUseHighways = 0.5f; // Default preference of using a motorway or trunk 0-1
@@ -69,6 +70,8 @@ constexpr float kLeftSideTurnCosts[] = {kTCStraight,         kTCSlight,  kTCUnfa
 constexpr ranged_default_t<float> kAlleyFactorRange{kMinFactor, kDefaultAlleyFactor, kMaxFactor};
 constexpr ranged_default_t<float> kUseHighwaysRange{0, kDefaultUseHighways, 1.0f};
 constexpr ranged_default_t<float> kUseTollsRange{0, kDefaultUseTolls, 1.0f};
+constexpr ranged_default_t<float>
+    kUncontrolledCrossingPenaltyRange{0, kDefaultUncontrolledCrossingPenalty, kMaxPenalty};
 constexpr ranged_default_t<uint32_t> kProbabilityRange{0, kDefaultRestrictionProbability, 100};
 constexpr ranged_default_t<uint32_t> kVehicleSpeedRange{10, baldr::kMaxAssumedSpeed,
                                                         baldr::kMaxSpeedKph};
@@ -350,6 +353,13 @@ public:
   float alley_factor_;   // Avoid alleys factor.
   float toll_factor_;    // Factor applied when road has a toll
   float surface_factor_; // How much the surface factors are applied.
+  float uncontrolled_crossing_penalty_;
+
+  bool IsUncontrolledCrossing(const baldr::DirectedEdge* edge,
+                              const baldr::NodeInfo* node,
+                              const uint32_t idx,
+                              const baldr::Use pred_use,
+                              const std::function<const baldr::DirectedEdge*()>& get_pred) const;
 
   // Vehicle attributes (used for special restrictions and costing)
   float height_; // Vehicle height in meters
@@ -399,6 +409,8 @@ AutoCost::AutoCost(const Costing& costing, uint32_t access_mask)
   include_hot_ = costing_options.include_hot();
   include_hov2_ = costing_options.include_hov2();
   include_hov3_ = costing_options.include_hov3();
+
+  uncontrolled_crossing_penalty_ = costing_options.uncontrolled_crossing_penalty();
 
   // Get the vehicle attributes
   height_ = costing_options.height();
@@ -571,12 +583,40 @@ Cost AutoCost::EdgeCost(const baldr::DirectedEdge* edge,
   return Cost((sec * inv_distance_factor_ + edge->length() * distance_factor_) * factor, sec);
 }
 
+// Crossing a higher class road, or turning across it, at a junction with no traffic signal and
+// that is not a roundabout. A stop impact above 3 means another road at the node outranks the
+// incoming one. Signals on dual carriageways are mapped on the approach, so the incoming edge is
+// checked too; get_pred runs last as it may need another tile.
+bool AutoCost::IsUncontrolledCrossing(
+    const baldr::DirectedEdge* edge,
+    const baldr::NodeInfo* node,
+    const uint32_t idx,
+    const baldr::Use pred_use,
+    const std::function<const baldr::DirectedEdge*()>& get_pred) const {
+  const auto turntype = edge->turntype(idx);
+  const bool crosses = edge->edge_to_left(idx) && edge->edge_to_right(idx);
+  const bool turns_across =
+      node->drive_on_right()
+          ? (turntype == Turn::Type::kLeft || turntype == Turn::Type::kSharpLeft)
+          : (turntype == Turn::Type::kRight || turntype == Turn::Type::kSharpRight);
+  // ramps and turn channels get their own stop impact rules in mjolnir
+  const bool on_link = edge->link() || pred_use == Use::kRamp || pred_use == Use::kTurnChannel;
+  if (!(crosses || turns_across) || edge->stopimpact(idx) <= 3 || on_link || node->traffic_signal() ||
+      edge->roundabout()) {
+    return false;
+  }
+
+  // pred is null when its tile could not be loaded
+  const DirectedEdge* pred = get_pred();
+  return pred && !pred->traffic_signal() && !pred->roundabout() && !pred->internal();
+}
+
 // Returns the time (in seconds) to make the transition from the predecessor
 Cost AutoCost::TransitionCost(const baldr::DirectedEdge* edge,
                               const baldr::NodeInfo* node,
                               const EdgeLabel& pred,
-                              const graph_tile_ptr& /*tile*/,
-                              const std::function<LimitedGraphReader()>& /*reader_getter*/,
+                              const graph_tile_ptr& tile,
+                              const std::function<LimitedGraphReader()>& reader_getter,
                               const bool edge_destonly,
                               const bool skip_destonly_penalty) const {
   // Get the transition cost for country crossing, ferry, gate, toll booth,
@@ -584,6 +624,19 @@ Cost AutoCost::TransitionCost(const baldr::DirectedEdge* edge,
   uint32_t idx = pred.opp_local_idx();
   Cost c = base_transition_cost(node, edge, &pred, idx, edge_destonly, false, skip_destonly_penalty);
   c.secs += OSRMCarTurnDuration(edge, node, pred.opp_local_idx());
+
+  if (uncontrolled_crossing_penalty_ > 0.f && !shortest_) {
+    const auto get_pred = [&]() -> const DirectedEdge* {
+      if (pred.edgeid().tile_base() == tile->id()) {
+        return tile->directededge(pred.edgeid());
+      }
+      auto pred_tile = reader_getter().GetGraphTile(pred.edgeid());
+      return pred_tile ? pred_tile->directededge(pred.edgeid()) : nullptr;
+    };
+    if (IsUncontrolledCrossing(edge, node, idx, pred.use(), get_pred)) {
+      c.cost += uncontrolled_crossing_penalty_;
+    }
+  }
 
   const auto stopimpact = edge->stopimpact(idx);
   const auto turntype = edge->turntype(idx);
@@ -635,7 +688,6 @@ Cost AutoCost::TransitionCost(const baldr::DirectedEdge* edge,
 
   // Account for the user preferring distance
   c.cost *= inv_distance_factor_;
-
   return c;
 }
 
@@ -659,6 +711,11 @@ Cost AutoCost::TransitionCostReverse(const uint32_t idx,
   Cost c = base_transition_cost(node, edge, pred, idx, pred_label.destonly(), opp_edge_destonly,
                                 skip_destonly_penalty);
   c.secs += OSRMCarTurnDuration(edge, node, pred->opp_local_idx());
+
+  if (uncontrolled_crossing_penalty_ > 0.f && !shortest_ &&
+      IsUncontrolledCrossing(edge, node, idx, pred->use(), [pred]() { return pred; })) {
+    c.cost += uncontrolled_crossing_penalty_;
+  }
 
   const auto stopimpact = edge->stopimpact(idx);
   const auto turntype = edge->turntype(idx);
@@ -728,6 +785,8 @@ void ParseAutoCostOptions(const rapidjson::Document& doc,
   JSON_PBF_RANGED_DEFAULT(co, kAlleyFactorRange, json, "/alley_factor", alley_factor, warnings);
   JSON_PBF_RANGED_DEFAULT(co, kUseHighwaysRange, json, "/use_highways", use_highways, warnings);
   JSON_PBF_RANGED_DEFAULT(co, kUseTollsRange, json, "/use_tolls", use_tolls, warnings);
+  JSON_PBF_RANGED_DEFAULT(co, kUncontrolledCrossingPenaltyRange, json,
+                          "/uncontrolled_crossing_penalty", uncontrolled_crossing_penalty, warnings);
   JSON_PBF_RANGED_DEFAULT(co, kProbabilityRange, json, "/restriction_probability",
                           restriction_probability, warnings);
   JSON_PBF_RANGED_DEFAULT(co, kVehicleSpeedRange, json, "/top_speed", top_speed, warnings);
@@ -1144,6 +1203,7 @@ public:
   using AutoCost::service_factor_;
   using AutoCost::service_penalty_;
   using AutoCost::toll_booth_cost_;
+  using AutoCost::uncontrolled_crossing_penalty_;
   using AutoCost::weight_;
   using AutoCost::width_;
 };
@@ -1282,6 +1342,15 @@ TEST(AutoCost, testAutoCostParams) {
     tester = make_autocost_from_json("service_penalty", distributor(generator));
     EXPECT_THAT(tester->service_penalty_,
                 test::IsBetween(defaults.service_penalty_.min, defaults.service_penalty_.max));
+  }
+
+  // uncontrolled_crossing_penalty_
+  distributor = make_distributor_from_range(kUncontrolledCrossingPenaltyRange);
+  for (unsigned i = 0; i < testIterations; ++i) {
+    tester = make_autocost_from_json("uncontrolled_crossing_penalty", distributor(generator));
+    EXPECT_THAT(tester->uncontrolled_crossing_penalty_,
+                test::IsBetween(kUncontrolledCrossingPenaltyRange.min,
+                                kUncontrolledCrossingPenaltyRange.max));
   }
 
   // service_factor_
