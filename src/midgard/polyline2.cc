@@ -48,22 +48,20 @@ typename coord_t::value_type Polyline2<coord_t>::Length(const container_t& pts) 
  * Uses a brute-force O(n^2) technique to determine if there are any
  * self-intersections.
  * TODO: Make this faster (not O(n^2)).
- * @return  T/F if there are self-intersections.
+ * @return  Intersection points of non-adjacent segments.
  */
 template <typename coord_t> std::vector<coord_t> Polyline2<coord_t>::GetSelfIntersections() {
   std::vector<coord_t> intersections;
-  coord_t intersection_point;
-  std::vector<coord_t>& points = pts_;
-  for (size_t i = 1; i < points.size() - 2; i++) {
-    const coord_t& ia(points[i - 1]);
-    const coord_t& ib(points[i]);
-    for (size_t j = i + 2; j < points.size() - 1; j++) {
-      const coord_t& ja(points[j - 1]);
-      const coord_t& jb(points[j]);
-      LineSegment2<coord_t> segmenti(ia, ib);
-      LineSegment2<coord_t> segmentj(ja, jb);
-      if (segmenti.Intersect(segmentj, intersection_point)) {
-        intersections.emplace_back(std::move(intersection_point));
+  const auto n = pts_.size();
+  for (size_t i = 1; i + 2 < n; ++i) {
+    const LineSegment2<coord_t> segment(pts_[i - 1], pts_[i]);
+    // The first and last segments are also adjacent on a closed polyline.
+    const bool skip_last = i == 1 && pts_.front() == pts_.back();
+    const auto end = skip_last ? n - 1 : n;
+    for (size_t j = i + 2; j < end; ++j) {
+      coord_t intersection;
+      if (segment.Intersect({pts_[j - 1], pts_[j]}, intersection)) {
+        intersections.push_back(intersection);
       }
     }
   }
