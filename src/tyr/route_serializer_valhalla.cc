@@ -1,4 +1,5 @@
 #include "route_serializer_valhalla.h"
+#include "baldr/edgeinfo.h"
 #include "baldr/rapidjson_utils.h"
 #include "midgard/aabb2.h"
 #include "midgard/logging.h"
@@ -637,9 +638,8 @@ void legs(valhalla::Api& api, int route_index, rapidjson::writer_wrapper_t& writ
       for (auto& level_change : directions_leg.level_changes()) {
         writer.start_array();
         writer(level_change.shape_index());
-        writer.set_precision(std::max(level_change.precision(), static_cast<uint32_t>(1)));
-        writer(level_change.level());
         writer.set_precision(tyr::kDefaultPrecision);
+        writer(round_level(level_change.level()));
         writer.end_array();
       }
       writer.end_array();
