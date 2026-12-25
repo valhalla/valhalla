@@ -1,4 +1,5 @@
 #include "baldr/attributes_controller.h"
+#include "baldr/edgeinfo.h"
 #include "baldr/graphconstants.h"
 #include "baldr/rapidjson_utils.h"
 #include "odin/enhancedtrippath.h"
@@ -246,15 +247,14 @@ void serialize_edges(const AttributesController& controller,
       if (controller(kEdgeLevels)) {
         if (edge.levels_size()) {
           writer.start_array("levels");
-          writer.set_precision(edge.level_precision());
+          writer.set_precision(tyr::kDefaultPrecision);
           for (const auto& level : edge.levels()) {
             writer.start_array();
-            writer(level.start());
-            writer(level.end());
+            writer(baldr::round_level(level.start()));
+            writer(baldr::round_level(level.end()));
             writer.end_array();
           }
           writer.end_array();
-          writer.set_precision(tyr::kDefaultPrecision);
         }
       }
       if (controller(kEdgeLength)) {

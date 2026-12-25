@@ -7,6 +7,7 @@
 #include <valhalla/midgard/encoded.h>
 #include <valhalla/midgard/pointll.h>
 
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -89,9 +90,17 @@ struct linguistic_text_header_t {
  *
  * @return a tuple that contains
  *   a) the decoded levels array and
- *   b) the precision used
+ *   b) the number of decimal places of the level values
  */
 std::pair<std::vector<std::pair<float, float>>, uint32_t> decode_levels(const std::string& encoded);
+
+/**
+ * Rounds a level to 3 decimal places for JSON output. The JSON writer truncates, so the float
+ * closest to 0.7 (0.69999999) would lose its last digit.
+ */
+inline double round_level(const float level) {
+  return std::round(level * 1000.0) / 1000.0;
+}
 
 /**
  * Edge information not required in shortest path algorithm and is
