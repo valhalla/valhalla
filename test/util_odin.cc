@@ -51,8 +51,8 @@ TEST(UtilOdin, test_time) {
   std::locale locale("en_US.UTF-8");
   try_get_formatted_time("20140101", "", locale);
   try_get_formatted_time("Blah", "", locale);
-#ifdef __APPLE__
-  // macOS uses 24-hour format by default for en_US.UTF-8
+#if defined(__APPLE__) || defined(__FreeBSD__)
+  // macOS and FreeBSD use 24-hour time for en_US.UTF-8
   try_get_formatted_time("2014-01-02T23:59-05:00", "23:59", locale);
   try_get_formatted_time("2014-01-02T17:01-05:00", "17:01", locale);
   try_get_formatted_time("2014-01-02T15:00-05:00", "15:00", locale);
@@ -126,8 +126,8 @@ TEST(UtilOdin, test_date) {
   locale = std::locale("cs_CZ.UTF-8");
   try_get_formatted_date("20140101", "", locale);
   try_get_formatted_date("Blah", "", locale);
-#ifdef __APPLE__
-  // macOS formats cs_CZ dates year-first with slashes
+#if defined(__APPLE__) || defined(__FreeBSD__)
+  // macOS and FreeBSD format cs_CZ dates year-first with slashes
   try_get_formatted_date("2014-11-13T07:01+01:00", "2014/11/13", locale);
   try_get_formatted_date("2015-10-25T15:00+01:00", "2015/10/25", locale);
   try_get_formatted_date("2015-12-13T15:00+01:00", "2015/12/13", locale);
@@ -140,8 +140,8 @@ TEST(UtilOdin, test_date) {
   locale = std::locale("it_IT.UTF-8");
   try_get_formatted_date("20140101", "", locale);
   try_get_formatted_date("Blah", "", locale);
-#ifdef __APPLE__
-  // macOS formats it_IT dates with dots instead of slashes
+#if defined(__APPLE__) || defined(__FreeBSD__)
+  // macOS and FreeBSD format it_IT dates with dots
   try_get_formatted_date("2014-11-13T07:01+01:00", "13.11.2014", locale);
   try_get_formatted_date("2015-10-25T15:00+01:00", "25.10.2015", locale);
   try_get_formatted_date("2015-12-13T15:00+01:00", "13.12.2015", locale);
@@ -189,10 +189,9 @@ TEST(UtilOdin, test_supported_locales) {
     try {
       l = std::locale(posix_locale.c_str());
     } catch (std::runtime_error& rte) {
-#if defined(__APPLE__) || defined(_WIN32)
-      // macOS BSD locales and Windows ucrt locales are both sparser than glibc; warn-skip.
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(_WIN32)
+      // Some bundled translations have no corresponding locale on these systems.
       LOG_WARN("Locale not available: " + posix_locale);
-      continue;
 #else
       FAIL() << "Locale not found for: " + posix_locale;
 #endif

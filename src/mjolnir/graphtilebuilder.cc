@@ -479,7 +479,7 @@ void GraphTileBuilder::StoreTileData() {
   }
 
   // Write the edge data (update edge_info_offset_)
-  int64_t current_size = in_mem.tellp();
+  const auto current_size = in_mem.tellp();
   header_builder_.set_edgeinfo_offset(header_builder_.complex_restriction_reverse_offset() +
                                       reverse_restriction_size);
   for (const auto& edgeinfo : edgeinfo_list_) {
