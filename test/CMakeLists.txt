@@ -368,11 +368,11 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/test/data/nh_ar_tiles/2/000/765/07
 add_custom_target(nh_ar_tiles DEPENDS ${CMAKE_BINARY_DIR}/test/data/nh_ar_tiles/2/000/765/074.gph)
 set_target_properties(nh_ar_tiles PROPERTIES FOLDER "Tests")
 
-# we have to skip this on windows, it automatically resolves whatever locales it has installed
-if(NOT WIN32)
+# FreeBSD and Windows use the installed system locales.
+if(NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
   file(GLOB locales "${VALHALLA_SOURCE_DIR}/locales/*.json")
   add_custom_command(OUTPUT .locales.timestamp
-    COMMAND /bin/bash -ec "for loc in $(jq --raw-output .posix_locale *.json); do \
+    COMMAND bash -ec "for loc in $(jq --raw-output .posix_locale *.json); do \
          $<$<NOT:$<BOOL:${APPLE}>>:  localedef -i $\{loc\%.\*\} -f $\{loc\#\#\*.\} ./$\{loc\}   ; > \
          $<$<BOOL:${APPLE}>:         localedef -i /usr/share/locale/$\{loc\} ./$\{loc\} || true ; > \
        done \
@@ -425,7 +425,7 @@ endforeach()
 
 ## Run test dependencies
 ## TODO: fix apple and windows tests!
-if(NOT APPLE AND NOT WIN32)
+if(TARGET localedef AND NOT APPLE)
   add_dependencies(run-util_odin localedef)
   add_dependencies(run-narrativebuilder localedef)
 endif()
