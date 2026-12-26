@@ -121,9 +121,10 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
 
   // Expand from end node in forward direction.
   GraphId edgeid = {node.tileid(), node.level(), nodeinfo->edge_index()};
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile, pred.path_id());
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile, pred.path_id());
   const DirectedEdge* directededge = tile->directededge(edgeid);
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); ++i, ++directededge, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); ++i, ++directededge, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip this edge if permanently labeled (best path already found to this
     // directed edge). skip shortcuts or if no access is allowed to this edge
     // (based on the costing method) or if a complex restriction exists for
@@ -184,17 +185,21 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
     Cost transition_cost, newcost;
     uint8_t flow_sources;
     auto reader_getter = [&]() { return baldr::LimitedGraphReader(graphreader); };
+    // edges the user explicitly allowed don't get the destination only penalty
+    const bool skip_destonly_penalty =
+        costing_->AllowedLinearFeature(FORWARD ? edgeid : pred.opp_edgeid());
     if (FORWARD) {
-      transition_cost =
-          costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter, edge_destonly);
+      transition_cost = costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter,
+                                                 edge_destonly, skip_destonly_penalty);
       newcost = pred.cost() +
                 costing_->EdgeCost(directededge, edgeid, tile, offset_time, flow_sources) +
                 transition_cost;
     } else {
-      transition_cost = costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo,
-                                                        opp_edge, opp_pred_edge, pred, t2,
-                                                        reader_getter, pred.has_measured_speed(),
-                                                        pred.internal_turn(), edge_destonly);
+      transition_cost =
+          costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo, opp_edge,
+                                          opp_pred_edge, pred, t2, reader_getter,
+                                          pred.has_measured_speed(), pred.internal_turn(),
+                                          edge_destonly, skip_destonly_penalty);
       newcost = pred.cost() + costing_->EdgeCost(opp_edge, oppedgeid, t2, offset_time, flow_sources) +
                 transition_cost;
     }
@@ -479,9 +484,10 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile, pred.path_id());
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile, pred.path_id());
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges and edges that are permanently labeled (best
     // path already found to this directed edge).
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {

@@ -609,13 +609,17 @@ bool CostMatrix::ExpandInner(baldr::GraphReader& graphreader,
                  (FORWARD ? costing_->EdgeCost(meta.edge, meta.edge_id, tile, time_info, flow_sources)
                           : costing_->EdgeCost(opp_edge, opp_edge_id, t2, time_info, flow_sources));
   auto reader_getter = [&graphreader]() { return baldr::LimitedGraphReader(graphreader); };
+  // edges the user explicitly allowed don't get the destination only penalty
+  const bool skip_destonly_penalty =
+      costing_->AllowedLinearFeature(FORWARD ? meta.edge_id : pred.opp_edgeid());
   sif::Cost tc =
-      FORWARD
-          ? costing_->TransitionCost(meta.edge, nodeinfo, pred, tile, reader_getter, edge_destonly)
-          : costing_->TransitionCostReverse(meta.edge->localedgeidx(), nodeinfo, opp_edge,
-                                            opp_pred_edge, pred, t2, reader_getter,
-                                            static_cast<bool>(flow_sources & kDefaultFlowMask),
-                                            pred.internal_turn(), edge_destonly);
+      FORWARD ? costing_->TransitionCost(meta.edge, nodeinfo, pred, tile, reader_getter,
+                                         edge_destonly, skip_destonly_penalty)
+              : costing_->TransitionCostReverse(meta.edge->localedgeidx(), nodeinfo, opp_edge,
+                                                opp_pred_edge, pred, t2, reader_getter,
+                                                static_cast<bool>(flow_sources & kDefaultFlowMask),
+                                                pred.internal_turn(), edge_destonly,
+                                                skip_destonly_penalty);
   newcost += tc;
 
   const auto pred_dist = pred.path_distance() + meta.edge->length();

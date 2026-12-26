@@ -52,7 +52,7 @@ def main():
         exc: Optional[Exception] = None
         try:
             run(from_main=True)
-        except (FileNotFoundError, subprocess.CalledProcessError) as e:
+        except (FileNotFoundError, ValueError, subprocess.CalledProcessError) as e:
             exc = e
         finally:
             if not exc:

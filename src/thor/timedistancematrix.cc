@@ -81,9 +81,10 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile);
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
       continue;
@@ -131,13 +132,19 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
     auto newcost = FORWARD ? costing_->EdgeCost(directededge, edgeid, tile, offset_time, flow_sources)
                            : costing_->EdgeCost(opp_edge, opp_edge_id, t2, offset_time, flow_sources);
     auto reader_getter = [&graphreader]() { return baldr::LimitedGraphReader(graphreader); };
+    // edges the user explicitly allowed don't get the destination only penalty
+    const bool skip_destonly_penalty =
+        costing_->has_allowed_linear_edges() &&
+        costing_->AllowedLinearFeature(FORWARD ? edgeid
+                                               : graphreader.GetOpposingEdgeId(pred.edgeid()));
     auto transition_cost =
         FORWARD ? costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter,
-                                           edge_destonly)
+                                           edge_destonly, skip_destonly_penalty)
                 : costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo, opp_edge,
                                                   opp_pred_edge, pred, t2, reader_getter,
                                                   static_cast<bool>(flow_sources & kDefaultFlowMask),
-                                                  pred.internal_turn(), edge_destonly);
+                                                  pred.internal_turn(), edge_destonly,
+                                                  skip_destonly_penalty);
     newcost += pred.cost() + transition_cost;
     uint32_t path_distance = pred.path_distance() + directededge->length();
     if (max_expansion_distance_ > 0 && path_distance > max_expansion_distance_) {
