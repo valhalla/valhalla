@@ -447,7 +447,7 @@ constexpr std::array<std::string_view, 2> kOsTzDataPaths = {"/usr/share/zoneinfo
                                                             "/var/db/timezone/zoneinfo/tzdata.zi"};
 
 // the OS tzdb turns every link into a zone of its own, so read link -> target from tzdata.zi
-std::unordered_map<std::string, std::string> read_os_tz_links() {
+[[maybe_unused]] std::unordered_map<std::string, std::string> read_os_tz_links() {
   std::unordered_map<std::string, std::string> links_to_targets;
   for (const auto path : kOsTzDataPaths) {
     std::ifstream zi_file{std::filesystem::path{path}};
