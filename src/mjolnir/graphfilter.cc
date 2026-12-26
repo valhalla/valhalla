@@ -1134,13 +1134,16 @@ void UpdateOpposingWorker(const boost::property_tree::ptree& pt, TileQueue& tile
           endnodetile = reader.GetGraphTile(edge->endnode());
         }
 
-        const auto [index, opposite] = GetOpposingEdge(endnodetile, nodeid, tile, *edge);
+        // Set the opposing index on the local level
+        const auto index = GetOpposingEdgeIndex(endnodetile, nodeid, tile, *edge);
         new_edge.set_opp_local_idx(index);
-        if (j < ntrans && opposite) {
-          incoming[j] = opposite->stop_sign() || opposite->traffic_signal();
+        if (j < ntrans && index != kMaxEdgesPerNode) {
+          const auto& opposite = endnodetile->GetDirectedEdges(edge->endnode())[index];
+          incoming[j] = opposite.stop_sign() || opposite.traffic_signal();
         }
       }
 
+      // Each outgoing edge needs the controls from all approaches to this intersection.
       for (uint32_t j = 0; j < ntrans; ++j) {
         ProcessEdgeTransitions(j, directededges[nodeinfo->edge_index() + j], edges, ntrans, *nodeinfo,
                                incoming, stats);

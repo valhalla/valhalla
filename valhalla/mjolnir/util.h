@@ -316,21 +316,19 @@ bool shapes_match(const std::vector<midgard::PointLL>& shape1,
                   const std::vector<midgard::PointLL>& shape2);
 
 /**
- * Get the local index and opposing edge at the end node. This is on the local hierarchy,
+ * Get the index of the opposing edge at the end node. This is on the local hierarchy,
  * before adding transition and shortcut edges. Make sure that even if the end nodes
  * and lengths match that the correct edge is selected (match shape) since some loops
  * can have the same length and end node.
  * @param  endnodetile   Graph tile at the end node.
  * @param  startnode     Start node of the directed edge.
  * @param  tile          Graph tile of the edge
- * @param  edge          Directed edge to match.
- * @return Index and edge borrowed from endnodetile, or kMaxEdgesPerNode and nullptr.
+ * @param  directededge  Directed edge to match.
  */
-std::pair<uint32_t, const baldr::DirectedEdge*>
-GetOpposingEdge(const baldr::graph_tile_ptr& endnodetile,
-                const baldr::GraphId& startnode,
-                const baldr::graph_tile_ptr& tile,
-                const baldr::DirectedEdge& edge);
+uint32_t GetOpposingEdgeIndex(const baldr::graph_tile_ptr& endnodetile,
+                              const baldr::GraphId& startnode,
+                              const baldr::graph_tile_ptr& tile,
+                              const baldr::DirectedEdge& edge);
 
 using IncomingControls = std::array<bool, baldr::kNumberOfEdgeTransitions>;
 

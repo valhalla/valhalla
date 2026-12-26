@@ -1024,7 +1024,6 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
     std::vector<TurnLanes> turn_lanes;
 
     uint32_t id = tile_id.tileid();
-    std::vector<IncomingControls> incoming(tilebuilder->header()->nodecount());
     // First pass - update links (set use to ramp or turn channel) and
     // set opposing local index.
     for (uint32_t i = 0; i < tilebuilder->header()->nodecount(); i++) {
@@ -1095,19 +1094,9 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
           stats.rampcount++;
         }
 
-        const auto [index, opposite] = GetOpposingEdge(endnodetile, startnode, tile, directededge);
-        directededge.set_opp_local_idx(index);
-        if (j < ntrans && opposite && (opposite->forwardaccess() & kAutoAccess)) {
-          if (opposite->traffic_signal()) {
-            incoming[i][j] = true;
-          } else if (opposite->stop_sign() || (nodeinfo.transition_index() & kStopSign)) {
-            // The neighboring tile may not have resolved junction signs yet.
-            auto approach = *opposite;
-            SetStopYieldSignInfo(endnodetile, *tile, *endnodetile->node(directededge.endnode()),
-                                 approach);
-            incoming[i][j] = approach.stop_sign();
-          }
-        }
+        // Set the opposing index on the local level
+        directededge.set_opp_local_idx(
+            GetOpposingEdgeIndex(endnodetile, startnode, tile, directededge));
       }
     }
 
@@ -1143,6 +1132,8 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
 
       // Go through directed edges and "enhance" directed edge attributes
       uint32_t drivable_count = 0;
+      const uint32_t ntrans = nodeinfo.local_edge_count();
+      IncomingControls incoming{};
       const DirectedEdge* edges = tilebuilder->directededges(nodeinfo.edge_index());
       for (uint32_t j = 0; j < nodeinfo.edge_count(); j++) {
         DirectedEdge& directededge = tilebuilder->directededge_builder(nodeinfo.edge_index() + j);
@@ -1150,19 +1141,11 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
         auto e_offset = tilebuilder->edgeinfo(&directededge);
         std::string end_node_code = "";
         std::string end_node_state_code = "";
-        uint32_t end_admin_index = 0;
-        // TODO: why do we get this information again, we could use the begin node admin above instead
-        // Get the tile at the end node
-        graph_tile_ptr endnodetile;
-        const Admin* admin = nullptr;
-        if (tile->id() == directededge.endnode().tile_base()) {
-          end_admin_index = tile->node(directededge.endnode().id())->admin_index();
-          admin = tile->admin(end_admin_index);
-        } else {
-          endnodetile = reader.GetGraphTile(directededge.endnode());
-          end_admin_index = endnodetile->node(directededge.endnode().id())->admin_index();
-          admin = endnodetile->admin(end_admin_index);
-        }
+        const auto endnodetile = tile->id() == directededge.endnode().tile_base()
+                                     ? tile
+                                     : reader.GetGraphTile(directededge.endnode());
+        const auto* endnode = endnodetile->node(directededge.endnode());
+        const auto* admin = endnodetile->admin(endnode->admin_index());
         end_node_code = admin->country_iso();
         end_node_state_code = admin->state_iso();
 
@@ -1287,7 +1270,6 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
                                    end_node_state_code);
 
         // Name continuity - on the directededge.
-        uint32_t ntrans = nodeinfo.local_edge_count();
         for (uint32_t k = 0; k < ntrans; k++) {
           DirectedEdge& fromedge = tilebuilder->directededge(nodeinfo.edge_index() + k);
           if (ConsistentNames(country_code, names,
@@ -1296,9 +1278,30 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
           }
         }
 
-        // Set edge transitions.
-        if (j < kNumberOfEdgeTransitions) {
-          ProcessEdgeTransitions(j, directededge, edges, ntrans, nodeinfo, incoming[i], stats);
+        SetStopYieldSignInfo(tilebuilder, *endnodetile, nodeinfo, directededge);
+
+        // Local index j identifies an outgoing edge, but the approach control is on its opposite.
+        const auto index = directededge.opp_local_idx();
+        if (j < ntrans && (directededge.reverseaccess() & kAutoAccess) &&
+            index < endnode->edge_count()) {
+          const auto* opposite = endnodetile->directededge(endnode->edge_index() + index);
+          if (opposite->traffic_signal()) {
+            incoming[j] = true;
+          } else if (opposite->stop_sign() || (nodeinfo.transition_index() & kStopSign)) {
+            // The neighboring tile may not have resolved access and junction signs yet.
+            auto approach = *opposite;
+            approach.set_forwardaccess(directededge.reverseaccess());
+            SetStopYieldSignInfo(endnodetile, *tile, *endnode, approach);
+            incoming[j] = approach.stop_sign();
+          }
+        }
+      }
+
+      // All approaches need their country access overrides before we score any turn.
+      for (uint32_t j = 0; j < nodeinfo.edge_count(); j++) {
+        DirectedEdge& directededge = tilebuilder->directededge_builder(nodeinfo.edge_index() + j);
+        if (j < ntrans) {
+          ProcessEdgeTransitions(j, directededge, edges, ntrans, nodeinfo, incoming, stats);
         }
 
         // Test if an internal intersection edge. Must do this after setting
@@ -1311,8 +1314,6 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
         if (directededge.internal()) {
           stats.internalcount++;
         }
-
-        SetStopYieldSignInfo(tilebuilder, endnodetile ? *endnodetile : *tile, nodeinfo, directededge);
 
         // Enhance and add turn lanes if not an internal edge.
         if (directededge.turnlanes()) {

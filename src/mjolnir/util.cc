@@ -554,10 +554,10 @@ bool shapes_match(const std::vector<PointLL>& shape1, const std::vector<PointLL>
  * and lengths match that the correct edge is selected (match shape) since some loops
  * can have the same length and end node.
  */
-std::pair<uint32_t, const baldr::DirectedEdge*> GetOpposingEdge(const graph_tile_ptr& endnodetile,
-                                                                const baldr::GraphId& startnode,
-                                                                const graph_tile_ptr& tile,
-                                                                const baldr::DirectedEdge& edge) {
+uint32_t GetOpposingEdgeIndex(const graph_tile_ptr& endnodetile,
+                              const baldr::GraphId& startnode,
+                              const graph_tile_ptr& tile,
+                              const baldr::DirectedEdge& edge) {
   // Get the nodeinfo at the end of the edge
   const baldr::NodeInfo* nodeinfo = endnodetile->node(edge.endnode().id());
 
@@ -568,19 +568,19 @@ std::pair<uint32_t, const baldr::DirectedEdge*> GetOpposingEdge(const graph_tile
     if (directededge->endnode() == startnode && directededge->length() == edge.length()) {
       // If in the same tile and the edgeinfo offset matches then the shape and names will match
       if (endnodetile == tile && directededge->edgeinfo_offset() == edge.edgeinfo_offset()) {
-        return {i, directededge};
+        return i;
       } else {
         // Need to compare shape if not in the same tile or different EdgeInfo (could be different
         // names in opposing directions)
         if (shapes_match(tile->edgeinfo(&edge).shape(),
                          endnodetile->edgeinfo(directededge).shape())) {
-          return {i, directededge};
+          return i;
         }
       }
     }
   }
   LOG_ERROR("Could not find opposing edge index");
-  return {baldr::kMaxEdgesPerNode, nullptr};
+  return baldr::kMaxEdgesPerNode;
 }
 
 /**

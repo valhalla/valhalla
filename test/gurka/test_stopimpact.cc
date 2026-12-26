@@ -106,6 +106,7 @@ TEST_F(StopImpact, RealIntersectionSameRoadClass) {
 }
 
 TEST_F(StopImpact, DirectionalStopsAndSignals) {
+  // Only controls facing drivers approaching B should affect the left turn A -> B -> C.
   const std::string ascii_map = R"(
       C-----B-----D
             |
@@ -118,20 +119,29 @@ TEST_F(StopImpact, DirectionalStopsAndSignals) {
       {"CBD", {{"highway", "secondary"}}},
   };
   const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {5.1, 52.1});
-  const auto left_turn = [&](const gurka::nodes& nodes) {
+  const auto left_turn = [&](const gurka::nodes& nodes, const std::string& from = "A",
+                             const std::string& to = "C") {
     auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_direction",
                                  {{"mjolnir.admin",
                                    VALHALLA_SOURCE_DIR "test/data/netherlands_admin.sqlite"}});
     GraphReader reader(map.config.get_child("mjolnir"));
-    return GetStopImpact(reader, map.nodes, "A", "B", "C");
+    return GetStopImpact(reader, map.nodes, from, "B", to);
   };
 
+  // The one-class difference gives a base impact of 4. A stop or signal adds 2 for this turn.
   const auto uncontrolled = left_turn({});
   const auto signal_at_junction = left_turn({{"B", {{"highway", "traffic_signals"}}}});
   EXPECT_EQ(uncontrolled, 4);
   EXPECT_EQ(signal_at_junction, uncontrolled + 2);
-  EXPECT_EQ(left_turn({{"B", {{"highway", "stop"}, {"stop", "all"}}}}), signal_at_junction);
-  EXPECT_EQ(left_turn({{"B", {{"highway", "stop"}, {"stop", "minor"}}}}), signal_at_junction);
+  const gurka::nodes all_way = {{"B", {{"highway", "stop"}, {"stop", "all"}}}};
+  const gurka::nodes minor_only = {{"B", {{"highway", "stop"}, {"stop", "minor"}}}};
+  EXPECT_EQ(left_turn(all_way), signal_at_junction);
+  EXPECT_EQ(left_turn(minor_only), signal_at_junction);
+
+  // D -> B approaches on the major road, so only the all-way stop applies.
+  const auto from_major = left_turn({}, "D", "A");
+  EXPECT_EQ(left_turn(minor_only, "D", "A"), from_major);
+  EXPECT_EQ(left_turn(all_way, "D", "A"), from_major + 2);
 
   // On way A1B, forward applies to drivers approaching B and backward to drivers leaving B.
   const gurka::nodes stop_toward_b = {{"1", {{"highway", "stop"}, {"direction", "forward"}}}};
@@ -169,6 +179,9 @@ TEST_F(StopImpact, FilteredRampCrossing) {
                                 {"mjolnir.data_processing.infer_turn_channels", "false"}},
                                mjolnir::BuildStage::kInitialize, mjolnir::BuildStage::kFilter);
   GraphReader reader(map.config.get_child("mjolnir"));
+  EXPECT_NE(findNode(reader, map.nodes, "A").tile_base(),
+            findNode(reader, map.nodes, "B").tile_base());
+  // Only drivers entering the ramp crossing from A face the stop at 1.
   EXPECT_EQ(GetStopImpact(reader, map.nodes, "A", "B", "C"), 4);
   EXPECT_EQ(GetStopImpact(reader, map.nodes, "C", "B", "A"), 3);
 }
