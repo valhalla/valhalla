@@ -105,6 +105,46 @@ TEST_F(StopImpact, RealIntersectionSameRoadClass) {
   EXPECT_GT(GetStopImpact(reader, map.nodes, "D", "B", "E"), 0);
 }
 
+TEST_F(StopImpact, DirectionalStopsAndSignals) {
+  const std::string ascii_map = R"(
+      C-----B-----D
+            |
+            1
+            |
+            A
+  )";
+  const gurka::ways ways = {
+      {"A1B", {{"highway", "tertiary"}}},
+      {"CBD", {{"highway", "secondary"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {5.1, 52.1});
+  const auto left_turn = [&](const gurka::nodes& nodes) {
+    auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_direction",
+                                 {{"mjolnir.admin",
+                                   VALHALLA_SOURCE_DIR "test/data/netherlands_admin.sqlite"}});
+    GraphReader reader(map.config.get_child("mjolnir"));
+    return GetStopImpact(reader, map.nodes, "A", "B", "C");
+  };
+
+  const auto uncontrolled = left_turn({});
+  const auto signal_at_junction = left_turn({{"B", {{"highway", "traffic_signals"}}}});
+  EXPECT_EQ(uncontrolled, 4);
+  EXPECT_EQ(signal_at_junction, uncontrolled + 2);
+
+  // On way A1B, forward applies to drivers approaching B and backward to drivers leaving B.
+  const gurka::nodes stop_toward_b = {{"1", {{"highway", "stop"}, {"direction", "forward"}}}};
+  const gurka::nodes stop_away_from_b = {{"1", {{"highway", "stop"}, {"direction", "backward"}}}};
+  EXPECT_EQ(left_turn(stop_toward_b), signal_at_junction);
+  EXPECT_EQ(left_turn(stop_away_from_b), uncontrolled);
+
+  const gurka::nodes signal_toward_b = {
+      {"1", {{"highway", "traffic_signals"}, {"traffic_signals:direction", "forward"}}}};
+  const gurka::nodes signal_away_from_b = {
+      {"1", {{"highway", "traffic_signals"}, {"traffic_signals:direction", "backward"}}}};
+  EXPECT_EQ(left_turn(signal_toward_b), signal_at_junction);
+  EXPECT_EQ(left_turn(signal_away_from_b), uncontrolled);
+}
+
 TEST_F(StopImpact, OneWayCrossStreet) {
   const std::string ascii_map = R"(
       A-----------B-----------C
