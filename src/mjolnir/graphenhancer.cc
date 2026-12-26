@@ -1358,8 +1358,6 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
           nodeinfo.set_intersection(IntersectionType::kFalse);
         }
       }
-
-      nodeinfo.set_transition_index(0);
     }
 
     // Replace access restrictions

@@ -1289,8 +1289,7 @@ void BuildTileSet(const std::string& ways_file,
 
         if ((node.stop_sign() && !node.yield_sign()) || (!node.stop_sign() && node.yield_sign())) {
 
-          // temporarily set the transition index so that we know if we have a stop or yield sign
-          // will be processed and removed in the enhancer
+          // Incoming edges in other tiles need this marker until enhancement finishes.
           uint8_t stop_yield_info = 0;
           if (node.minor())
             stop_yield_info |= kMinor;

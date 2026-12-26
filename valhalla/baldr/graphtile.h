@@ -439,6 +439,10 @@ public:
           std::string(__FILE__) + ":" + std::to_string(__LINE__) +
           " GraphTile NodeInfo out of bounds: " + std::to_string(header_->graphid()));
     }
+    // The index can hold a transit stop or temporary sign flags when there are no transitions.
+    if (node->transition_count() == 0) {
+      return {};
+    }
     const auto* trans = transitions_ + node->transition_index();
     return std::span<const NodeTransition>{trans, node->transition_count()};
   }

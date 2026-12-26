@@ -255,3 +255,41 @@ TEST(Standalone, StopSigns) {
     EXPECT_EQ(UT_edge->stop_sign(), false); // no stop sign as we are a oneway road
   }
 }
+
+TEST(Standalone, StopAndYieldSignsAcrossTiles) {
+  const std::string ascii_map = R"(
+      A---B---C
+          |
+          |
+      D---E---F
+  )";
+  const gurka::ways ways = {
+      {"ABC", {{"highway", "secondary"}}},
+      {"DEF", {{"highway", "secondary"}}},
+      {"BE", {{"highway", "tertiary"}}},
+  };
+  // Both ends are signed so either tile can be enhanced first.
+  const gurka::nodes nodes = {
+      {"B", {{"highway", "stop"}, {"stop", "all"}}},
+      {"E", {{"highway", "give_way"}, {"give_way", "minor"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 20, {5.1, 52.00025});
+  // Force the worker to reload the first tile when it processes the second.
+  auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stop_signs_across_tiles",
+                               {{"mjolnir.concurrency", "1"},
+                                {"mjolnir.max_cache_size", "1"},
+                                {"mjolnir.hierarchy", "false"}});
+
+  GraphReader reader(map.config.get_child("mjolnir"));
+  const auto [be_id, be] = findEdgeByNodes(reader, map.nodes, "B", "E");
+  const auto [eb_id, eb] = findEdgeByNodes(reader, map.nodes, "E", "B");
+  EXPECT_NE(be_id.tile_base(), eb_id.tile_base());
+  EXPECT_TRUE(be->yield_sign());
+  EXPECT_TRUE(eb->stop_sign());
+  EXPECT_TRUE(std::get<1>(findEdgeByNodes(reader, map.nodes, "A", "B"))->stop_sign());
+  EXPECT_FALSE(std::get<1>(findEdgeByNodes(reader, map.nodes, "D", "E"))->yield_sign());
+
+  // Without a hierarchy, neither junction should retain a temporary transition index.
+  EXPECT_EQ(reader.nodeinfo(be->endnode())->transition_index(), 0);
+  EXPECT_EQ(reader.nodeinfo(eb->endnode())->transition_index(), 0);
+}
