@@ -130,6 +130,8 @@ TEST_F(StopImpact, DirectionalStopsAndSignals) {
   const auto signal_at_junction = left_turn({{"B", {{"highway", "traffic_signals"}}}});
   EXPECT_EQ(uncontrolled, 4);
   EXPECT_EQ(signal_at_junction, uncontrolled + 2);
+  EXPECT_EQ(left_turn({{"B", {{"highway", "stop"}, {"stop", "all"}}}}), signal_at_junction);
+  EXPECT_EQ(left_turn({{"B", {{"highway", "stop"}, {"stop", "minor"}}}}), signal_at_junction);
 
   // On way A1B, forward applies to drivers approaching B and backward to drivers leaving B.
   const gurka::nodes stop_toward_b = {{"1", {{"highway", "stop"}, {"direction", "forward"}}}};
@@ -143,6 +145,32 @@ TEST_F(StopImpact, DirectionalStopsAndSignals) {
       {"1", {{"highway", "traffic_signals"}, {"traffic_signals:direction", "backward"}}}};
   EXPECT_EQ(left_turn(signal_toward_b), signal_at_junction);
   EXPECT_EQ(left_turn(signal_away_from_b), uncontrolled);
+}
+
+TEST_F(StopImpact, FilteredRampCrossing) {
+  const std::string ascii_map = R"(
+      C-----B-----D
+            |
+            1
+            |
+            A
+  )";
+  const gurka::ways ways = {
+      {"A1B", {{"highway", "primary_link"}, {"oneway", "no"}}},
+      {"BC", {{"highway", "primary_link"}, {"oneway", "no"}}},
+      {"BD", {{"highway", "primary"}}},
+  };
+  const gurka::nodes nodes = {{"1", {{"highway", "stop"}, {"direction", "forward"}}}};
+  // Place A and B on opposite sides of the tile boundary at 52 degrees north.
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {5.1, 52.00018});
+  auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_ramp",
+                               {{"mjolnir.include_pedestrian", "false"},
+                                {"mjolnir.reclassify_links", "false"},
+                                {"mjolnir.data_processing.infer_turn_channels", "false"}},
+                               mjolnir::BuildStage::kInitialize, mjolnir::BuildStage::kFilter);
+  GraphReader reader(map.config.get_child("mjolnir"));
+  EXPECT_EQ(GetStopImpact(reader, map.nodes, "A", "B", "C"), 4);
+  EXPECT_EQ(GetStopImpact(reader, map.nodes, "C", "B", "A"), 3);
 }
 
 TEST_F(StopImpact, OneWayCrossStreet) {

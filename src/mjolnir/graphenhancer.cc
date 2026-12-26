@@ -582,12 +582,12 @@ bool IsNotThruEdge(GraphReader& reader, const GraphId& startnode, DirectedEdge& 
 
 // Process stop and yields where a stop sign exists at an intersection node.
 void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
-                          GraphReader& reader,
+                          const GraphTile& end_tile,
                           const NodeInfo& startnodeinfo,
                           DirectedEdge& directededge) {
 
   if (directededge.stop_sign() || directededge.yield_sign()) {
-    uint32_t ntrans = startnodeinfo.local_edge_count();
+    const auto ntrans = std::min(startnodeinfo.edge_count(), kNumberOfEdgeTransitions);
     for (uint32_t k = 0; k < ntrans; k++) {
       const DirectedEdge* fromedge = start_tile->directededge(startnodeinfo.edge_index() + k);
       // get the temporarily set deadend flag to indicate if the stop or yield should be at the
@@ -614,13 +614,7 @@ void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
     }
   }
 
-  // Get the tile at the startnode
-  graph_tile_ptr tile = start_tile;
-  // Get the tile at the end node
-  if (tile->id() != directededge.endnode().tile_base()) {
-    tile = reader.GetGraphTile(directededge.endnode());
-  }
-  const NodeInfo* nodeinfo = tile->node(directededge.endnode());
+  const NodeInfo* nodeinfo = end_tile.node(directededge.endnode());
   if (nodeinfo->transition_index()) {
 
     bool minor = (nodeinfo->transition_index() & kMinor);
@@ -631,7 +625,7 @@ void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
     if (stop || yield) {
 
       // Iterate through inbound edges
-      const DirectedEdge* diredge = tile->directededge(nodeinfo->edge_index());
+      const DirectedEdge* diredge = end_tile.directededge(nodeinfo->edge_index());
       for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, diredge++) {
         // Skip the candidate directed edge and any non-road edges. Skip any edges
         // that are not drivable inbound.
@@ -1030,6 +1024,7 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
     std::vector<TurnLanes> turn_lanes;
 
     uint32_t id = tile_id.tileid();
+    std::vector<IncomingControls> incoming(tilebuilder->header()->nodecount());
     // First pass - update links (set use to ramp or turn channel) and
     // set opposing local index.
     for (uint32_t i = 0; i < tilebuilder->header()->nodecount(); i++) {
@@ -1100,9 +1095,19 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
           stats.rampcount++;
         }
 
-        // Set the opposing index on the local level
-        directededge.set_opp_local_idx(
-            GetOpposingEdgeIndex(endnodetile, startnode, tile, directededge));
+        const auto [index, opposite] = GetOpposingEdge(endnodetile, startnode, tile, directededge);
+        directededge.set_opp_local_idx(index);
+        if (j < ntrans && opposite && (opposite->forwardaccess() & kAutoAccess)) {
+          if (opposite->traffic_signal()) {
+            incoming[i][j] = true;
+          } else if (opposite->stop_sign() || (nodeinfo.transition_index() & kStopSign)) {
+            // The neighboring tile may not have resolved junction signs yet.
+            auto approach = *opposite;
+            SetStopYieldSignInfo(endnodetile, *tile, *endnodetile->node(directededge.endnode()),
+                                 approach);
+            incoming[i][j] = approach.stop_sign();
+          }
+        }
       }
     }
 
@@ -1293,7 +1298,7 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
 
         // Set edge transitions.
         if (j < kNumberOfEdgeTransitions) {
-          ProcessEdgeTransitions(j, directededge, edges, ntrans, nodeinfo, stats);
+          ProcessEdgeTransitions(j, directededge, edges, ntrans, nodeinfo, incoming[i], stats);
         }
 
         // Test if an internal intersection edge. Must do this after setting
@@ -1307,7 +1312,7 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
           stats.internalcount++;
         }
 
-        SetStopYieldSignInfo(tilebuilder, reader, nodeinfo, directededge);
+        SetStopYieldSignInfo(tilebuilder, endnodetile ? *endnodetile : *tile, nodeinfo, directededge);
 
         // Enhance and add turn lanes if not an internal edge.
         if (directededge.turnlanes()) {

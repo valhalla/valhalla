@@ -1116,6 +1116,8 @@ void UpdateOpposingWorker(const boost::property_tree::ptree& pt, TileQueue& tile
       GraphId edgeid(nodeid.tileid(), nodeid.level(), nodeinfo->edge_index());
       const DirectedEdge* edges = tilebuilder.directededges(nodeinfo->edge_index());
 
+      IncomingControls incoming{};
+      const uint32_t ntrans = nodeinfo->local_edge_count();
       for (uint32_t j = 0; j < nodeinfo->edge_count(); ++j, ++edgeid) {
         // Check if the directed edge should be included
         const DirectedEdge* edge = tile->directededge(edgeid);
@@ -1132,14 +1134,16 @@ void UpdateOpposingWorker(const boost::property_tree::ptree& pt, TileQueue& tile
           endnodetile = reader.GetGraphTile(edge->endnode());
         }
 
-        // Set the opposing index on the local level
-        new_edge.set_opp_local_idx(GetOpposingEdgeIndex(endnodetile, nodeid, tile, *edge));
-
-        // Set edge transitions.
-        if (j < kNumberOfEdgeTransitions) {
-          uint32_t ntrans = nodeinfo->local_edge_count();
-          ProcessEdgeTransitions(j, new_edge, edges, ntrans, *nodeinfo, stats);
+        const auto [index, opposite] = GetOpposingEdge(endnodetile, nodeid, tile, *edge);
+        new_edge.set_opp_local_idx(index);
+        if (j < ntrans && opposite) {
+          incoming[j] = opposite->stop_sign() || opposite->traffic_signal();
         }
+      }
+
+      for (uint32_t j = 0; j < ntrans; ++j) {
+        ProcessEdgeTransitions(j, directededges[nodeinfo->edge_index() + j], edges, ntrans, *nodeinfo,
+                               incoming, stats);
       }
     }
 
