@@ -129,8 +129,10 @@ GraphId GetNewNode(const old_to_new_t& old_to_new, const GraphId& node, uint64_t
 }
 
 bool CanAggregate(const DirectedEdge* de) {
+  // Aggregation copies the first edge's flags but changes where that edge ends.
   if (de->start_restriction() || de->part_of_complex_restriction() || de->end_restriction() ||
-      de->restrictions() || de->traffic_signal() || de->access_restriction()) {
+      de->restrictions() || de->traffic_signal() || de->stop_sign() || de->yield_sign() ||
+      de->access_restriction()) {
     return false;
   }
   return true;
@@ -1086,8 +1088,7 @@ void UpdateEndNodes(const boost::property_tree::ptree& pt,
   }
 }
 
-// Neighbor tiles may be read before or after their own update, which only changes fields the
-// opposing edge search doesn't use
+// This pass never changes the fields used to match opposing edges or read their stops and signals.
 void UpdateOpposingWorker(const boost::property_tree::ptree& pt, TileQueue& tilequeue) {
   enhancer_stats stats{std::numeric_limits<float>::min(), 0, 0, 0, 0, 0, 0, {0}};
   GraphReader reader(pt.get_child("mjolnir"));

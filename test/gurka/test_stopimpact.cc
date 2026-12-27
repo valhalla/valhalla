@@ -155,6 +155,63 @@ TEST_F(StopImpact, DirectionalStopsAndSignals) {
       {"1", {{"highway", "traffic_signals"}, {"traffic_signals:direction", "backward"}}}};
   EXPECT_EQ(left_turn(signal_toward_b), signal_at_junction);
   EXPECT_EQ(left_turn(signal_away_from_b), uncontrolled);
+
+  // In left-hand traffic the turn across traffic is A -> B -> D.
+  const gurka::ways left_hand_traffic = {
+      {"A1B", {{"highway", "tertiary"}, {"driving_side", "left"}}},
+      {"CBD", {{"highway", "secondary"}, {"driving_side", "left"}}},
+  };
+  const auto right_turn = [&](const gurka::nodes& nodes) {
+    auto map =
+        gurka::buildtiles(layout, left_hand_traffic, nodes, {}, "test/data/gurka_stopimpact_left",
+                          {{"mjolnir.data_processing.use_admin_db", "false"}});
+    GraphReader reader(map.config.get_child("mjolnir"));
+    return GetStopImpact(reader, map.nodes, "A", "B", "D");
+  };
+  EXPECT_EQ(right_turn(stop_toward_b), signal_at_junction);
+  EXPECT_EQ(right_turn(stop_away_from_b), uncontrolled);
+  EXPECT_EQ(right_turn(signal_toward_b), signal_at_junction);
+  EXPECT_EQ(right_turn(signal_away_from_b), uncontrolled);
+}
+
+TEST_F(StopImpact, FilteredApproachSigns) {
+  const std::string ascii_map = R"(
+      C-----B-----D
+            |
+            2
+            |
+      X-----M
+            |
+            1
+            |
+            A
+  )";
+  const gurka::ways ways = {
+      {"A1M2B", {{"highway", "tertiary"}}},
+      {"CBD", {{"highway", "secondary"}}},
+      {"XM", {{"highway", "footway"}, {"bicycle", "no"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {5.1, 52.1});
+  // Removing XM makes M eligible for aggregation. Only a sign at 2 applies at B.
+  const auto check = [&](const std::string& position, const std::string& sign, uint32_t impact) {
+    SCOPED_TRACE(sign + " at " + position);
+    const gurka::nodes nodes = {{position, {{"highway", sign}, {"direction", "forward"}}}};
+    auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_signs",
+                                 {{"mjolnir.include_pedestrian", "false"},
+                                  {"mjolnir.hierarchy", "false"},
+                                  {"mjolnir.admin",
+                                   VALHALLA_SOURCE_DIR "test/data/netherlands_admin.sqlite"}});
+    GraphReader reader(map.config.get_child("mjolnir"));
+    const auto* approach = std::get<1>(findEdge(reader, map.nodes, "A1M2B", "B"));
+    ASSERT_NE(approach, nullptr);
+    EXPECT_EQ(approach->yield_sign(), sign == "give_way" && position == "2");
+    const auto [id, turn] = findEdgeByNodes(reader, map.nodes, "B", "C");
+    EXPECT_EQ(turn->stopimpact(approach->opp_local_idx()), impact);
+  };
+  check("1", "stop", 4);
+  check("2", "stop", 6);
+  check("1", "give_way", 4);
+  check("2", "give_way", 4);
 }
 
 TEST_F(StopImpact, FilteredRampCrossing) {
