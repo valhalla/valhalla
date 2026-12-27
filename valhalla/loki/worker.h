@@ -112,7 +112,7 @@ protected:
   float max_search_radius;
   unsigned int max_trace_alternates;
   size_t max_trace_alternates_shape;
-  skadi::sample sample;
+  std::unique_ptr<skadi::sample> sample;
   size_t max_elevation_shape;
   float min_resample;
   unsigned int max_alternates;

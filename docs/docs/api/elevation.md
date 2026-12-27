@@ -109,4 +109,4 @@ The profile results are returned with the form of shape (`shape` points or `enco
 
 ## Data credits
 
-Elevation data is obtained from the [Amazon Web Services Public Datasets](https://aws.amazon.com/public-datasets/terrain/).
+Elevation data is obtained from the [Amazon Web Services Public Datasets](https://aws.amazon.com/public-datasets/terrain/), or from [Mapterhorn](https://mapterhorn.com) for a PMTiles archive (see its [sources](https://mapterhorn.com/attribution)).
