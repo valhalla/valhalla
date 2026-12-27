@@ -192,15 +192,26 @@ TEST_F(StopImpact, FilteredApproachSigns) {
       {"XM", {{"highway", "footway"}, {"bicycle", "no"}}},
   };
   const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {5.1, 52.1});
-  // Removing XM makes M eligible for aggregation. Only a sign at 2 applies at B.
+  const auto build = [&](const gurka::nodes& nodes) {
+    return gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_signs",
+                             {{"mjolnir.include_pedestrian", "false"},
+                              {"mjolnir.hierarchy", "false"},
+                              {"mjolnir.admin",
+                               VALHALLA_SOURCE_DIR "test/data/netherlands_admin.sqlite"}});
+  };
+
+  // Without a sign, removing XM should merge A-M and M-B into A-B.
+  {
+    auto map = build({});
+    GraphReader reader(map.config.get_child("mjolnir"));
+    EXPECT_NO_THROW(findEdgeByNodes(reader, map.nodes, "A", "B"));
+  }
+
+  // Only a sign at 2 applies at B.
   const auto check = [&](const std::string& position, const std::string& sign, uint32_t impact) {
     SCOPED_TRACE(sign + " at " + position);
     const gurka::nodes nodes = {{position, {{"highway", sign}, {"direction", "forward"}}}};
-    auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_signs",
-                                 {{"mjolnir.include_pedestrian", "false"},
-                                  {"mjolnir.hierarchy", "false"},
-                                  {"mjolnir.admin",
-                                   VALHALLA_SOURCE_DIR "test/data/netherlands_admin.sqlite"}});
+    auto map = build(nodes);
     GraphReader reader(map.config.get_child("mjolnir"));
     const auto* approach = std::get<1>(findEdge(reader, map.nodes, "A1M2B", "B"));
     ASSERT_NE(approach, nullptr);
