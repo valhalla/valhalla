@@ -125,3 +125,41 @@ TEST_F(StopImpact, OneWayCrossStreet) {
   // this test is to verify existing behavior hasn't changed.
   EXPECT_GT(GetStopImpact(reader, map.nodes, "A", "B", "C"), 0);
 }
+
+TEST_F(StopImpact, FilteredRampStopsAcrossTiles) {
+  const std::string ascii_map = R"(
+      C-----B-----D
+            |
+            |
+            |
+      F-----A-----G
+  )";
+  const gurka::ways ways = {
+      {"AB", {{"highway", "primary_link"}, {"oneway", "no"}}},
+      {"BC", {{"highway", "primary_link"}, {"oneway", "no"}}},
+      {"AG", {{"highway", "primary_link"}, {"oneway", "no"}}},
+      {"BD", {{"highway", "primary"}}},
+      {"AF", {{"highway", "primary"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10, {5.1, 52.00018});
+  const auto check = [&](const gurka::nodes& nodes, uint32_t impact) {
+    auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/gurka_stopimpact_cross_tiles",
+                                 {{"mjolnir.include_pedestrian", "false"},
+                                  {"mjolnir.hierarchy", "false"},
+                                  {"mjolnir.reclassify_links", "false"},
+                                  {"mjolnir.data_processing.infer_turn_channels", "false"},
+                                  {"mjolnir.concurrency", "1"},
+                                  {"mjolnir.max_cache_size", "1"}});
+    GraphReader reader(map.config.get_child("mjolnir"));
+    EXPECT_NE(findNode(reader, map.nodes, "A").tile_base(),
+              findNode(reader, map.nodes, "B").tile_base());
+    EXPECT_EQ(GetStopImpact(reader, map.nodes, "A", "B", "C"), impact);
+    EXPECT_EQ(GetStopImpact(reader, map.nodes, "B", "A", "G"), impact);
+  };
+
+  check({}, 3);
+  // With both junctions signed, either tile order forces a reload of a signed junction.
+  check({{"A", {{"highway", "stop"}, {"stop", "all"}}},
+         {"B", {{"highway", "stop"}, {"stop", "all"}}}},
+        4);
+}
