@@ -658,6 +658,31 @@ void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
   directededge.set_deadend(false);
 }
 
+bool HasIncomingStopOrSignal(const GraphTile& tile,
+                             const NodeInfo& nodeinfo,
+                             const graph_tile_ptr& endnodetile,
+                             const NodeInfo& endnode,
+                             const DirectedEdge& outgoing) {
+  const auto index = outgoing.opp_local_idx();
+  if (!(outgoing.reverseaccess() & kAutoAccess) || index >= endnode.edge_count()) {
+    return false;
+  }
+
+  const auto* opposite = endnodetile->directededge(endnode.edge_index() + index);
+  if (opposite->traffic_signal()) {
+    return true;
+  }
+  if (!opposite->stop_sign() && !(nodeinfo.transition_index() & kStopSign)) {
+    return false;
+  }
+
+  // The neighboring tile may not have resolved access and junction signs yet.
+  auto approach = *opposite;
+  approach.set_forwardaccess(outgoing.reverseaccess());
+  SetStopYieldSignInfo(endnodetile, tile, endnode, approach);
+  return approach.stop_sign();
+}
+
 // Test if the edge is internal to an intersection.
 bool IsIntersectionInternal(const graph_tile_ptr& start_tile,
                             GraphReader& reader,
@@ -1139,15 +1164,14 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
         DirectedEdge& directededge = tilebuilder->directededge_builder(nodeinfo.edge_index() + j);
 
         auto e_offset = tilebuilder->edgeinfo(&directededge);
-        std::string end_node_code = "";
-        std::string end_node_state_code = "";
         const auto endnodetile = tile->id() == directededge.endnode().tile_base()
                                      ? tile
                                      : reader.GetGraphTile(directededge.endnode());
         const auto* endnode = endnodetile->node(directededge.endnode());
+        // An edge can cross a country or state boundary even within the same tile.
         const auto* admin = endnodetile->admin(endnode->admin_index());
-        end_node_code = admin->country_iso();
-        end_node_state_code = admin->state_iso();
+        const auto end_node_code = admin->country_iso();
+        const auto end_node_state_code = admin->state_iso();
 
         // only process country access logic if the iso country codes match.
         if (apply_country_overrides && country_code == end_node_code) {
@@ -1280,20 +1304,8 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
 
         SetStopYieldSignInfo(tilebuilder, *endnodetile, nodeinfo, directededge);
 
-        // Local index j identifies an outgoing edge, but the approach control is on its opposite.
-        const auto index = directededge.opp_local_idx();
-        if (j < ntrans && (directededge.reverseaccess() & kAutoAccess) &&
-            index < endnode->edge_count()) {
-          const auto* opposite = endnodetile->directededge(endnode->edge_index() + index);
-          if (opposite->traffic_signal()) {
-            incoming[j] = true;
-          } else if (opposite->stop_sign() || (nodeinfo.transition_index() & kStopSign)) {
-            // The neighboring tile may not have resolved access and junction signs yet.
-            auto approach = *opposite;
-            approach.set_forwardaccess(directededge.reverseaccess());
-            SetStopYieldSignInfo(endnodetile, *tile, *endnode, approach);
-            incoming[j] = approach.stop_sign();
-          }
+        if (j < ntrans) {
+          incoming[j] = HasIncomingStopOrSignal(*tile, nodeinfo, endnodetile, *endnode, directededge);
         }
       }
 
