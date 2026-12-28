@@ -362,9 +362,11 @@ void TimeDistanceBSSMatrix::InitDestinations(
   // For each destination
   uint32_t idx = 0;
   for (const auto& loc : locations) {
-    // Set up the destination - consider each possible location edge.
-    bool first_edge = true;
+    // Add the destination even if all of its edges are skipped, so that its index stays the
+    // location's index in dest_edges_ and in the result
+    destinations_.emplace_back();
 
+    // Set up the destination - consider each possible location edge.
     // Only skip outbound edges if we have other options
     bool has_other_edges = false;
     std::for_each(loc.correlation().edges().begin(), loc.correlation().edges().end(),
@@ -384,12 +386,6 @@ void TimeDistanceBSSMatrix::InitDestinations(
       if (FORWARD ? pedestrian_costing_->AvoidAsOriginEdge(edgeid, edge.percent_along())
                   : pedestrian_costing_->AvoidAsDestinationEdge(edgeid, edge.percent_along())) {
         continue;
-      }
-
-      // Add a destination if this is the first allowed edge for the location
-      if (first_edge) {
-        destinations_.emplace_back();
-        first_edge = false;
       }
 
       // Form a threshold cost (the total cost to traverse the edge)
@@ -540,7 +536,10 @@ void TimeDistanceBSSMatrix::FormTimeDistanceMatrix(Api& request,
                            : (i * request.options().targets().size()) + origin_index;
     matrix.mutable_from_indices()->Set(pbf_idx, forward ? origin_index : i);
     matrix.mutable_to_indices()->Set(pbf_idx, forward ? i : origin_index);
-    matrix.mutable_distances()->Set(pbf_idx, dest.distance);
+    // without a path the distance would stay 0, so report it like CostMatrix does
+    matrix.mutable_distances()->Set(pbf_idx, dest.best_cost.cost == kMaxCost
+                                                 ? static_cast<uint32_t>(kMaxCost)
+                                                 : dest.distance);
     matrix.mutable_times()->Set(pbf_idx, time);
     matrix.mutable_costs()->Set(pbf_idx, dest.best_cost.cost);
 

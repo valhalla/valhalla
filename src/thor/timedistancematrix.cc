@@ -419,8 +419,11 @@ void TimeDistanceMatrix::InitDestinations(
   // For each destination
   uint32_t idx = 0;
   for (const auto& loc : locations) {
+    // Add the destination even if all of its edges are excluded, so that its index stays the
+    // location's index in dest_edges_ and in the result
+    destinations_.emplace_back();
+
     // Set up the destination - consider each possible location edge.
-    bool first_edge = true;
     for (const auto& edge : loc.correlation().edges()) {
       // Disallow any user avoided edges if the avoid location is behind the destination along the
       // edge or before the destination for REVERSE
@@ -428,12 +431,6 @@ void TimeDistanceMatrix::InitDestinations(
       if (FORWARD ? costing_->AvoidAsOriginEdge(edgeid, edge.percent_along())
                   : costing_->AvoidAsDestinationEdge(edgeid, edge.percent_along())) {
         continue;
-      }
-
-      // Add a destination if this is the first allowed edge for the location
-      if (first_edge) {
-        destinations_.emplace_back();
-        first_edge = false;
       }
 
       // Form a threshold cost (the total cost to traverse the edge), also based on forward path for
@@ -619,7 +616,10 @@ void TimeDistanceMatrix::FormTimeDistanceMatrix(Api& request,
                            : (i * request.options().targets().size()) + origin_index;
     matrix.mutable_from_indices()->Set(pbf_idx, forward ? origin_index : i);
     matrix.mutable_to_indices()->Set(pbf_idx, forward ? i : origin_index);
-    matrix.mutable_distances()->Set(pbf_idx, dest.distance);
+    // without a path the distance would stay 0, so report it like CostMatrix does
+    matrix.mutable_distances()->Set(pbf_idx, dest.best_cost.cost == kMaxCost
+                                                 ? static_cast<uint32_t>(kMaxCost)
+                                                 : dest.distance);
     matrix.mutable_times()->Set(pbf_idx, dest.best_cost.secs);
     matrix.mutable_costs()->Set(pbf_idx, dest.best_cost.cost);
 
