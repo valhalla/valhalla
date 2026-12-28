@@ -788,7 +788,7 @@ void BuildTileSet(const std::string& ways_file,
                 (w.oneway() && !edge.attributes.forward_yield && !edge.attributes.backward_yield)));
 
           auto bike = osmdata.bike_relations.equal_range(w.way_id());
-          uint32_t bike_network = 0;
+          uint32_t bike_network = w.bike_network();
 
           // TODO:  Do we want to call out the bike network refs and names for bicycle routing?
           // uint32_t national_ref_index = 0, regional_ref_index = 0, local_ref_index = 0;
@@ -992,13 +992,6 @@ void BuildTileSet(const std::string& ways_file,
             if (!osm_node_ids.empty()) {
               // not moving here because we want to re-use the string on the next iteration
               tagged_values.push_back(encoded_node_ids);
-            }
-
-            // Update bike_network type
-            if (bike_network) {
-              bike_network |= w.bike_network();
-            } else {
-              bike_network = w.bike_network();
             }
 
             const uint64_t wayid = w.way_id() > osmdata.max_way_id ? 0 : w.way_id();
