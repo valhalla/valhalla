@@ -333,11 +333,14 @@ void serialize_edges(const AttributesController& controller,
         writer.end_object();
       }
 
-      // Process edge end node only if any node items are enabled
-      if (controller.category_attribute_enabled(kNodeCategory)) {
+      // Process edge end node if any node items are enabled or if the end OSM node ID is requested
+      const bool has_node_attributes = controller.category_attribute_enabled(kNodeCategory);
+      const bool include_end_osm_node_id =
+          controller(kEdgeEndOsmNodeId) && edge.has_end_osm_node_id_case();
+      if (has_node_attributes || include_end_osm_node_id) {
         const auto& node = trip_path.node(i);
         writer.start_object("end_node");
-        if (node.intersecting_edge_size() > 0) {
+        if (has_node_attributes && node.intersecting_edge_size() > 0) {
           writer.start_array("intersecting_edges");
           for (const auto& xedge : node.intersecting_edge()) {
             writer.start_object();
@@ -378,7 +381,7 @@ void serialize_edges(const AttributesController& controller,
           writer("elapsed_time", node.cost().elapsed_cost().seconds());
           writer("elapsed_cost", node.cost().elapsed_cost().cost());
         }
-        if (controller(kEdgeEndOsmNodeId) && edge.has_end_osm_node_id_case()) {
+        if (include_end_osm_node_id) {
           writer("node_id", edge.end_osm_node_id());
         }
         if (controller(kNodeAdminIndex)) {

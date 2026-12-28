@@ -131,11 +131,15 @@ TEST(Standalone, RetrieveNodeTrafficSignal) {
                             {"BC", {{"highway", "primary"}}},
                             {"BD", {{"highway", "primary"}}}};
 
-  const gurka::nodes nodes = {{"B", {{"highway", "traffic_signals"}}}};
+  const gurka::nodes nodes = {{"A", {{"osm_id", "101"}}},
+                              {"B", {{"highway", "traffic_signals"}, {"osm_id", "202"}}},
+                              {"C", {{"osm_id", "303"}}},
+                              {"D", {{"osm_id", "404"}}}};
 
   const double gridsize = 10;
   const auto layout = gurka::detail::map_to_coordinates(ascii_map, gridsize);
-  auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/traffic_signal_node_attributes");
+  auto map = gurka::buildtiles(layout, ways, nodes, {}, "test/data/traffic_signal_node_attributes",
+                               {{"mjolnir.keep_all_osm_node_ids", "true"}});
 
   std::string trace_json;
   [[maybe_unused]] auto api = gurka::do_action(valhalla::Options::trace_attributes, map,
@@ -152,6 +156,58 @@ TEST(Standalone, RetrieveNodeTrafficSignal) {
 
   EXPECT_TRUE(edges[1]["end_node"].HasMember("traffic_signal"));
   EXPECT_FALSE(edges[1]["end_node"]["traffic_signal"].GetBool());
+
+  // Requesting edge OSM node IDs without any node.* filters must still emit end_node.node_id
+  // without emitting empty intersecting_edges objects (#6641)
+  gurka::do_action(valhalla::Options::trace_attributes, map, {"A", "B", "C"}, "auto",
+                   {{"/filters/action", "include"},
+                    {"/filters/attributes/0", "edge.begin_osm_node_id"},
+                    {"/filters/attributes/1", "edge.end_osm_node_id"}},
+                   {}, &trace_json);
+  result.Parse(trace_json.c_str());
+  ASSERT_FALSE(result.HasParseError());
+  edges = result["edges"].GetArray();
+  ASSERT_EQ(edges.Size(), 2);
+
+  ASSERT_TRUE(edges[0].HasMember("node_id"));
+  EXPECT_EQ(edges[0]["node_id"].GetUint64(), uint64_t{101});
+  ASSERT_TRUE(edges[0].HasMember("end_node"));
+  EXPECT_FALSE(edges[0]["end_node"].HasMember("intersecting_edges"));
+  EXPECT_EQ(edges[0]["end_node"].MemberCount(), 1u);
+  ASSERT_TRUE(edges[0]["end_node"].HasMember("node_id"));
+  EXPECT_EQ(edges[0]["end_node"]["node_id"].GetUint64(), uint64_t{202});
+
+  ASSERT_TRUE(edges[1].HasMember("node_id"));
+  EXPECT_EQ(edges[1]["node_id"].GetUint64(), uint64_t{202});
+  ASSERT_TRUE(edges[1].HasMember("end_node"));
+  EXPECT_FALSE(edges[1]["end_node"].HasMember("intersecting_edges"));
+  EXPECT_EQ(edges[1]["end_node"].MemberCount(), 1u);
+  ASSERT_TRUE(edges[1]["end_node"].HasMember("node_id"));
+  EXPECT_EQ(edges[1]["end_node"]["node_id"].GetUint64(), uint64_t{303});
+
+  // Request only edge.end_osm_node_id while traversing the edges in reverse
+  gurka::do_action(valhalla::Options::trace_attributes, map, {"C", "B", "A"}, "auto",
+                   {{"/filters/action", "include"},
+                    {"/filters/attributes/0", "edge.end_osm_node_id"}},
+                   {}, &trace_json);
+  result.Parse(trace_json.c_str());
+  ASSERT_FALSE(result.HasParseError());
+  edges = result["edges"].GetArray();
+  ASSERT_EQ(edges.Size(), 2);
+
+  EXPECT_FALSE(edges[0].HasMember("node_id"));
+  ASSERT_TRUE(edges[0].HasMember("end_node"));
+  EXPECT_FALSE(edges[0]["end_node"].HasMember("intersecting_edges"));
+  EXPECT_EQ(edges[0]["end_node"].MemberCount(), 1u);
+  ASSERT_TRUE(edges[0]["end_node"].HasMember("node_id"));
+  EXPECT_EQ(edges[0]["end_node"]["node_id"].GetUint64(), uint64_t{202});
+
+  EXPECT_FALSE(edges[1].HasMember("node_id"));
+  ASSERT_TRUE(edges[1].HasMember("end_node"));
+  EXPECT_FALSE(edges[1]["end_node"].HasMember("intersecting_edges"));
+  EXPECT_EQ(edges[1]["end_node"].MemberCount(), 1u);
+  ASSERT_TRUE(edges[1]["end_node"].HasMember("node_id"));
+  EXPECT_EQ(edges[1]["end_node"]["node_id"].GetUint64(), uint64_t{101});
 }
 
 TEST(Standalone, NodeStopImpact) {
@@ -203,6 +259,19 @@ TEST(Standalone, NodeStopImpact) {
 
   // no outgoing edge at the last node
   EXPECT_FALSE(edges[2]["end_node"].HasMember("stop_impact"));
+
+  // without keep_all_osm_node_ids, requesting only edge.end_osm_node_id must not emit end_node
+  gurka::do_action(valhalla::Options::trace_attributes, map, {"A", "B", "D", "E"}, "auto",
+                   {{"/filters/action", "include"},
+                    {"/filters/attributes/0", "edge.end_osm_node_id"}},
+                   {}, &trace_json);
+  result.Parse(trace_json.c_str());
+  ASSERT_FALSE(result.HasParseError());
+  edges = result["edges"].GetArray();
+  ASSERT_EQ(edges.Size(), 3);
+  for (const auto& edge : edges) {
+    EXPECT_FALSE(edge.HasMember("end_node"));
+  }
 }
 
 TEST(Standalone, SpeedTypes) {
