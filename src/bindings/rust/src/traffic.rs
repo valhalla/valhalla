@@ -173,7 +173,7 @@ pub struct TrafficSegment {
 /// Raw `1..=63` maps to `0.0..=1.0`, `0` = unknown.
 #[inline(always)]
 fn decode_congestion(raw: u8) -> Option<f32> {
-    (raw != 0).then(|| (raw as f32 - 1.0) / (LiveTraffic::MAX_CONGESTION as f32 - 1.0))
+    (raw != 0).then_some((raw as f32 - 1.0) / (LiveTraffic::MAX_CONGESTION as f32 - 1.0))
 }
 
 /// The inverse of [`decode_congestion`], clamping to `0.0..=1.0`; non-finite values are unknown.
