@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include <format>
 #include <numeric>
 
 using namespace valhalla;
@@ -1532,4 +1533,87 @@ TEST(StandAlone, MaxDistanceCutoff) {
     EXPECT_TRUE(row[1]["distance"].IsNull()) << "A->C should NOT be reachable with max_distance=4500";
     EXPECT_TRUE(row[2]["distance"].IsNull()) << "A->D should NOT be reachable with max_distance=4500";
   }
+}
+
+TEST(StandAlone, TimeDistanceMatrixExcludedLocation) {
+  const std::string ascii_map = R"(
+    A-----B-----C
+          |
+          x
+          |
+          D
+  )";
+  const gurka::ways ways = {
+      {"AB", {{"highway", "residential"}}},
+      {"BC", {{"highway", "residential"}}},
+      {"BD", {{"highway", "residential"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/timedistancematrix_excluded_location",
+                               {{"thor.source_to_target_algorithm", "timedistancematrix"}});
+
+  const auto loc = [&](const std::string& name) {
+    const auto& node = map.nodes.at(name);
+    return std::format(R"({{"lon":{:.6f},"lat":{:.6f}}})", node.lng(), node.lat());
+  };
+  // the location x is excluded, so none of its edges can be used
+  const auto matrix = [&](const std::string& sources, const std::string& targets) {
+    const auto request =
+        std::format(R"({{"sources":[{}],"targets":[{}],"exclude_locations":[{}],"costing":"auto"}})",
+                    sources, targets, loc("x"));
+    return gurka::do_action(valhalla::Options::sources_to_targets, map, request).matrix();
+  };
+
+  // FORWARD expands from the source to the targets, the first of them is excluded
+  auto result = matrix(loc("A"), loc("x") + "," + loc("C"));
+  ASSERT_EQ(result.algorithm(), valhalla::Matrix::TimeDistanceMatrix);
+  EXPECT_EQ(result.times(0), kMaxCost);
+  EXPECT_EQ(result.distances(0), kMaxCost);
+  EXPECT_EQ(result.distances(1), 1200);
+
+  // REVERSE expands from the target to the sources, the first of them is excluded
+  result = matrix(loc("x") + "," + loc("C"), loc("A"));
+  ASSERT_EQ(result.algorithm(), valhalla::Matrix::TimeDistanceMatrix);
+  EXPECT_EQ(result.times(0), kMaxCost);
+  EXPECT_EQ(result.distances(0), kMaxCost);
+  EXPECT_EQ(result.distances(1), 1200);
+}
+
+// exclude_locations don't reach the pedestrian costing of the bikeshare matrix, so an unreachable
+// location stands in for an excluded one
+TEST(StandAlone, TimeDistanceBSSMatrixUnreachableLocation) {
+  const std::string ascii_map = R"(
+    A-----B    E--F
+  )";
+  const gurka::ways ways = {
+      {"AB", {{"highway", "residential"}}},
+      {"EF", {{"highway", "residential"}}},
+  };
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/bss_matrix_unreachable_location");
+
+  const auto loc = [&](const std::string& name) {
+    const auto& node = map.nodes.at(name);
+    return std::format(R"({{"lon":{:.6f},"lat":{:.6f},"minimum_reachability":0}})", node.lng(),
+                       node.lat());
+  };
+  const auto matrix = [&](const std::string& sources, const std::string& targets) {
+    const auto request =
+        std::format(R"({{"sources":[{}],"targets":[{}],"costing":"bikeshare"}})", sources, targets);
+    return gurka::do_action(valhalla::Options::sources_to_targets, map, request).matrix();
+  };
+
+  // FORWARD: E lies on an island, so the first target can't be reached
+  auto result = matrix(loc("A"), loc("E") + "," + loc("B"));
+  EXPECT_EQ(result.times(0), kMaxCost);
+  EXPECT_EQ(result.distances(0), kMaxCost);
+  EXPECT_EQ(result.distances(1), 600);
+
+  // REVERSE: the first source can't be reached
+  result = matrix(loc("E") + "," + loc("B"), loc("A"));
+  EXPECT_EQ(result.times(0), kMaxCost);
+  EXPECT_EQ(result.distances(0), kMaxCost);
+  EXPECT_EQ(result.distances(1), 600);
 }

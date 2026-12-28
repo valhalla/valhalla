@@ -459,7 +459,8 @@ TEST(Matrix, partial_matrix) {
   auto& matrix = request.matrix();
   uint32_t found = 0;
   for (int i = 0; i < matrix.times().size(); ++i) {
-    if (matrix.distances()[i] > 0) {
+    // targets left out of the partial result have a distance of 0 or, without any path, kMaxCost
+    if (matrix.distances()[i] > 0 && matrix.distances()[i] < kMaxCost) {
       ++found;
     }
   }
