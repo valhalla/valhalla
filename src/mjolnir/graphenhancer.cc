@@ -582,12 +582,12 @@ bool IsNotThruEdge(GraphReader& reader, const GraphId& startnode, DirectedEdge& 
 
 // Process stop and yields where a stop sign exists at an intersection node.
 void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
-                          GraphReader& reader,
+                          const GraphTile& end_tile,
                           const NodeInfo& startnodeinfo,
                           DirectedEdge& directededge) {
 
   if (directededge.stop_sign() || directededge.yield_sign()) {
-    uint32_t ntrans = startnodeinfo.local_edge_count();
+    const auto ntrans = std::min(startnodeinfo.edge_count(), kNumberOfEdgeTransitions);
     for (uint32_t k = 0; k < ntrans; k++) {
       const DirectedEdge* fromedge = start_tile->directededge(startnodeinfo.edge_index() + k);
       // get the temporarily set deadend flag to indicate if the stop or yield should be at the
@@ -614,13 +614,7 @@ void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
     }
   }
 
-  // Get the tile at the startnode
-  graph_tile_ptr tile = start_tile;
-  // Get the tile at the end node
-  if (tile->id() != directededge.endnode().tile_base()) {
-    tile = reader.GetGraphTile(directededge.endnode());
-  }
-  const NodeInfo* nodeinfo = tile->node(directededge.endnode());
+  const NodeInfo* nodeinfo = end_tile.node(directededge.endnode());
   if (nodeinfo->transition_index()) {
 
     bool minor = (nodeinfo->transition_index() & kMinor);
@@ -631,7 +625,7 @@ void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
     if (stop || yield) {
 
       // Iterate through inbound edges
-      const DirectedEdge* diredge = tile->directededge(nodeinfo->edge_index());
+      const DirectedEdge* diredge = end_tile.directededge(nodeinfo->edge_index());
       for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, diredge++) {
         // Skip the candidate directed edge and any non-road edges. Skip any edges
         // that are not drivable inbound.
@@ -662,6 +656,31 @@ void SetStopYieldSignInfo(const graph_tile_ptr& start_tile,
   }
   // remove the temporarily set deadend flag
   directededge.set_deadend(false);
+}
+
+bool HasIncomingStopOrSignal(const GraphTile& tile,
+                             const NodeInfo& nodeinfo,
+                             const graph_tile_ptr& endnodetile,
+                             const NodeInfo& endnode,
+                             const DirectedEdge& outgoing) {
+  const auto index = outgoing.opp_local_idx();
+  if (!(outgoing.reverseaccess() & kAutoAccess) || index >= endnode.edge_count()) {
+    return false;
+  }
+
+  const auto* opposite = endnodetile->directededge(endnode.edge_index() + index);
+  if (opposite->traffic_signal()) {
+    return true;
+  }
+  if (!opposite->stop_sign() && !(nodeinfo.transition_index() & kStopSign)) {
+    return false;
+  }
+
+  // The neighboring tile may not have resolved access and junction signs yet.
+  auto approach = *opposite;
+  approach.set_forwardaccess(outgoing.reverseaccess());
+  SetStopYieldSignInfo(endnodetile, tile, endnode, approach);
+  return approach.stop_sign();
 }
 
 // Test if the edge is internal to an intersection.
@@ -1138,28 +1157,21 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
 
       // Go through directed edges and "enhance" directed edge attributes
       uint32_t drivable_count = 0;
+      const uint32_t ntrans = nodeinfo.local_edge_count();
+      IncomingControls incoming{};
       const DirectedEdge* edges = tilebuilder->directededges(nodeinfo.edge_index());
       for (uint32_t j = 0; j < nodeinfo.edge_count(); j++) {
         DirectedEdge& directededge = tilebuilder->directededge_builder(nodeinfo.edge_index() + j);
 
         auto e_offset = tilebuilder->edgeinfo(&directededge);
-        std::string end_node_code = "";
-        std::string end_node_state_code = "";
-        uint32_t end_admin_index = 0;
-        // TODO: why do we get this information again, we could use the begin node admin above instead
-        // Get the tile at the end node
-        graph_tile_ptr endnodetile;
-        const Admin* admin = nullptr;
-        if (tile->id() == directededge.endnode().tile_base()) {
-          end_admin_index = tile->node(directededge.endnode().id())->admin_index();
-          admin = tile->admin(end_admin_index);
-        } else {
-          endnodetile = reader.GetGraphTile(directededge.endnode());
-          end_admin_index = endnodetile->node(directededge.endnode().id())->admin_index();
-          admin = endnodetile->admin(end_admin_index);
-        }
-        end_node_code = admin->country_iso();
-        end_node_state_code = admin->state_iso();
+        const auto endnodetile = tile->id() == directededge.endnode().tile_base()
+                                     ? tile
+                                     : reader.GetGraphTile(directededge.endnode());
+        const auto* endnode = endnodetile->node(directededge.endnode());
+        // An edge can cross a country or state boundary even within the same tile.
+        const auto* admin = endnodetile->admin(endnode->admin_index());
+        const auto end_node_code = admin->country_iso();
+        const auto end_node_state_code = admin->state_iso();
 
         // only process country access logic if the iso country codes match.
         if (apply_country_overrides && country_code == end_node_code) {
@@ -1282,7 +1294,6 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
                                    end_node_state_code);
 
         // Name continuity - on the directededge.
-        uint32_t ntrans = nodeinfo.local_edge_count();
         for (uint32_t k = 0; k < ntrans; k++) {
           DirectedEdge& fromedge = tilebuilder->directededge(nodeinfo.edge_index() + k);
           if (ConsistentNames(country_code, names,
@@ -1291,9 +1302,18 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
           }
         }
 
-        // Set edge transitions.
-        if (j < kNumberOfEdgeTransitions) {
-          ProcessEdgeTransitions(j, directededge, edges, ntrans, nodeinfo, stats);
+        SetStopYieldSignInfo(tilebuilder, *endnodetile, nodeinfo, directededge);
+
+        if (j < ntrans) {
+          incoming[j] = HasIncomingStopOrSignal(*tile, nodeinfo, endnodetile, *endnode, directededge);
+        }
+      }
+
+      // All approaches need their country access overrides before we score any turn.
+      for (uint32_t j = 0; j < nodeinfo.edge_count(); j++) {
+        DirectedEdge& directededge = tilebuilder->directededge_builder(nodeinfo.edge_index() + j);
+        if (j < ntrans) {
+          ProcessEdgeTransitions(j, directededge, edges, ntrans, nodeinfo, incoming, stats);
         }
 
         // Test if an internal intersection edge. Must do this after setting
@@ -1306,8 +1326,6 @@ void enhance(const boost::property_tree::ptree& mjolnir_config,
         if (directededge.internal()) {
           stats.internalcount++;
         }
-
-        SetStopYieldSignInfo(tilebuilder, reader, nodeinfo, directededge);
 
         // Enhance and add turn lanes if not an internal edge.
         if (directededge.turnlanes()) {

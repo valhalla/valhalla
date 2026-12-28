@@ -330,6 +330,8 @@ uint32_t GetOpposingEdgeIndex(const baldr::graph_tile_ptr& endnodetile,
                               const baldr::graph_tile_ptr& tile,
                               const baldr::DirectedEdge& edge);
 
+using IncomingControls = std::array<bool, baldr::kNumberOfEdgeTransitions>;
+
 /**
  * Process edge transitions from all other incoming edges onto the
  * specified outbound directed edge.
@@ -337,13 +339,15 @@ uint32_t GetOpposingEdgeIndex(const baldr::graph_tile_ptr& endnodetile,
  * @param  directededge   Directed edge builder - set values.
  * @param  edges          Other directed edges at the node.
  * @param  ntrans         Number of transitions (either number of edges or max)
- * @param  headings       Headings of directed edges.
+ * @param  nodeinfo       Node at the intersection.
+ * @param  incoming       Stop or signal on each incoming edge, indexed by its outbound opposite.
  */
 void ProcessEdgeTransitions(const uint32_t idx,
                             baldr::DirectedEdge& directededge,
                             const baldr::DirectedEdge* edges,
                             const uint32_t ntrans,
                             const baldr::NodeInfo& nodeinfo,
+                            const IncomingControls& incoming,
                             enhancer_stats& stats);
 /**
  * Compute a curvature metric given an edge shape.

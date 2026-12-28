@@ -223,7 +223,8 @@ bool IsCyclewayUturn(uint32_t from_index,
  * @param  directededge   Directed edge builder - set values.
  * @param  edges Directed edges outbound from a node.
  * @param  count Number of outbound directed edges to consider.
- * @param  node_info  Node info builder used for name consistency.
+ * @param  nodeinfo  Node at the intersection.
+ * @param  controlled  Stop or signal on the approach or signal at the node.
  * @param  turn_degree  The turn degree between the 'from' and 'to' edge.
  *
  * @return  Returns stop impact ranging from 0 (no likely impact) to
@@ -235,6 +236,7 @@ uint32_t GetStopImpact(uint32_t from,
                        const DirectedEdge* edges,
                        const uint32_t count,
                        const NodeInfo& nodeinfo,
+                       bool controlled,
                        uint32_t turn_degree,
                        enhancer_stats& stats) {
 
@@ -341,7 +343,7 @@ uint32_t GetStopImpact(uint32_t from,
   } else if (edges[from].use() == Use::kRamp && edges[to].use() == Use::kRamp &&
              bestrc < RoadClass::kUnclassified) {
     // Ramp may be crossing a road (not a path or service road)
-    if (nodeinfo.traffic_signal() || edges[from].traffic_signal() || edges[from].stop_sign()) {
+    if (controlled) {
       stop_impact = 4;
     } else if (count > 3) {
       stop_impact += 2;
@@ -379,7 +381,7 @@ uint32_t GetStopImpact(uint32_t from,
            (turn_type == Turn::Type::kSharpLeft || turn_type == Turn::Type::kLeft) &&
            from_rc != edges[to].classification() && edges[to].use() != Use::kRamp &&
            edges[to].use() != Use::kTurnChannel) {
-    if (nodeinfo.traffic_signal() || edges[from].traffic_signal() || edges[from].stop_sign()) {
+    if (controlled) {
       stop_impact += 2;
     } else if (abs(static_cast<int>(from_rc) - static_cast<int>(edges[to].classification())) > 1)
       stop_impact++;
@@ -388,7 +390,7 @@ uint32_t GetStopImpact(uint32_t from,
              (turn_type == Turn::Type::kSharpRight || turn_type == Turn::Type::kRight) &&
              from_rc != edges[to].classification() && edges[to].use() != Use::kRamp &&
              edges[to].use() != Use::kTurnChannel) {
-    if (nodeinfo.traffic_signal() || edges[from].traffic_signal() || edges[from].stop_sign()) {
+    if (controlled) {
       stop_impact += 2;
     } else if (abs(static_cast<int>(from_rc) - static_cast<int>(edges[to].classification())) > 1)
       stop_impact++;
@@ -590,6 +592,7 @@ void ProcessEdgeTransitions(const uint32_t idx,
                             const baldr::DirectedEdge* edges,
                             const uint32_t ntrans,
                             const baldr::NodeInfo& nodeinfo,
+                            const IncomingControls& incoming,
                             enhancer_stats& stats) {
   for (uint32_t i = 0; i < ntrans; i++) {
     // Get the turn type (reverse the heading of the from directed edge since
@@ -632,8 +635,8 @@ void ProcessEdgeTransitions(const uint32_t idx,
     // Get stop impact
     // NOTE: stop impact uses the right and left edges so this logic must
     // come after the right/left edge logic
-    uint32_t stopimpact =
-        GetStopImpact(i, idx, directededge, edges, ntrans, nodeinfo, turn_degree, stats);
+    uint32_t stopimpact = GetStopImpact(i, idx, directededge, edges, ntrans, nodeinfo,
+                                        nodeinfo.traffic_signal() || incoming[i], turn_degree, stats);
     directededge.set_stopimpact(i, stopimpact);
   }
 }
