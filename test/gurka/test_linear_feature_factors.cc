@@ -691,6 +691,60 @@ TEST_F(LinearFeatureTest, empty_shape) {
   EXPECT_THROW(gurka::do_action(valhalla::Options::route, map, json_str), valhalla_exception_t);
 }
 
+/**
+ * Like on whole edges, a factor on a partially traversed edge changes the cost, not the time
+ * */
+TEST(LinearFeature, partial_edge_keeps_time) {
+  const std::string ascii_map = R"(
+    X----A----1----B----Y
+  )";
+  const gurka::ways ways = {
+      {"XA", {{"highway", "residential"}}},
+      {"AB", {{"highway", "residential"}}},
+      {"BY", {{"highway", "residential"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/linear_feature_partial_edge_time");
+
+  const auto loc = [&](const std::string& name) {
+    const auto& node = map.nodes.at(name);
+    return std::format(R"({{"lon":{:.6f},"lat":{:.6f}}})", node.lng(), node.lat());
+  };
+  const auto factors = [&](const std::string& factor) {
+    return std::format(R"("linear_cost_factors":[{{"shape":"{}","factor":{}}}],"costing":"auto")",
+                       encode_shape({"A", "B"}, map.nodes), factor);
+  };
+
+  // X->1 traverses AB as the destination edge up to 1, 1->Y as the origin edge from 1
+  for (const auto& [from, to] : {std::pair{"X", "1"}, std::pair{"1", "Y"}}) {
+    const auto matrix = [&](const std::string& factor) {
+      const auto request =
+          std::format(R"({{"sources":[{}],"targets":[{}],{}}})", loc(from), loc(to), factors(factor));
+      return gurka::do_action(Options::sources_to_targets, map, request).matrix();
+    };
+    const auto base = matrix("1");
+    const auto factored = matrix("3");
+    EXPECT_GT(factored.costs(0), base.costs(0)) << from << "->" << to;
+    EXPECT_EQ(factored.times(0), base.times(0)) << from << "->" << to;
+
+    const auto route = [&](const std::string& factor) {
+      const auto request =
+          std::format(R"({{"locations":[{},{}],{}}})", loc(from), loc(to), factors(factor));
+      return gurka::do_action(Options::route, map, request);
+    };
+    const auto base_route = route("1");
+    const auto factored_route = route("3");
+    EXPECT_GT(factored_route.trip().routes(0).legs(0).node().rbegin()->cost().elapsed_cost().cost(),
+              base_route.trip().routes(0).legs(0).node().rbegin()->cost().elapsed_cost().cost())
+        << from << "->" << to;
+    EXPECT_EQ(factored_route.directions().routes(0).legs(0).summary().time(),
+              base_route.directions().routes(0).legs(0).summary().time())
+        << from << "->" << to;
+  }
+}
+
 // lines are correlated with a none costing, so they resolve onto edges the requested costing
 // can't travel on
 TEST(LinearFeature, none_costing) {

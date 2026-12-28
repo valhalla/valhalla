@@ -1232,9 +1232,12 @@ public:
                        const float start,
                        const float end) const {
     // pass an invalid edge id to EdgeCost to avoid applying an average factor along the whole edge
-    return EdgeCost(edge, baldr::GraphId(baldr::kInvalidGraphId), tile, time_info, flow_sources) *
-           std::max(end - start, std::numeric_limits<float>::epsilon()) *
-           PartialEdgeFactor(edgeid, start, end);
+    auto cost =
+        EdgeCost(edge, baldr::GraphId(baldr::kInvalidGraphId), tile, time_info, flow_sources) *
+        std::max(end - start, std::numeric_limits<float>::epsilon());
+    // like EdgeFactor in EdgeCost, the factor only applies to the cost and leaves the time as is
+    cost.cost *= PartialEdgeFactor(edgeid, start, end);
+    return cost;
   };
 
   /**
@@ -1255,9 +1258,10 @@ public:
                        const baldr::graph_tile_ptr& tile,
                        const float start,
                        const float end) const {
-    return EdgeCost(edge, baldr::GraphId(baldr::kInvalidGraphId), tile) *
-           std::max(end - start, std::numeric_limits<float>::epsilon()) *
-           PartialEdgeFactor(edgeid, start, end);
+    auto cost = EdgeCost(edge, baldr::GraphId(baldr::kInvalidGraphId), tile) *
+                std::max(end - start, std::numeric_limits<float>::epsilon());
+    cost.cost *= PartialEdgeFactor(edgeid, start, end);
+    return cost;
   };
 
   /**
