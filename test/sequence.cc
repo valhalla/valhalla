@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -59,6 +60,32 @@ TEST(Sequence, ReadWrite) {
   auto file_name = write_nodes(count);
   sort_nodes(file_name);
   read_nodes(file_name, count);
+}
+
+// Run from an SMB mount to exercise the Linux client's deferred writeback on replacement.
+TEST(Sequence, ParallelSortFileReplacement) {
+  const std::string file_name = "sequence_replace.bin";
+  {
+    constexpr uint32_t count = 8192;
+    sequence<uint32_t> values(file_name, true, count);
+    for (uint32_t i = count; i > 0; --i) {
+      values.push_back(i);
+    }
+
+    // Keep the sequence open and immediately read the replaced file through a separate handle.
+    for (unsigned pass = 0; pass < 4; ++pass) {
+      const bool ascending = pass % 2 == 0;
+      values.sort([ascending](uint32_t a, uint32_t b) { return ascending ? a < b : a > b; }, 2, 1024);
+      ASSERT_FALSE(std::filesystem::exists(file_name + ".tmp"));
+      std::ifstream input(file_name, std::ios::binary);
+      std::vector<uint32_t> data(count);
+      ASSERT_TRUE(input.read(reinterpret_cast<char*>(data.data()), count * sizeof(uint32_t)));
+      for (uint32_t i = 0; i < count; ++i) {
+        ASSERT_EQ(data[i], ascending ? i + 1 : count - i);
+      }
+    }
+  }
+  std::filesystem::remove(file_name);
 }
 
 // deterministic bit mix so every element's payload is derivable from its insertion index
