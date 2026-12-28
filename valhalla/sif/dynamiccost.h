@@ -1354,7 +1354,8 @@ protected:
 
         // this range overlaps with the traversed fraction of the edge; figure out
         // how big the overlap is and apply the factor accordingly
-        double fraction = (range.end - std::max(static_cast<double>(start), range.start)) /
+        double fraction = (std::min(static_cast<double>(end), range.end) -
+                           std::max(static_cast<double>(start), range.start)) /
                           (static_cast<double>(end - start));
         partial_factor += fraction * range.factor;
 

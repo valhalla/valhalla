@@ -1089,3 +1089,38 @@ TEST(LinearFeature, allow_skips_destination_only_penalty) {
     EXPECT_EQ(result.matrix().distances(0), 1500);
   }
 }
+
+/**
+ * A range reaching past the destination must only count for the traversed part of the
+ * destination edge
+ * */
+TEST(LinearFeature, partial_destination_edge) {
+  const std::string ascii_map = R"(
+    X----A----1----B
+  )";
+  const gurka::ways ways = {
+      {"XA", {{"highway", "residential"}, {"name", "Main"}}},
+      {"AB", {{"highway", "residential"}, {"name", "Main"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/linear_feature_partial_destination");
+
+  // the factor covers all of AB, the path only uses its first half up to 1
+  auto build_request = [&](const std::string& factor) {
+    return std::format(R"({{"sources":[{{"lon":{:.6f},"lat":{:.6f}}}],
+        "targets":[{{"lon":{:.6f},"lat":{:.6f}}},{{"lon":{:.6f},"lat":{:.6f}}}],
+        "linear_cost_factors":[{{"shape":"{}","factor":{}}}],"costing":"auto"}})",
+                       map.nodes.at("X").lng(), map.nodes.at("X").lat(), map.nodes.at("A").lng(),
+                       map.nodes.at("A").lat(), map.nodes.at("1").lng(), map.nodes.at("1").lat(),
+                       encode_shape({"A", "B"}, map.nodes), factor);
+  };
+
+  // X->1 minus X->A is the cost of the destination edge, the shared name avoids a turn penalty at A
+  auto base = gurka::do_action(Options::sources_to_targets, map, build_request("1"));
+  auto factored = gurka::do_action(Options::sources_to_targets, map, build_request("3"));
+  const double base_cost = base.matrix().costs(1) - base.matrix().costs(0);
+  const double factored_cost = factored.matrix().costs(1) - factored.matrix().costs(0);
+  EXPECT_NEAR(factored_cost / base_cost, 3., 0.01);
+}
