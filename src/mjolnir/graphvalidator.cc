@@ -321,6 +321,11 @@ void validate(
       NodeInfo nodeinfo = tilebuilder.node(i);
       auto ni = tile->node(i);
 
+      // Discard temporary stop/yield flags only where the index has no hierarchy or transit use.
+      if (level != transit_level && nodeinfo.transition_count() == 0) {
+        nodeinfo.set_transition_index(0);
+      }
+
       // Validate signs
       if (ni->named_intersection()) {
         if (tile->GetSigns(i, true).size() == 0) {
