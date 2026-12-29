@@ -330,3 +330,105 @@ TEST_F(DirectionalDestinationOnly, Locate) {
     }
   }
 }
+
+TEST(Standalone, CyclewayMotorVehicleDestinationSymmetric) {
+  // Reproduces issue #6259: a cycleway with motor_vehicle=destination (along with a bollard,
+  // tunnel=building_passage, and sett/paving_stones surfaces) should not penalize bicycle or
+  // pedestrian routing with destination_only_penalty_, which previously caused A->B to detour
+  // while B->A took the direct path.
+  const std::string ascii_map = R"(
+      A----C----D----E----B----X
+      |                   |
+      F-------------------G
+  )";
+
+  const gurka::ways ways = {
+      {"AC",
+       {{"highway", "cycleway"},
+        {"bicycle", "designated"},
+        {"foot", "designated"},
+        {"surface", "asphalt"}}},
+      {"CD",
+       {{"highway", "cycleway"},
+        {"bicycle", "yes"},
+        {"foot", "yes"},
+        {"surface", "sett"},
+        {"smoothness", "bad"}}},
+      {"DE",
+       {{"highway", "cycleway"},
+        {"bicycle", "yes"},
+        {"foot", "yes"},
+        {"tunnel", "building_passage"},
+        {"surface", "paving_stones"},
+        {"smoothness", "bad"}}},
+      {"EB",
+       {{"highway", "cycleway"},
+        {"bicycle", "yes"},
+        {"foot", "yes"},
+        {"motor_vehicle", "destination"},
+        {"surface", "asphalt"}}},
+      {"BX",
+       {{"highway", "cycleway"},
+        {"bicycle", "designated"},
+        {"foot", "designated"},
+        {"surface", "asphalt"}}},
+      {"AF", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+      {"FG", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+      {"GB", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+  };
+
+  const gurka::nodes nodes = {
+      {"C", {{"barrier", "bollard"}, {"bicycle", "yes"}, {"foot", "yes"}, {"motor_vehicle", "no"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 50);
+  auto map = gurka::buildtiles(layout, ways, nodes, {},
+                               VALHALLA_BUILD_DIR "test/data/gurka_cycleway_motor_vehicle_dest");
+
+  for (const std::string costing : {"bicycle", "pedestrian"}) {
+    // Direct A -> B and B -> A must both use the direct path symmetrically
+    auto fwd = gurka::do_action(valhalla::Options::route, map, {"A", "B"}, costing);
+    gurka::assert::raw::expect_path(fwd, {"AC", "CD", "DE", "EB"}, costing + " A->B");
+
+    auto rev = gurka::do_action(valhalla::Options::route, map, {"B", "A"}, costing);
+    gurka::assert::raw::expect_path(rev, {"EB", "DE", "CD", "AC"}, costing + " B->A");
+
+    // Through-routing past B must also use the direct path
+    auto thru_fwd = gurka::do_action(valhalla::Options::route, map, {"A", "X"}, costing);
+    gurka::assert::raw::expect_path(thru_fwd, {"AC", "CD", "DE", "EB", "BX"}, costing + " A->X");
+
+    auto thru_rev = gurka::do_action(valhalla::Options::route, map, {"X", "A"}, costing);
+    gurka::assert::raw::expect_path(thru_rev, {"BX", "EB", "DE", "CD", "AC"}, costing + " X->A");
+  }
+}
+
+TEST(Standalone, CyclewayAccessPrivateStillPenalized) {
+  // Unlike motor_vehicle=destination, access=private or access=destination on a cycleway
+  // restricts all modes and must still apply destination_only_penalty_ for bicycle/pedestrian.
+  const std::string ascii_map = R"(
+      A----B----C----D
+      |              |
+      E--------------F
+  )";
+
+  for (const std::string& access_val : {"private", "destination"}) {
+    const gurka::ways ways = {
+        {"AB", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"BC", {{"highway", "cycleway"}, {"access", access_val}, {"surface", "asphalt"}}},
+        {"CD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"AE", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"EF", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"FD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+    };
+
+    const auto layout = gurka::detail::map_to_coordinates(ascii_map, 50);
+    auto map = gurka::buildtiles(layout, ways, {}, {},
+                                 VALHALLA_BUILD_DIR "test/data/gurka_cycleway_access_" + access_val);
+
+    for (const std::string costing : {"bicycle", "pedestrian"}) {
+      auto result = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, costing);
+      gurka::assert::raw::expect_path(result, {"AB", "AE", "EF", "FD", "CD"},
+                                      costing + " " + access_val);
+    }
+  }
+}

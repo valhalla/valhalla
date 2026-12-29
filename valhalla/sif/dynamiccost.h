@@ -830,7 +830,7 @@ public:
 
     uint8_t destonly_access_restr_mask = 0;
     if (edge_destonly)
-      *edge_destonly = is_hgv() ? edge->destonly_hgv() : edge->destonly();
+      *edge_destonly = is_destonly_for_mode(edge);
     if (ignore_restrictions_ || !(edge->access_restriction() & access_mask_))
       return 0;
 
@@ -1104,6 +1104,38 @@ public:
    */
   bool is_hgv() const {
     return is_hgv_;
+  }
+
+  /**
+   * Returns true if the edge's destination-only flag applies to the current travel mode.
+   * Non-motorized active-travel ways (cycleways, footways, paths, etc.) can have destonly set
+   * solely due to motor_vehicle=destination (indicated by kAutoAccess on the edge), which should
+   * not penalize bicycles or pedestrians.
+   */
+  bool is_destonly_for_mode(const baldr::DirectedEdge* edge) const {
+    if (is_hgv_) {
+      return edge->destonly_hgv();
+    }
+    if (!edge->destonly()) {
+      return false;
+    }
+    if (travel_mode_ == baldr::TravelMode::kBicycle ||
+        travel_mode_ == baldr::TravelMode::kPedestrian) {
+      switch (edge->use()) {
+        case baldr::Use::kCycleway:
+        case baldr::Use::kFootway:
+        case baldr::Use::kSidewalk:
+        case baldr::Use::kPedestrian:
+        case baldr::Use::kPath:
+        case baldr::Use::kSteps:
+        case baldr::Use::kBridleway:
+        case baldr::Use::kPedestrianCrossing:
+          return (edge->forwardaccess() & baldr::kAutoAccess) == 0;
+        default:
+          break;
+      }
+    }
+    return true;
   }
 
   /**
@@ -1678,7 +1710,7 @@ protected:
     // Additional penalties without any time cost
     // todo: That hack with `edge_destonly` and `pred_destonly` is needed to have this function
     // callable with `predecessor_t == DirectedEdge` and to pass conditional destonly if it's active
-    const bool is_destonly = edge_destonly || (is_hgv() ? edge->destonly_hgv() : edge->destonly());
+    const bool is_destonly = edge_destonly || is_destonly_for_mode(edge);
     c.cost += destination_only_penalty_ *
               (!skip_destonly_penalty && is_destonly && !(pred_destonly || pred->destonly()));
     c.cost +=
