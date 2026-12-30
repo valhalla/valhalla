@@ -381,7 +381,7 @@ GetAdminInfo(AdminDB& db,
           language_polys);
 
   // country query
-  sql = "SELECT name, \"\", iso_code, \"\", drive_on_right, allow_intersection_names, admin_level, ";
+  sql = "SELECT name, '', iso_code, '', drive_on_right, allow_intersection_names, admin_level, ";
   sql +=
       "supported_languages, default_language, ST_AsBinary(geom) from  admins where ST_Intersects(geom, BuildMBR(" +
       std::to_string(bbox.minx()) + ",";
