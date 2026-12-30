@@ -1119,8 +1119,7 @@ public:
     if (!edge->destonly()) {
       return false;
     }
-    if (travel_mode_ == baldr::TravelMode::kBicycle ||
-        travel_mode_ == baldr::TravelMode::kPedestrian) {
+    if (travel_mode_ == TravelMode::kBicycle || travel_mode_ == TravelMode::kPedestrian) {
       switch (edge->use()) {
         case baldr::Use::kCycleway:
         case baldr::Use::kFootway:
