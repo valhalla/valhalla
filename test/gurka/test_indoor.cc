@@ -524,6 +524,50 @@ TEST(Standalone, MultiEdgeSteps) {
                                             "Take the stairs to Level 4. Then Continue on Dx.",
                                             "Continue for less than 10 meters.");
 }
+
+TEST(Standalone, FractionalLevels) {
+  const std::string ascii_map = R"(
+      A---B---C---D
+    )";
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 10);
+
+  // 0.7 has no exact float representation, the closest one is slightly smaller
+  for (const std::string level : {"3.5", "0.7", "0.25"}) {
+    SCOPED_TRACE(level);
+    const gurka::ways ways = {
+        {"AB", {{"highway", "footway"}, {"level", "0"}}},
+        {"BC", {{"highway", "steps"}, {"level", "0;" + level}}},
+        {"CD", {{"highway", "footway"}, {"level", level}}},
+    };
+    auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_fractional_levels_" + level,
+                                 build_config);
+
+    std::string json;
+    auto result =
+        gurka::do_action(valhalla::Options::route, map, {"A", "D"}, "pedestrian", {}, {}, &json);
+    gurka::assert::raw::expect_path(result, {"AB", "BC", "CD"});
+    EXPECT_EQ(result.directions().routes(0).legs(0).maneuver(1).text_instruction(),
+              "Take the stairs to Level " + level + ".");
+    rapidjson::Document route;
+    route.Parse(json.c_str());
+    check_level_changes(route, {{0, 0.f}, {2, std::stof(level)}});
+
+    gurka::do_action(valhalla::Options::locate, map, {"D"}, "pedestrian", {}, {}, &json);
+    rapidjson::Document locate;
+    locate.Parse(json.c_str());
+    const auto* locate_level = rapidjson::Pointer("/0/edges/0/edge_info/levels/0").Get(locate);
+    ASSERT_NE(locate_level, nullptr);
+    EXPECT_EQ(locate_level->GetFloat(), std::stof(level));
+
+    gurka::do_action(valhalla::Options::trace_attributes, map, {"A", "B", "C", "D"}, "pedestrian", {},
+                     {}, &json);
+    rapidjson::Document trace;
+    trace.Parse(json.c_str());
+    const auto* trace_level = rapidjson::Pointer("/edges/2/levels/0/0").Get(trace);
+    ASSERT_NE(trace_level, nullptr);
+    EXPECT_EQ(trace_level->GetFloat(), std::stof(level));
+  }
+}
 /****************************************************************************************/
 
 class TestLevels : public ::testing::Test {

@@ -70,7 +70,6 @@ namespace valhalla {
 namespace baldr {
 
 std::pair<std::vector<std::pair<float, float>>, uint32_t> decode_levels(const std::string& encoded) {
-  uint32_t precision = 0;
   std::vector<std::pair<float, float>> decoded;
   decoded.reserve(4);
 
@@ -80,9 +79,9 @@ std::pair<std::vector<std::pair<float, float>>, uint32_t> decode_levels(const st
   auto size = parse_varint(ptr);
   // we keep track of where the string ends
   auto end = ptr + size;
-  // second varint is the precision
-  if (int32_t prec_power = parse_varint(ptr) > 0)
-    precision = pow(10, prec_power);
+  // second varint is the number of decimal places
+  const auto precision = static_cast<uint32_t>(parse_varint(ptr));
+  const auto divisor = static_cast<float>(std::pow(10, precision));
 
   // keep track of whether we're looking at the first or second value
   // of a contiguous block
@@ -94,8 +93,7 @@ std::pair<std::vector<std::pair<float, float>>, uint32_t> decode_levels(const st
       prev = false;
       continue;
     }
-    float f = precision == 0 ? static_cast<float>(val)
-                             : static_cast<float>(val) / static_cast<float>(precision);
+    float f = static_cast<float>(val) / divisor;
     if (!prev) {
       // first value
       // (temporarily) set to the same value to indicate a single number
@@ -107,7 +105,7 @@ std::pair<std::vector<std::pair<float, float>>, uint32_t> decode_levels(const st
     }
   }
 
-  return {decoded, static_cast<uint32_t>(precision)};
+  return {decoded, precision};
 }
 
 size_t EdgeInfo::TaggedValueSize(const char* ptr) {
@@ -595,22 +593,16 @@ void EdgeInfo::json(rapidjson::writer_wrapper_t& writer) const {
         break;
       case TaggedValue::kLevels: {
         writer.start_array("levels");
-        std::vector<std::pair<float, float>> decoded;
-        uint32_t precision;
-        std::tie(decoded, precision) = decode_levels(value);
-
-        if (precision)
-          writer.set_precision(precision);
-
-        for (auto& range : decoded) {
+        const auto decoded = decode_levels(value).first;
+        for (const auto& range : decoded) {
           if (range.first == range.second) {
             // single number
-            writer(range.first);
+            writer(round_level(range.first));
           } else {
             // range
             writer.start_array();
-            writer(range.first);
-            writer(range.second);
+            writer(round_level(range.first));
+            writer(round_level(range.second));
             writer.end_array();
           }
         }
