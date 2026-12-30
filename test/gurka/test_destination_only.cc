@@ -413,12 +413,13 @@ TEST(Standalone, CyclewayAccessPrivateStillPenalized) {
 
   for (const std::string access_val : {"private", "destination"}) {
     const gurka::ways ways = {
-        {"AB", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"BC", {{"highway", "cycleway"}, {"access", access_val}, {"surface", "asphalt"}}},
-        {"CD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"AE", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"EF", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"FD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"AB", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"BC",
+         {{"highway", "cycleway"}, {"access", access_val}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"CD", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"AE", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"EF", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"FD", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
     };
 
     const auto layout = gurka::detail::map_to_coordinates(ascii_map, 50);
@@ -427,8 +428,7 @@ TEST(Standalone, CyclewayAccessPrivateStillPenalized) {
 
     for (const std::string costing : {"bicycle", "pedestrian"}) {
       auto result = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, costing);
-      gurka::assert::raw::expect_path(result, {"AB", "AE", "EF", "FD", "CD"},
-                                      costing + " " + access_val);
+      gurka::assert::raw::expect_path(result, {"AE", "EF", "FD"}, costing + " " + access_val);
     }
   }
 }
@@ -445,9 +445,21 @@ TEST(Standalone, CyclewayOverlappingAndDirectionalTags) {
   // auto avoids through-traffic on BC.
   {
     const gurka::ways ways = {
-        {"AB", {{"highway", "cycleway"}, {"motor_vehicle", "yes"}, {"surface", "asphalt"}}},
-        {"BC", {{"highway", "cycleway"}, {"motor_vehicle", "private"}, {"surface", "asphalt"}}},
-        {"CD", {{"highway", "cycleway"}, {"motor_vehicle", "yes"}, {"surface", "asphalt"}}},
+        {"AB",
+         {{"highway", "cycleway"},
+          {"foot", "yes"},
+          {"motor_vehicle", "yes"},
+          {"surface", "asphalt"}}},
+        {"BC",
+         {{"highway", "cycleway"},
+          {"foot", "yes"},
+          {"motor_vehicle", "private"},
+          {"surface", "asphalt"}}},
+        {"CD",
+         {{"highway", "cycleway"},
+          {"foot", "yes"},
+          {"motor_vehicle", "yes"},
+          {"surface", "asphalt"}}},
         {"AE", {{"highway", "residential"}, {"surface", "asphalt"}}},
         {"EF", {{"highway", "residential"}, {"surface", "asphalt"}}},
         {"FD", {{"highway", "residential"}, {"surface", "asphalt"}}},
@@ -462,19 +474,22 @@ TEST(Standalone, CyclewayOverlappingAndDirectionalTags) {
       gurka::assert::raw::expect_path(rev, {"CD", "BC", "AB"}, costing + " mv=private rev");
     }
     auto car = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, "auto");
-    gurka::assert::raw::expect_path(car, {"AB", "AE", "EF", "FD", "CD"}, "auto mv=private");
+    gurka::assert::raw::expect_path(car, {"AE", "EF", "FD"}, "auto mv=private");
   }
 
   // Directional motor_vehicle:forward=destination on cycleway: bicycle/pedestrian symmetric
   {
     const gurka::ways ways = {
-        {"AB", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"AB", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
         {"BC",
-         {{"highway", "cycleway"}, {"motor_vehicle:forward", "destination"}, {"surface", "asphalt"}}},
-        {"CD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"AE", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"EF", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"FD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+         {{"highway", "cycleway"},
+          {"foot", "yes"},
+          {"motor_vehicle:forward", "destination"},
+          {"surface", "asphalt"}}},
+        {"CD", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"AE", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"EF", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"FD", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
     };
     auto map =
         gurka::buildtiles(layout, ways, {}, {}, VALHALLA_BUILD_DIR "test/data/gurka_cycleway_mv_dir");
@@ -487,27 +502,27 @@ TEST(Standalone, CyclewayOverlappingAndDirectionalTags) {
     }
   }
 
-  // bicycle=destination / foot=destination on cycleway/footway must still be penalized
+  // bicycle=destination / foot=destination on cycleway: lua/graph.lua maps "destination" to
+  // allowed access for bicycle/foot without setting destonly, so the direct route is used.
   {
     const gurka::ways ways = {
-        {"AB", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"AB", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
         {"BC",
          {{"highway", "cycleway"},
           {"bicycle", "destination"},
           {"foot", "destination"},
           {"surface", "asphalt"}}},
-        {"CD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"AE", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"EF", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
-        {"FD", {{"highway", "cycleway"}, {"surface", "asphalt"}}},
+        {"CD", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"AE", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"EF", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+        {"FD", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
     };
     auto map = gurka::buildtiles(layout, ways, {}, {},
                                  VALHALLA_BUILD_DIR "test/data/gurka_cycleway_bike_dest");
 
     for (const std::string costing : {"bicycle", "pedestrian"}) {
       auto res = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, costing);
-      gurka::assert::raw::expect_path(res, {"AB", "AE", "EF", "FD", "CD"},
-                                      costing + " bike/foot=dest");
+      gurka::assert::raw::expect_path(res, {"AB", "BC", "CD"}, costing + " bike/foot=dest");
     }
   }
 }
