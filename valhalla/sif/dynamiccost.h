@@ -1137,6 +1137,10 @@ public:
     return true;
   }
 
+  template <typename predecessor_t> bool is_destonly_for_mode(const predecessor_t* pred) const {
+    return pred->destonly();
+  }
+
   /**
    * Get the wheelchair required flag.
    * @return  Returns true if wheelchair is required.
@@ -1710,8 +1714,9 @@ protected:
     // todo: That hack with `edge_destonly` and `pred_destonly` is needed to have this function
     // callable with `predecessor_t == DirectedEdge` and to pass conditional destonly if it's active
     const bool is_destonly = edge_destonly || is_destonly_for_mode(edge);
-    c.cost += destination_only_penalty_ *
-              (!skip_destonly_penalty && is_destonly && !(pred_destonly || pred->destonly()));
+    const bool is_pred_destonly = pred_destonly || is_destonly_for_mode(pred);
+    c.cost +=
+        destination_only_penalty_ * (!skip_destonly_penalty && is_destonly && !is_pred_destonly);
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost += maneuver_penalty_ * (!edge->link() && !edge->name_consistency(idx));

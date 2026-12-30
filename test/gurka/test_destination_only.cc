@@ -526,3 +526,40 @@ TEST(Standalone, CyclewayOverlappingAndDirectionalTags) {
     }
   }
 }
+
+TEST(Standalone, CyclewayPrivateFollowedByMotorVehicleDestination) {
+  // Ensures reverse-search transition costing does not suppress destination_only_penalty_
+  // on an access=private edge when adjacent to a motor_vehicle=destination cycleway.
+  const std::string ascii_map = R"(
+      A----B----C----D----E
+      |                   |
+      F-------------------G
+  )";
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 50);
+
+  const gurka::ways ways = {
+      {"AB", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+      {"BC",
+       {{"highway", "cycleway"}, {"access", "private"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+      {"CD",
+       {{"highway", "cycleway"},
+        {"foot", "yes"},
+        {"motor_vehicle", "destination"},
+        {"surface", "asphalt"}}},
+      {"DE", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+      {"AF", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+      {"FG", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+      {"GE", {{"highway", "cycleway"}, {"foot", "yes"}, {"surface", "asphalt"}}},
+  };
+
+  auto map = gurka::buildtiles(layout, ways, {}, {},
+                               VALHALLA_BUILD_DIR "test/data/gurka_cycleway_private_then_mv_dest");
+
+  for (const std::string costing : {"bicycle", "pedestrian"}) {
+    auto fwd = gurka::do_action(valhalla::Options::route, map, {"A", "E"}, costing);
+    gurka::assert::raw::expect_path(fwd, {"AF", "FG", "GE"}, costing + " A->E");
+
+    auto rev = gurka::do_action(valhalla::Options::route, map, {"E", "A"}, costing);
+    gurka::assert::raw::expect_path(rev, {"GE", "FG", "AF"}, costing + " E->A");
+  }
+}

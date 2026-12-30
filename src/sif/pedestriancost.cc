@@ -588,8 +588,9 @@ public:
 
     // Additional penalties without any time cost
     const bool is_destonly = edge_destonly || is_destonly_for_mode(edge);
-    c.cost += destination_only_penalty_ *
-              (!skip_destonly_penalty && is_destonly && !(pred_destonly || pred->destonly()));
+    const bool is_pred_destonly = pred_destonly || is_destonly_for_mode(pred);
+    c.cost +=
+        destination_only_penalty_ * (!skip_destonly_penalty && is_destonly && !is_pred_destonly);
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost +=
