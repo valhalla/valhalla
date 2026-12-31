@@ -279,7 +279,7 @@ std::vector<float> score_candidates(std::string_view hint, const std::vector<nam
     pool_grams_scores.push_back(score_candidate(hint_grams, hint_weights, grams));
 
   // a candidate scores its best name
-  for (const auto [cand_idx, grams_idx] : cands_to_grams)
+  for (const auto& [cand_idx, grams_idx] : cands_to_grams)
     scores[cand_idx] = std::max(scores[cand_idx], pool_grams_scores[grams_idx]);
 
   return scores;
