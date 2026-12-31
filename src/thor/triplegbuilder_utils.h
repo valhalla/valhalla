@@ -264,7 +264,7 @@ private:
       // If this edge has a trip id then there is a transit departure
       if (trip_id) {
 
-        const valhalla::baldr::TransitDeparture* transit_departure =
+        const auto transit_departure =
             graphtile->GetTransitDeparture(graphtile->directededge(edge.id())->lineid(), trip_id,
                                            time_info.second_of_week %
                                                valhalla::midgard::kSecondsPerDay);

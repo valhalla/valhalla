@@ -855,9 +855,8 @@ TEST(GtfsExample, MakeTile) {
         EXPECT_TRUE((edge.forwardaccess() & kPedestrianAccess) ||
                     (edge.reverseaccess() & kPedestrianAccess));
       } else if (edge.use() == Use::kRail || edge.use() == Use::kBus) {
-        const valhalla::baldr::TransitDeparture* dep =
-            tile->GetNextDeparture(edge.lineid(), 21600, // 06:00 am
-                                   dt_day, dt_dow, date_before_tile, false, false);
+        const auto dep = tile->GetNextDeparture(edge.lineid(), 21600, // 06:00 am
+                                                dt_day, dt_dow, date_before_tile, false, false);
         EXPECT_EQ(dep->elapsed_time(), 180);
         const auto shape = tile->edgeinfo(&edge).encoded_shape();
         EXPECT_FALSE(shape.empty());
@@ -968,8 +967,8 @@ TEST(GtfsExample, FrequencyDepartureBeforeEndTime) {
       if (!edge.IsTransitLine()) {
         continue;
       }
-      const auto* dep = tile->GetNextDeparture(edge.lineid(), current_time, dt_day, dt_dow,
-                                               date_before_tile, false, false);
+      const auto dep = tile->GetNextDeparture(edge.lineid(), current_time, dt_day, dt_dow,
+                                              date_before_tile, false, false);
       if (!dep || dep->type() != kFrequencySchedule) {
         continue;
       }
@@ -980,6 +979,56 @@ TEST(GtfsExample, FrequencyDepartureBeforeEndTime) {
     }
   }
   EXPECT_EQ(frequency_deps, 2);
+}
+
+// A frequency based departure is computed on request and returned by value. The departure
+// stored in the tile must not be modified by that.
+TEST(GtfsExample, TransitDepartureByTripId) {
+  boost::property_tree::ptree pt = get_config();
+  GraphReader reader(pt.get_child("mjolnir"));
+
+  auto dt = "2023-03-28";
+  auto dt_date_days = DateTime::days_from_pivot_date(DateTime::get_formatted_date(dt));
+  auto dt_dow = DateTime::day_of_week_mask(dt);
+
+  const uint32_t first_time = 21600; // 06:00
+  size_t frequency_deps = 0;
+  for (auto tileid : reader.GetTileSet()) {
+    graph_tile_ptr tile = reader.GetGraphTile(tileid);
+    uint32_t date_created = tile->header()->date_created();
+    bool date_before_tile = dt_date_days < date_created;
+    uint32_t dt_day = date_before_tile ? 0 : dt_date_days - date_created;
+
+    for (const auto& edge : tile->GetDirectedEdges()) {
+      if (!edge.IsTransitLine()) {
+        continue;
+      }
+      const auto first = tile->GetNextDeparture(edge.lineid(), first_time, dt_day, dt_dow,
+                                                date_before_tile, false, false);
+      if (!first || first->type() != kFrequencySchedule) {
+        continue;
+      }
+      ++frequency_deps;
+
+      // asking for a moment just after one departure gives the following one
+      const uint32_t later = first->departure_time() + 1;
+      const auto next = tile->GetTransitDeparture(edge.lineid(), first->tripid(), later);
+      ASSERT_TRUE(next.has_value());
+      EXPECT_EQ(next->tripid(), first->tripid());
+      EXPECT_EQ(next->departure_time(), first->departure_time() + first->frequency());
+      EXPECT_EQ(next->end_time(), first->end_time());
+      EXPECT_EQ(next->elapsed_time(), first->elapsed_time());
+
+      // the earlier result and the data in the tile are unaffected
+      const auto again = tile->GetTransitDeparture(edge.lineid(), first->tripid(), first_time);
+      ASSERT_TRUE(again.has_value());
+      EXPECT_EQ(again->departure_time(), first->departure_time());
+
+      EXPECT_FALSE(tile->GetTransitDeparture(edge.lineid(), first->tripid(), first->end_time()));
+      EXPECT_FALSE(tile->GetTransitDeparture(edge.lineid(), first->tripid() + 1000, first_time));
+    }
+  }
+  EXPECT_GT(frequency_deps, 0);
 }
 
 TEST(GtfsExample, bicycle_locate) {
