@@ -922,16 +922,16 @@ std::span<LaneConnectivity> GraphTile::GetLaneConnectivity(const uint32_t idx) c
 
 // Get the next departure given the directed line Id and the current
 // time (seconds from midnight).
-const TransitDeparture* GraphTile::GetNextDeparture(const uint32_t lineid,
-                                                    const uint32_t current_time,
-                                                    const uint32_t day,
-                                                    const uint32_t dow,
-                                                    bool date_before_tile,
-                                                    bool wheelchair,
-                                                    bool bicycle) const {
+std::optional<TransitDeparture> GraphTile::GetNextDeparture(const uint32_t lineid,
+                                                            const uint32_t current_time,
+                                                            const uint32_t day,
+                                                            const uint32_t dow,
+                                                            bool date_before_tile,
+                                                            bool wheelchair,
+                                                            bool bicycle) const {
   uint32_t count = header_->departurecount();
   if (count == 0) {
-    return nullptr;
+    return std::nullopt;
   }
 
   // Departures are sorted by edge Id and then by departure time.
@@ -969,7 +969,7 @@ const TransitDeparture* GraphTile::GetNextDeparture(const uint32_t lineid,
     }
 
     if (d.type() == kFixedSchedule) {
-      return &d;
+      return d;
     } else {
       // TODO: this is for now only respecting frequencies.txt exact_times=true, e.g.
       // auto departure_time = kFrequencySchedule ? d.departure_time() : d.departure_time() +
@@ -985,27 +985,27 @@ const TransitDeparture* GraphTile::GetNextDeparture(const uint32_t lineid,
       if (departure_time >= end_time)
         continue;
 
-      // make a new departure with a guess for departure time          ;
-      return new TransitDeparture(d.lineid(), d.tripid(), d.routeindex(), d.blockid(),
-                                  d.headsign_offset(), departure_time, d.end_time(), d.frequency(),
-                                  d.elapsed_time(), d.schedule_index(), d.wheelchair_accessible(),
-                                  d.bicycle_accessible());
+      // make a new departure with a guess for departure time
+      return TransitDeparture(d.lineid(), d.tripid(), d.routeindex(), d.blockid(),
+                              d.headsign_offset(), departure_time, d.end_time(), d.frequency(),
+                              d.elapsed_time(), d.schedule_index(), d.wheelchair_accessible(),
+                              d.bicycle_accessible());
     }
   }
 
   // TODO - maybe wrap around, try next day?
   LOG_DEBUG("No more departures found for lineid = " + std::to_string(lineid) +
             " current_time = " + std::to_string(current_time));
-  return nullptr;
+  return std::nullopt;
 }
 
 // Get the departure given the line Id and tripid
-const TransitDeparture* GraphTile::GetTransitDeparture(const uint32_t lineid,
-                                                       const uint32_t tripid,
-                                                       const uint32_t current_time) const {
+std::optional<TransitDeparture> GraphTile::GetTransitDeparture(const uint32_t lineid,
+                                                               const uint32_t tripid,
+                                                               const uint32_t current_time) const {
   uint32_t count = header_->departurecount();
   if (count == 0) {
-    return nullptr;
+    return std::nullopt;
   }
 
   // Departures are sorted by edge Id and then by departure time.
@@ -1037,7 +1037,7 @@ const TransitDeparture* GraphTile::GetTransitDeparture(const uint32_t lineid,
     if (departures_[found].tripid() == tripid) {
 
       if (departures_[found].type() == kFixedSchedule) {
-        return &departures_[found];
+        return departures_[found];
       }
 
       uint32_t departure_time = departures_[found].departure_time();
@@ -1049,19 +1049,17 @@ const TransitDeparture* GraphTile::GetTransitDeparture(const uint32_t lineid,
 
       if (departure_time >= current_time && departure_time < end_time) {
         const auto& d = departures_[found];
-        const TransitDeparture* dep =
-            new TransitDeparture(d.lineid(), d.tripid(), d.routeindex(), d.blockid(),
-                                 d.headsign_offset(), departure_time, d.end_time(), d.frequency(),
-                                 d.elapsed_time(), d.schedule_index(), d.wheelchair_accessible(),
-                                 d.bicycle_accessible());
-        return dep;
+        return TransitDeparture(d.lineid(), d.tripid(), d.routeindex(), d.blockid(),
+                                d.headsign_offset(), departure_time, d.end_time(), d.frequency(),
+                                d.elapsed_time(), d.schedule_index(), d.wheelchair_accessible(),
+                                d.bicycle_accessible());
       }
     }
   }
 
   LOG_INFO("No departures found for lineid = " + std::to_string(lineid) +
            " and tripid = " + std::to_string(tripid));
-  return nullptr;
+  return std::nullopt;
 }
 
 // Get a map of departures based on lineid.  No dups exist in the map.

@@ -518,7 +518,7 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
       }
 
       // Look up the next departure along this edge
-      const TransitDeparture* departure =
+      std::optional<TransitDeparture> departure =
           tile->GetNextDeparture(directededge->lineid(), offset_time.day_seconds(), day_, dow_,
                                  date_before_tile_, tc->wheelchair(), tc->bicycle());
       if (departure) {
@@ -566,7 +566,7 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
 
         // Change mode and costing to transit. Add edge cost.
         mode_ = travel_mode_t::kPublicTransit;
-        newcost += tc->EdgeCost(directededge, departure, offset_time.day_seconds());
+        newcost += tc->EdgeCost(directededge, &*departure, offset_time.day_seconds());
       } else {
         // No matching departures found for this edge
         continue;
