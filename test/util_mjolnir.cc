@@ -37,6 +37,18 @@ TEST(UtilMjolnir, BuildTileSet) {
   EXPECT_TRUE(!std::filesystem::exists(tile_dir));
 }
 
+// Verify that the enhancer runs with the density_v2 classification
+TEST(UtilMjolnir, BuildTileSetDensityV2) {
+  ptree config;
+  const std::string tile_dir("test/data/util_mjolnir_density_v2_tiles");
+  config.put("mjolnir.tile_dir", tile_dir);
+  config.put("mjolnir.concurrency", 1);
+  config.put("mjolnir.data_processing.density_v2", true);
+  EXPECT_TRUE(build_tile_set(config, {VALHALLA_SOURCE_DIR "test/data/utrecht_netherlands.osm.pbf"},
+                             mjolnir::BuildStage::kInitialize, mjolnir::BuildStage::kEnhance));
+  std::filesystem::remove_all(tile_dir);
+}
+
 TEST(UtilMjolnir, TileManifestReadFromFile) {
   const std::string filename(VALHALLA_SOURCE_DIR "test/data/tile_manifest0.json");
   TileManifest read = TileManifest::ReadFromFile(filename);
