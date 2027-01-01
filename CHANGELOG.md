@@ -9,6 +9,7 @@
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
    * FIXED: handle `--quiet` and executable lookup in `pyvalhalla` CLI wrapper [#6576](https://github.com/valhalla/valhalla/issues/6576)
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
+   * FIXED: French (fr-FR) narrative: translate the phrases left in English and correct the wording [#6566](https://github.com/valhalla/valhalla/pull/6566)
    * FIXED: stalls and memory jumps when a long-lived connection closes, by upgrading prime_server to 0.14.1 [#6616](https://github.com/valhalla/valhalla/issues/6616)
    * FIXED: don't apply destination only penalty on always allowed edges [#6599](https://github.com/valhalla/valhalla/pull/6599)
    * FIXED: handle exact vertex distance in `HeadingAlongPolyline` and `HeadingAtEndOfPolyline` [#6638](https://github.com/valhalla/valhalla/pull/6638)
