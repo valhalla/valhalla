@@ -604,7 +604,7 @@ bool BicycleCost::Allowed(const baldr::DirectedEdge* edge,
     return false;
   }
   if (edge_destonly)
-    *edge_destonly = edge->destonly();
+    *edge_destonly = is_destonly_for_mode(edge);
   return DynamicCost::EvaluateRestrictions(access_mask_, edge, tile, edgeid, current_time, tz_index,
                                            restriction_idx, destonly_access_restr_mask,
                                            pred.destonly(), edge_destonly);
@@ -644,7 +644,7 @@ bool BicycleCost::AllowedReverse(const baldr::DirectedEdge* edge,
     return false;
   }
   if (edge_destonly)
-    *edge_destonly = opp_edge->destonly();
+    *edge_destonly = is_destonly_for_mode(opp_edge);
   return DynamicCost::EvaluateRestrictions(access_mask_, opp_edge, tile, opp_edgeid, current_time,
                                            tz_index, restriction_idx, destonly_access_restr_mask,
                                            pred.destonly(), edge_destonly);

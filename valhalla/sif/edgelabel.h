@@ -8,6 +8,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <optional>
 
 namespace valhalla {
 namespace sif {
@@ -77,7 +78,7 @@ public:
             const bool has_measured_speed,
             const InternalTurn internal_turn,
             const uint8_t path_id = 0,
-            const bool destonly = false,
+            std::optional<bool> destonly = std::nullopt,
             const bool hgv_access = false,
             const uint8_t destonly_access_restr_mask = 0)
       : predecessor_(predecessor), path_distance_(path_distance), restrictions_(edge->restrictions()),
@@ -94,7 +95,7 @@ public:
         has_measured_speed_(has_measured_speed), hgv_access_(hgv_access), bridge_(edge->bridge()),
         tunnel_(edge->tunnel()), destonly_access_restr_mask_(destonly_access_restr_mask), cost_(cost),
         sortcost_(sortcost) {
-    dest_only_ = destonly ? destonly : edge->destonly();
+    dest_only_ = destonly.value_or(edge->destonly());
     assert(path_id_ <= baldr::kMaxMultiPathId);
   }
 
@@ -534,7 +535,7 @@ public:
                 const bool has_measured_speed,
                 const InternalTurn internal_turn,
                 const uint8_t path_id = 0,
-                const bool destonly = false,
+                std::optional<bool> destonly = std::nullopt,
                 const bool hgv_access = false)
       : EdgeLabel(predecessor,
                   edgeid,
@@ -620,7 +621,7 @@ public:
               const sif::InternalTurn internal_turn,
               const uint8_t restriction_idx,
               const uint8_t path_id = 0,
-              const bool destonly = false,
+              std::optional<bool> destonly = std::nullopt,
               const bool hgv_access = false,
               const uint8_t destonly_access_restr_mask = 0)
       : EdgeLabel(predecessor,
@@ -681,7 +682,7 @@ public:
               const sif::InternalTurn internal_turn,
               const uint8_t restriction_idx,
               const uint8_t path_id = 0,
-              const bool destonly = false,
+              std::optional<bool> destonly = std::nullopt,
               const bool hgv_access = false,
               const uint8_t destonly_access_restr_mask = 0)
       : EdgeLabel(predecessor,
@@ -737,7 +738,7 @@ public:
               const bool has_measured_speed,
               const sif::InternalTurn internal_turn,
               const uint8_t path_id = 0,
-              const bool destonly = false,
+              std::optional<bool> destonly = std::nullopt,
               const bool hgv_access = false,
               const uint8_t destonly_access_restr_mask = 0)
       : EdgeLabel(predecessor,
@@ -911,7 +912,7 @@ public:
               const Cost& transition_cost,
               const uint8_t restriction_idx,
               const uint8_t path_id = 0,
-              const bool destonly = false)
+              std::optional<bool> destonly = std::nullopt)
       : EdgeLabel(predecessor,
                   edgeid,
                   edge,

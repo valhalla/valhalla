@@ -587,9 +587,10 @@ public:
          (edge->use() == baldr::Use::kRailFerry && pred->use() != baldr::Use::kRailFerry);
 
     // Additional penalties without any time cost
+    const bool is_destonly = edge_destonly || is_destonly_for_mode(edge);
+    const bool is_pred_destonly = pred_destonly || is_destonly_for_mode(pred);
     c.cost +=
-        destination_only_penalty_ * (!skip_destonly_penalty && (edge_destonly || edge->destonly()) &&
-                                     !(pred_destonly || pred->destonly()));
+        destination_only_penalty_ * (!skip_destonly_penalty && is_destonly && !is_pred_destonly);
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost +=
@@ -718,7 +719,7 @@ bool PedestrianCost::Allowed(const baldr::DirectedEdge* edge,
   }
 
   if (edge_destonly)
-    *edge_destonly = edge->destonly();
+    *edge_destonly = is_destonly_for_mode(edge);
   return DynamicCost::EvaluateRestrictions(access_mask_, edge, tile, edgeid, current_time, tz_index,
                                            restriction_idx, destonly_access_restr_mask,
                                            pred.destonly(), edge_destonly);
@@ -756,7 +757,7 @@ bool PedestrianCost::AllowedReverse(const baldr::DirectedEdge* edge,
   }
 
   if (edge_destonly)
-    *edge_destonly = opp_edge->destonly();
+    *edge_destonly = is_destonly_for_mode(opp_edge);
   return DynamicCost::EvaluateRestrictions(access_mask_, opp_edge, tile, opp_edgeid, current_time,
                                            tz_index, restriction_idx, destonly_access_restr_mask,
                                            pred.destonly(), edge_destonly);
