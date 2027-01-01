@@ -4088,7 +4088,9 @@ struct graph_parser {
       bike.ref_index = ref_index;
 
       for (const auto& member : members) {
-        osmdata_.bike_relations.insert(BikeMultiMap::value_type(member.member_id, bike));
+        if (member.member_type == osmium::item_type::way) {
+          osmdata_.bike_relations.insert(BikeMultiMap::value_type(member.member_id, bike));
+        }
       }
 
     } else if (isRoad && isRoute && !network.empty() &&
