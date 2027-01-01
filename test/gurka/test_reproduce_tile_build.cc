@@ -2,7 +2,9 @@
 #include "mjolnir/add_predicted_speeds.h"
 
 #include <gtest/gtest.h>
+#include <openssl/evp.h>
 
+#include <array>
 #include <fstream>
 #include <optional>
 
@@ -210,7 +212,27 @@ TEST(TileChecksum, BuildIdAndPerTileHash) {
   std::optional<uint16_t> build_id;
   std::unordered_set<uint64_t> per_tile_hashes;
   for (const GraphId& tile_id : tiles) {
-    const GraphTileHeader* header = reader.GetGraphTile(tile_id)->header();
+    const auto tile = reader.GetGraphTile(tile_id);
+    ASSERT_TRUE(tile);
+    const GraphTileHeader* header = tile->header();
+    ASSERT_GE(header->end_offset(), sizeof(GraphTileHeader));
+
+    // Hash the exact tile body bytes using fixed-width unsigned arithmetic.
+    const auto* body = reinterpret_cast<const unsigned char*>(header) + sizeof(GraphTileHeader);
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_size = 0;
+    ASSERT_EQ(EVP_Digest(body, header->end_offset() - sizeof(GraphTileHeader), digest.data(),
+                         &digest_size, EVP_md5(), nullptr),
+              1);
+    ASSERT_EQ(digest_size, 16u);
+    uint64_t lo = 0, hi = 0;
+    for (size_t i = 0; i < 8; ++i) {
+      lo = (lo << 8) | digest[i];
+      hi = (hi << 8) | digest[i + 8];
+    }
+    constexpr uint64_t mask = (uint64_t(1) << kTileHashBits) - 1;
+    const uint64_t folded = lo ^ (hi + 0x9e3779b97f4a7c15ull + (lo << 12) + (lo >> 4));
+    EXPECT_EQ(header->tile_checksum(), folded & mask);
 
     // the per-tile hash occupies only the low 48 bits and build_id is set
     EXPECT_LT(header->tile_checksum(), uint64_t(1) << kTileHashBits);
