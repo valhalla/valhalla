@@ -64,6 +64,7 @@ set(sources
   util.cc
   validatetransit.cc
   way_edges_processor.cc
+  way_node_index.h
 )
 
 set(system_includes
