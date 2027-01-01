@@ -3760,7 +3760,7 @@
       "object_types": [
         "relation"
       ],
-      "description": "National Bike Network.  Set bitmask for network.  Route key must equal bicycle too."
+      "description": "National Bike Network.  Set bitmask for network.  Route key must include bicycle too.  Both can be lists separated by semicolons."
     },
     {
       "key": "network",
@@ -3768,7 +3768,7 @@
       "object_types": [
         "relation"
       ],
-      "description": "Regional Bike Network.  Set bitmask for network.  Route key must equal bicycle too."
+      "description": "Regional Bike Network.  Set bitmask for network.  Route key must include bicycle too.  Both can be lists separated by semicolons."
     },
     {
       "key": "network",
@@ -3776,7 +3776,7 @@
       "object_types": [
         "relation"
       ],
-      "description": "Local Bike Network.  Set bitmask for network.  Route key must equal bicycle too."
+      "description": "Local Bike Network.  Set bitmask for network.  Route key must include bicycle too.  Both can be lists separated by semicolons."
     },
     {
       "key": "network",
@@ -3784,7 +3784,7 @@
       "object_types": [
         "relation"
       ],
-      "description": "Mountain Bike Network.  Set bitmask for network.  Route key must equal bicycle too."
+      "description": "Mountain Bike Network.  Set bitmask for network.  Route key must include bicycle too.  Both can be lists separated by semicolons."
     },
     {
       "key": "network",
@@ -5700,7 +5700,7 @@
       "object_types": [
         "relation"
       ],
-      "description": "Mountain Bike Network.  Set bitmask for network"
+      "description": "Mountain Bike Network.  Set bitmask for network.  Can be part of a list separated by semicolons."
     },
     {
       "key": "route",

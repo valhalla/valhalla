@@ -741,6 +741,22 @@ function any_in_num(table, key)
   return val
 end
 
+-- true if list equals value, or is separated by ";" and has value as one of its parts
+function list_has(list, value)
+  if list == value then
+    return true
+  end
+  if list == nil or not list:find(";", 1, true) then
+    return false
+  end
+  for part in list:gmatch"([^;]+)" do
+    if part:match"^%s*(.-)%s*$" == value then
+      return true
+    end
+  end
+  return false
+end
+
 --convert the numeric (non negative) number portion at the beginning of the string
 function numeric_prefix(num_str, allow_decimals)
   --not a string
@@ -2463,23 +2479,32 @@ function rels_proc (kv, nokeys)
          return 1, kv
        end
        return 0, kv
-     elseif kv["route"] == "bicycle" or kv["route"] == "mtb" then
+     end
+
+     local is_bicycle = list_has(kv["route"], "bicycle")
+     local is_mtb = list_has(kv["route"], "mtb")
+     if is_bicycle or is_mtb then
 
        local bike_mask = 0
 
-       if kv["network"] == "mtb" or kv["route"] == "mtb" then
+       if is_mtb or list_has(kv["network"], "mtb") then
          bike_mask = 8
        end
 
-       if kv["network"] == "ncn" then
+       if list_has(kv["network"], "ncn") then
          bike_mask = bit.bor(bike_mask, 1)
-       elseif kv["network"] == "rcn" then
+       end
+       if list_has(kv["network"], "rcn") then
          bike_mask = bit.bor(bike_mask, 2)
-       elseif kv["network"] == "lcn" then
+       end
+       if list_has(kv["network"], "lcn") then
          bike_mask = bit.bor(bike_mask, 4)
        end
 
        kv["bike_network_mask"] = bike_mask
+
+       -- Prefer bicycle so the parser keeps cycling networks alongside mtb.
+       kv["route"] = is_bicycle and "bicycle" or "mtb"
 
        kv["day_on"] = nil
        kv["day_off"] = nil

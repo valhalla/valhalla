@@ -11,6 +11,7 @@
    * FIXED: account for configured walking speed when sizing pedestrian isochrone grids [#6561](https://github.com/valhalla/valhalla/pull/6561)
    * FIXED: stalls and memory jumps when a long-lived connection closes, by upgrading prime_server to 0.14.1 [#6616](https://github.com/valhalla/valhalla/issues/6616)
    * FIXED: don't apply destination only penalty on always allowed edges [#6599](https://github.com/valhalla/valhalla/pull/6599)
+   * FIXED: recognize cycling routes when `route` or `network` contains a semicolon-separated list [#6648](https://github.com/valhalla/valhalla/pull/6648)
    * FIXED: handle exact vertex distance in `HeadingAlongPolyline` and `HeadingAtEndOfPolyline` [#6638](https://github.com/valhalla/valhalla/pull/6638)
    * FIXED: build failure with GCC 14 in `src/loki/street_name.cc` (`-Werror=range-loop-construct`) [#6698](https://github.com/valhalla/valhalla/pull/6698)
    * FIXED: memory leak when looking up frequency based transit departures [#6699](https://github.com/valhalla/valhalla/pull/6699)

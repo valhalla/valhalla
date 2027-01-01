@@ -3879,7 +3879,7 @@ struct graph_parser {
 
     uint64_t from_way_id = 0;
     bool isRestriction = false, isTypeRestriction = false, hasRestriction = false;
-    bool isRoad = false, isRoute = false, isBicycle = false, isConnectivity = false;
+    bool isRoad = false, isRoute = false, isBicycle = false, isMtb = false, isConnectivity = false;
     bool isMultipolygon = false, isPedestrian = false, isArea = false;
     bool isConditional = false, isProbable = false, has_multiple_times = false;
     uint32_t bike_network_mask = 0;
@@ -3904,8 +3904,10 @@ struct graph_parser {
       } else if (tag.first == "route") {
         if (tag.second == "road") {
           isRoad = true;
-        } else if (tag.second == "bicycle" || tag.second == "mtb") {
+        } else if (tag.second == "bicycle") {
           isBicycle = true;
+        } else if (tag.second == "mtb") {
+          isMtb = true;
         }
       } else if (tag.first == "restriction:conditional") {
         isConditional = true;
@@ -4073,7 +4075,7 @@ struct graph_parser {
       members.push_back(Member{member.type(), static_cast<uint64_t>(member.ref()), member.role()});
     }
 
-    if (isBicycle && isRoute && !network.empty()) {
+    if ((isBicycle || isMtb) && isRoute && !network.empty()) {
       OSMBike bike;
       const uint32_t name_index = osmdata_.name_offset_map.index(name);
       const uint32_t ref_index = osmdata_.name_offset_map.index(ref);
@@ -4083,12 +4085,23 @@ struct graph_parser {
         return;
       }
 
-      bike.bike_network = bike_network_mask;
       bike.name_index = name_index;
       bike.ref_index = ref_index;
 
-      for (const auto& member : members) {
-        osmdata_.bike_relations.insert(BikeMultiMap::value_type(member.member_id, bike));
+      const auto add_networks = [&](uint32_t mask) {
+        bike.bike_network = mask;
+        for (const auto& member : members) {
+          osmdata_.bike_relations.insert(BikeMultiMap::value_type(member.member_id, bike));
+        }
+      };
+
+      // The graph builder keeps only kMcn when it shares a record with other networks.
+      const auto cycling_networks = bike_network_mask & ~kMcn;
+      if (isBicycle && (bike_network_mask & kMcn) && cycling_networks) {
+        add_networks(cycling_networks);
+        add_networks(kMcn);
+      } else {
+        add_networks(bike_network_mask);
       }
 
     } else if (isRoad && isRoute && !network.empty() &&
