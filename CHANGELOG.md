@@ -14,6 +14,7 @@
    * FIXED: handle exact vertex distance in `HeadingAlongPolyline` and `HeadingAtEndOfPolyline` [#6638](https://github.com/valhalla/valhalla/pull/6638)
    * FIXED: build failure with GCC 14 in `src/loki/street_name.cc` (`-Werror=range-loop-construct`) [#6698](https://github.com/valhalla/valhalla/pull/6698)
    * FIXED: memory leak when looking up frequency based transit departures [#6699](https://github.com/valhalla/valhalla/pull/6699)
+   * FIXED: stack overflow in the route matcher's edge walking on long shapes, reached by `trace_route`/`trace_attributes` with `shape_match=edge_walk` or `walk_or_snap` and by `route` with `cost_factor_lines`: `expand_from_node` now runs on an explicit stack instead of recursing once per matched edge [#6294](https://github.com/valhalla/valhalla/issues/6294)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
    * ADDED: `turn_restrictions` layer to `/tile` [#6536](https://github.com/valhalla/valhalla/pull/6536)
