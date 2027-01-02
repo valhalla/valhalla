@@ -1,4 +1,6 @@
+#include "baldr/rapidjson_utils.h"
 #include "gurka.h"
+#include "test.h"
 #include "valhalla/worker.h"
 
 #include <gtest/gtest.h>
@@ -77,6 +79,56 @@ TEST(Standalone, DestinationOnlyHGV) {
   {
     auto result = gurka::do_action(valhalla::Options::sources_to_targets, map, {"A"}, {"I"}, "auto");
     EXPECT_EQ(result.matrix().distances(0), 2800);
+  }
+}
+
+TEST(Standalone, DestinationOnlyServiceUsesHGV) {
+  const std::string ascii_map = R"(
+      A----B--------------------C
+           |                    |
+           D--------------------E
+  )";
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, 100);
+
+  auto build_map = [&](const std::string& service) {
+    gurka::ways ways = {
+        {"AB", {{"highway", "unclassified"}}}, {"BC", {{"highway", "unclassified"}}},
+        {"CE", {{"highway", "unclassified"}}}, {"ED", {{"highway", "unclassified"}}},
+        {"BD", {{"highway", "service"}}},
+    };
+    if (!service.empty())
+      ways["BD"]["service"] = service;
+    return gurka::buildtiles(layout, ways, {}, {},
+                             "test/data/gurka_destination_only_service_hgv_" + service);
+  };
+
+  // a plain service road is a fine shortcut for both
+  auto plain_map = build_map("");
+  for (const auto& costing : {"auto", "truck"}) {
+    auto result = gurka::do_action(valhalla::Options::route, plain_map, {"A", "D"}, costing);
+    gurka::assert::raw::expect_path(result, {"AB", "BD"}, costing);
+  }
+
+  // service=driveway, parking_aisle and drive-through are destination only without any access
+  // tag, which has to apply to trucks just as it does to cars
+  for (const std::string service : {"driveway", "parking_aisle", "drive-through"}) {
+    auto map = build_map(service);
+
+    baldr::GraphReader reader(map.config.get_child("mjolnir"));
+    for (const auto& end_node : {"B", "D"}) {
+      const auto* edge = std::get<1>(gurka::findEdge(reader, layout, "BD", end_node));
+      EXPECT_TRUE(edge->destonly()) << service;
+      EXPECT_TRUE(edge->destonly_hgv()) << service;
+    }
+
+    for (const std::string costing : {"auto", "truck"}) {
+      auto result = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, costing);
+      gurka::assert::raw::expect_path(result, {"AB", "BC", "CE", "ED"}, service + " " + costing);
+
+      result = gurka::do_action(valhalla::Options::sources_to_targets, map, {"A"}, {"D"}, costing);
+      EXPECT_EQ(result.matrix().distances(0), 4900) << service << " " << costing;
+    }
   }
 }
 
@@ -187,6 +239,94 @@ TEST(Standalone, DestinationOnlyDrivewaysBeginEnd) {
                                          {{"mjolnir.include_driveways", "false"}});
       const auto result = gurka::do_action(valhalla::Options::route, map, {"A", "E"}, "auto");
       gurka::assert::raw::expect_path(result, {"BC", "CD"});
+    }
+  }
+}
+
+struct DirectionalFlags {
+  bool destonly_fwd;
+  bool destonly_bwd;
+  bool destonly_hgv_fwd;
+  bool destonly_hgv_bwd;
+};
+
+class DirectionalDestinationOnly : public ::testing::Test {
+protected:
+  static gurka::map map;
+  static gurka::nodelayout layout;
+  // way name -> expected flags along / against the way's drawing direction
+  static const std::unordered_map<std::string, DirectionalFlags> expected;
+
+  static void SetUpTestSuite() {
+    const std::string ascii_map = R"(
+      A-1-B-2-C-3-D-4-E-5-F-6-G
+    )";
+
+    const gurka::ways ways = {
+        {"AB", {{"highway", "residential"}, {"hgv:forward", "destination"}}},
+        {"BC", {{"highway", "residential"}, {"hgv:backward", "delivery"}}},
+        {"CD", {{"highway", "residential"}, {"motor_vehicle:forward", "destination"}}},
+        {"DE", {{"highway", "residential"}, {"motorcar:backward", "private"}}},
+        {"EF", {{"highway", "residential"}, {"hgv", "destination"}}},
+        {"FG", {{"highway", "residential"}}},
+    };
+    layout = gurka::detail::map_to_coordinates(ascii_map, 50, {2.315260, 48.869168});
+    map = gurka::buildtiles(layout, ways, {}, {},
+                            VALHALLA_BUILD_DIR "test/data/gurka_destination_only_directional");
+  }
+};
+
+gurka::map DirectionalDestinationOnly::map = {};
+gurka::nodelayout DirectionalDestinationOnly::layout = {};
+const std::unordered_map<std::string, DirectionalFlags> DirectionalDestinationOnly::expected = {
+    {"AB", {false, false, true, false}}, {"BC", {false, false, false, true}},
+    {"CD", {true, false, true, false}},  {"DE", {false, true, false, true}},
+    {"EF", {false, false, true, true}},  {"FG", {false, false, false, false}},
+};
+
+TEST_F(DirectionalDestinationOnly, DirectedEdgeFlags) {
+  auto reader = test::make_clean_graphreader(map.config.get_child("mjolnir"));
+  for (const auto& [way, flags] : expected) {
+    const std::string from(1, way[0]), to(1, way[1]);
+    const auto fwd = std::get<1>(gurka::findEdgeByNodes(*reader, layout, from, to));
+    const auto bwd = std::get<1>(gurka::findEdgeByNodes(*reader, layout, to, from));
+    EXPECT_EQ(fwd->destonly(), flags.destonly_fwd) << way;
+    EXPECT_EQ(bwd->destonly(), flags.destonly_bwd) << way;
+    EXPECT_EQ(fwd->destonly_hgv(), flags.destonly_hgv_fwd) << way;
+    EXPECT_EQ(bwd->destonly_hgv(), flags.destonly_hgv_bwd) << way;
+  }
+}
+
+TEST_F(DirectionalDestinationOnly, Locate) {
+  const std::unordered_map<std::string, std::string> midpoints = {
+      {"AB", "1"}, {"BC", "2"}, {"CD", "3"}, {"DE", "4"}, {"EF", "5"}, {"FG", "6"},
+  };
+  std::vector<std::string> ways, locs;
+  for (const auto& [way, flags] : expected) {
+    ways.push_back(way);
+    locs.push_back(midpoints.at(way));
+  }
+  std::string json;
+  gurka::do_action(Options::locate, map, locs, "auto", {}, nullptr, &json);
+
+  rapidjson::Document response;
+  response.Parse(json);
+  ASSERT_FALSE(response.HasParseError());
+  ASSERT_EQ(response.GetArray().Size(), locs.size());
+
+  for (size_t i = 0; i < ways.size(); ++i) {
+    const auto& way = ways[i];
+    const auto& flags = expected.at(way);
+    const auto& edges = response[static_cast<rapidjson::SizeType>(i)]["edges"].GetArray();
+    ASSERT_EQ(edges.Size(), 2) << way;
+    for (const auto& edge : edges) {
+      const bool forward = edge["edge"]["forward"].GetBool();
+      EXPECT_EQ(edge["edge"]["destination_only"].GetBool(),
+                forward ? flags.destonly_fwd : flags.destonly_bwd)
+          << way;
+      EXPECT_EQ(edge["edge"]["destination_only_hgv"].GetBool(),
+                forward ? flags.destonly_hgv_fwd : flags.destonly_hgv_bwd)
+          << way;
     }
   }
 }

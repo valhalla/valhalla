@@ -185,7 +185,7 @@ struct graph_parser {
     use_rest_area_ = pt.get<bool>("data_processing.use_rest_area", false);
     use_admin_db_ = pt.get<bool>("data_processing.use_admin_db", true);
 
-    empty_node_tags_ = lua_.Transform(OSMType::kNode, 0, {});
+    empty_node_ = parse_node_tags(lua_.Transform(OSMType::kNode, 0, {}));
     empty_relation_tags_ = lua_.Transform(OSMType::kRelation, 0, {});
 
     tag_handlers_["driving_side"] = [this]() {
@@ -360,12 +360,32 @@ struct graph_parser {
     };
     tag_handlers_["private"] = [this]() {
       // Make sure we do not unset this flag if set previously
-      if (tag_.second == "true")
-        way_.set_destination_only(true);
+      if (tag_.second == "true") {
+        way_.set_destination_only(true, true);
+        way_.set_destination_only(false, true);
+      }
     };
     tag_handlers_["private_hgv"] = [this]() {
+      if (tag_.second == "true") {
+        way_.set_destination_only_hgv(true, true);
+        way_.set_destination_only_hgv(false, true);
+      }
+    };
+    tag_handlers_["private_forward"] = [this]() {
       if (tag_.second == "true")
-        way_.set_destination_only_hgv(true);
+        way_.set_destination_only(true, true);
+    };
+    tag_handlers_["private_backward"] = [this]() {
+      if (tag_.second == "true")
+        way_.set_destination_only(false, true);
+    };
+    tag_handlers_["private_hgv_forward"] = [this]() {
+      if (tag_.second == "true")
+        way_.set_destination_only_hgv(true, true);
+    };
+    tag_handlers_["private_hgv_backward"] = [this]() {
+      if (tag_.second == "true")
+        way_.set_destination_only_hgv(false, true);
     };
     tag_handlers_["service"] = [this]() {
       if (tag_.second == "rest_area") {
@@ -405,6 +425,9 @@ struct graph_parser {
         case Use::kSteps:
           way_.set_use(Use::kSteps);
           break;
+        case Use::kLadder:
+          way_.set_use(Use::kLadder);
+          break;
         case Use::kEscalator:
           way_.set_use(Use::kEscalator);
           break;
@@ -418,11 +441,17 @@ struct graph_parser {
           way_.set_use(Use::kLivingStreet);
           break;
         case Use::kParkingAisle:
-          way_.set_destination_only(true);
+          way_.set_destination_only(true, true);
+          way_.set_destination_only(false, true);
+          way_.set_destination_only_hgv(true, true);
+          way_.set_destination_only_hgv(false, true);
           way_.set_use(Use::kParkingAisle);
           break;
         case Use::kDriveway:
-          way_.set_destination_only(true);
+          way_.set_destination_only(true, true);
+          way_.set_destination_only(false, true);
+          way_.set_destination_only_hgv(true, true);
+          way_.set_destination_only_hgv(false, true);
           way_.set_use(Use::kDriveway);
           break;
         case Use::kAlley:
@@ -432,11 +461,17 @@ struct graph_parser {
           way_.set_use(Use::kEmergencyAccess);
           break;
         case Use::kDriveThru:
-          way_.set_destination_only(true);
+          way_.set_destination_only(true, true);
+          way_.set_destination_only(false, true);
+          way_.set_destination_only_hgv(true, true);
+          way_.set_destination_only_hgv(false, true);
           way_.set_use(Use::kDriveThru);
           break;
         case Use::kServiceRoad:
           way_.set_use(Use::kServiceRoad);
+          break;
+        case Use::kCycleStreet:
+          way_.set_use(Use::kCycleStreet);
           break;
         case Use::kTrack:
           way_.set_use(Use::kTrack);
@@ -998,15 +1033,11 @@ struct graph_parser {
         }
       }
 
-      std::vector<std::string> conditions = GetTagTokens(tokens.at(1), ';');
-      for (const auto& c : conditions) {
-        std::vector<uint64_t> values = get_time_range(c);
-        for (const auto& v : values) {
-          ConditionalSpeedLimit limit = {};
-          limit.td_ = TimeDomain(v);
-          limit.speed_ = speed;
-          osmdata_.conditional_speeds.emplace(osmid_, limit);
-        }
+      for (const auto& v : get_time_range(tokens.at(1))) {
+        ConditionalSpeedLimit limit = {};
+        limit.td_ = TimeDomain(v);
+        limit.speed_ = speed;
+        osmdata_.conditional_speeds.emplace(osmid_, limit);
       }
     };
     tag_handlers_["truck_route"] = [this]() {
@@ -1499,11 +1530,16 @@ struct graph_parser {
                  value.find("pavingstone") != std::string::npos ||
                  value.find("paving_stones") != std::string::npos ||
                  value.find("sett") != std::string::npos ||
-                 value.find("grass_paver") != std::string::npos) {
+                 value.find("grass_paver") != std::string::npos ||
+                 value.find("rubber") != std::string::npos ||
+                 value.find("acrylic") != std::string::npos ||
+                 value.find("plastic") != std::string::npos) {
         way_.set_surface(Surface::kPaved);
 
       } else if (value.find("cobblestone") != std::string::npos ||
-                 value.find("brick") != std::string::npos) {
+                 value.find("brick") != std::string::npos ||
+                 // exact match, otherwise pebblestone and stepping_stones would land here
+                 value == "stone") {
         way_.set_surface(Surface::kPavedRough);
 
       } else if (value.find("compacted") != std::string::npos ||
@@ -1516,7 +1552,8 @@ struct graph_parser {
                  value.find("earth") != std::string::npos ||
                  value.find("ground") != std::string::npos ||
                  value.find("mud") != std::string::npos || value.find("clay") != std::string::npos ||
-                 value.find("laterite") != std::string::npos) {
+                 value.find("laterite") != std::string::npos ||
+                 value.find("soil") != std::string::npos) {
         way_.set_surface(Surface::kDirt);
 
       } else if (value.find("gravel") != std::string::npos || // gravel, fine_gravel
@@ -1524,6 +1561,8 @@ struct graph_parser {
                  value.find("sand") != std::string::npos) {
         way_.set_surface(Surface::kGravel);
       } else if (value.find("grass") != std::string::npos ||
+                 value.find("artificial_turf") != std::string::npos ||
+                 value.find("rock") != std::string::npos ||
                  value.find("stepping_stones") != std::string::npos) {
         way_.set_surface(Surface::kPath);
         // We have to set a flag as surface may come before Road classes and Uses
@@ -2004,9 +2043,11 @@ struct graph_parser {
     }
     last_node_ = osmid;
 
-    // Get tags - do't bother with Lua callout if the taglist is empty
-    const Tags tags = node.tags().empty() ? empty_node_tags_
-                                          : lua_.Transform(OSMType::kNode, node.id(), node.tags());
+    // Lua cannot make an untagged node a bike share station
+    if (node.tags().empty()) {
+      return;
+    }
+    const Tags tags = lua_.Transform(OSMType::kNode, node.id(), node.tags());
 
     // bail if there is nothing bike related
     Tags::const_iterator found = tags.find("amenity");
@@ -2080,11 +2121,49 @@ struct graph_parser {
       return;
     }
 
-    // Get tags if not already available.  Don't bother calling Lua if there
-    // are no OSM tags to process.
-    const Tags tags =
-        node.tags().empty() ? empty_node_tags_ : lua_.Transform(OSMType::kNode, osmid, node.tags());
+    // Don't bother calling Lua if there are no OSM tags to process.
+    OSMNode n = node.tags().empty()
+                    ? empty_node_
+                    : parse_node_tags(lua_.Transform(OSMType::kNode, osmid, node.tags()));
+    n.set_id(osmid);
+    n.set_latlng(node.location().lon(), node.location().lat());
+    osmdata_.edge_count += n.intersection();
 
+    // If way parsing marked it as the beginning or end of a way (dead ends) we'll keep that too
+    sequence<OSMWayNode>::iterator element = (*way_nodes_)[current_way_node_index_];
+    auto way_node = *element;
+    bool intersection = n.intersection() || way_node.node.intersection_;
+
+    // If multiple ways reference this its also an intersection
+    if (!intersection && current_way_node_index_ < way_nodes_->size() - 1 &&
+        osmid == (*(*way_nodes_)[current_way_node_index_ + 1]).node.osmid_) {
+      intersection = true;
+    }
+
+    // Finally set the intersection flag for any reason that we outlined above
+    if (intersection) {
+      n.set_intersection(true);
+      osmdata_.node_count++;
+    }
+
+    // Update all copies of this node that various ways referenced
+    while (current_way_node_index_ < way_nodes_->size() &&
+           (way_node = element = (*way_nodes_)[current_way_node_index_]).node.osmid_ == osmid) {
+      // we need to keep the duplicate flag that way parsing set
+      n.flat_loop_ = way_node.node.flat_loop_;
+      way_node.node = n;
+      element = way_node;
+      ++current_way_node_index_;
+      osmdata_.edge_count += intersection;
+    }
+    if (++osmdata_.osm_node_count % 5000000 == 0) {
+      LOG_DEBUG("Processed " + std::to_string(osmdata_.osm_node_count) + " nodes on ways");
+    }
+    osmdata_.edge_count -= intersection; // more accurate but undercounts by skipping lone edges
+  }
+
+  // Returns the node attributes set by its Lua-transformed tags
+  OSMNode parse_node_tags(const Tags& tags) {
     const auto highway = tags.find("highway");
     bool is_highway_junction = ((highway != tags.end()) && (highway->second == "motorway_junction"));
 
@@ -2106,9 +2185,6 @@ struct graph_parser {
 
     OSMNode n;
     OSMNodeLinguistic linguistics;
-    n.set_id(osmid);
-    n.set_latlng(node.location().lon(), node.location().lat());
-    bool intersection = false;
     if (is_highway_junction) {
       n.set_type(NodeType::kMotorWayJunction);
     }
@@ -2188,45 +2264,35 @@ struct graph_parser {
       } else if (tag.first == "ref:pronunciation:jeita") {
         ref_jeita_ = tag.second;
       } else if (tag.first == "amenity" && tag.second == "parking") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kParking);
       } else if (tag.first == "gate" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kGate);
       } else if (tag.first == "bollard" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kBollard);
       } else if (tag.first == "toll_booth" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kTollBooth);
       } else if (tag.first == "border_control" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kBorderControl);
       } else if (tag.first == "cash_only_toll" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kTollBooth);
         n.set_cash_only_toll(true);
       } else if (tag.first == "toll_gantry" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kTollGantry);
       } else if (tag.first == "sump_buster" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kSumpBuster);
       } else if (tag.first == "building_entrance" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kBuildingEntrance);
       } else if (tag.first == "elevator" && tag.second == "true") {
-        osmdata_.edge_count += !intersection;
-        intersection = true;
+        n.set_intersection(true);
         n.set_type(NodeType::kElevator);
       } else if (tag.first == "access_mask") {
         n.set_access(to_int(tag.second));
@@ -2310,38 +2376,7 @@ struct graph_parser {
 
     // Different types of named nodes are tagged as a named intersection
     n.set_named_intersection(named_junction || named_toll_node);
-
-    // If way parsing marked it as the beginning or end of a way (dead ends) we'll keep that too
-    sequence<OSMWayNode>::iterator element = (*way_nodes_)[current_way_node_index_];
-    auto way_node = *element;
-    intersection = intersection || way_node.node.intersection_;
-
-    // If multiple ways reference this its also an intersection
-    if (!intersection && current_way_node_index_ < way_nodes_->size() - 1 &&
-        osmid == (*(*way_nodes_)[current_way_node_index_ + 1]).node.osmid_) {
-      intersection = true;
-    }
-
-    // Finally set the intersection flag for any reason that we outlined above
-    if (intersection) {
-      n.set_intersection(true);
-      osmdata_.node_count++;
-    }
-
-    // Update all copies of this node that various ways referenced
-    while (current_way_node_index_ < way_nodes_->size() &&
-           (way_node = element = (*way_nodes_)[current_way_node_index_]).node.osmid_ == osmid) {
-      // we need to keep the duplicate flag that way parsing set
-      n.flat_loop_ = way_node.node.flat_loop_;
-      way_node.node = n;
-      element = way_node;
-      ++current_way_node_index_;
-      osmdata_.edge_count += intersection;
-    }
-    if (++osmdata_.osm_node_count % 5000000 == 0) {
-      LOG_DEBUG("Processed " + std::to_string(osmdata_.osm_node_count) + " nodes on ways");
-    }
-    osmdata_.edge_count -= intersection; // more accurate but undercounts by skipping lone edges
+    return n;
   }
 
   // Intermediate structure that represents transformed (by Lua) osm way
@@ -2626,9 +2661,9 @@ struct graph_parser {
         AccessType type = AccessType::kTimedDenied;
         if (tmp == "no") {
           type = AccessType::kTimedDenied;
-        } else if (tmp == "yes" || tmp == "private" || tmp == "delivery" || tmp == "designated") {
+        } else if (tmp == "yes" || tmp == "delivery" || tmp == "designated") {
           type = AccessType::kTimedAllowed;
-        } else if (tmp == "destination") {
+        } else if (tmp == "destination" || tmp == "private") {
           type = AccessType::kDestinationAllowed;
         }
 
@@ -2670,20 +2705,12 @@ struct graph_parser {
           } else if (tag_.first.starts_with("emergency:conditional")) {
             mode = kEmergencyAccess;
           }
-          std::string tmp = tokens.at(1);
-          boost::algorithm::trim(tmp);
-          std::vector<std::string> conditions = GetTagTokens(tmp, ';');
-
-          for (const auto& condition : conditions) {
-            std::vector<uint64_t> values = get_time_range(condition);
-
-            for (const auto& v : values) {
-              OSMAccessRestriction restriction;
-              restriction.set_type(static_cast<AccessType>(type));
-              restriction.set_modes(mode);
-              restriction.set_value(v);
-              osmdata_.access_restrictions.insert({osmid_, restriction});
-            }
+          for (const auto& v : get_time_range(tokens.at(1))) {
+            OSMAccessRestriction restriction;
+            restriction.set_type(static_cast<AccessType>(type));
+            restriction.set_modes(mode);
+            restriction.set_value(v);
+            osmdata_.access_restrictions.insert({osmid_, restriction});
           }
         }
       } else if (!is_lang_pronunciation) {
@@ -3053,6 +3080,7 @@ struct graph_parser {
               case Use::kDriveThru:
               case Use::kLivingStreet:
               case Use::kServiceRoad:
+              case Use::kCycleStreet:
                 way_.set_surface(Surface::kPavedSmooth);
                 break;
               case Use::kCycleway:
@@ -4164,8 +4192,7 @@ struct graph_parser {
         // restriction key
         if (!isTypeRestriction) {
 
-          modes = (kAutoAccess | kMopedAccess | kTaxiAccess | kBusAccess | kBicycleAccess |
-                   kTruckAccess | kEmergencyAccess | kMotorcycleAccess);
+          modes = kSimpleTurnRestrictionAccess;
           // remove access as the restriction does not apply to these modes.
           std::vector<std::string> tokens = GetTagTokens(except);
           for (const auto& t : tokens) {
@@ -4242,28 +4269,25 @@ struct graph_parser {
               } // else
             }   // if (condition.empty())
 
-            std::vector<std::string> conditions = GetTagTokens(condition, ';');
-
-            if (conditions.size()) {
-              restriction.set_from(from_way_id);
-              restriction.set_vias(vias);
-              // for bi-directional we need to create the restriction in reverse.  flip the to and
-              // from. also in order to avoid duplicate data in the from and to restrictions, we
-              // only need to store the mode, from, and to for the to_restrictions.
-              to_restriction.set_from(restriction.to());
-              to_restriction.set_to(from_way_id);
-              to_restriction.set_modes(restriction.modes());
-              complex_restrictions_to_->push_back(to_restriction);
-            } else {
+            // could have multiple time domains
+            const std::vector<uint64_t> values = get_time_range(condition);
+            if (values.empty()) {
               return; // bad data
             }
 
-            for (const auto& c : conditions) {
-              std::vector<uint64_t> values = get_time_range(c);
-              for (const auto& v : values) { // could have multiple time domains
-                restriction.set_time_domain(v);
-                complex_restrictions_from_->push_back(restriction);
-              }
+            restriction.set_from(from_way_id);
+            restriction.set_vias(vias);
+            // for bi-directional we need to create the restriction in reverse.  flip the to and
+            // from. also in order to avoid duplicate data in the from and to restrictions, we
+            // only need to store the mode, from, and to for the to_restrictions.
+            to_restriction.set_from(restriction.to());
+            to_restriction.set_to(from_way_id);
+            to_restriction.set_modes(restriction.modes());
+            complex_restrictions_to_->push_back(to_restriction);
+
+            for (const auto& v : values) {
+              restriction.set_time_domain(v);
+              complex_restrictions_from_->push_back(restriction);
             }
             return;
           } // if (isConditional)
@@ -5130,7 +5154,7 @@ struct graph_parser {
   culdesac_processor culdesac_processor_;
 
   // empty objects initialized with defaults to use when no tags are present on objects
-  Tags empty_node_tags_;
+  OSMNode empty_node_;
   Tags empty_relation_tags_;
 
   uint32_t get_pronunciation_index(const uint8_t type, const uint8_t alpha) {
@@ -5500,11 +5524,13 @@ void PBFGraphParser::ParseNodes(const boost::property_tree::ptree& pt,
   // being used in a way.
   // TODO: we know how many knows we expect, stop early once we have that many
   LOG_INFO("Parsing nodes...");
+  bool create = true;
   for (auto& file : input_files) {
     // each time we parse nodes we have to run through the way nodes file from the beginning because
     // because osm node ids are only sorted at the single pbf file level
     parser.reset(nullptr, new sequence<OSMWayNode>(way_nodes_file, false), nullptr, nullptr, nullptr,
-                 nullptr, new sequence<OSMNodeLinguistic>(linguistic_node_file, true));
+                 nullptr, new sequence<OSMNodeLinguistic>(linguistic_node_file, create));
+    create = false;
     parser.current_way_node_index_ = parser.last_node_ = parser.last_way_ = parser.last_relation_ = 0;
 
     osmium::io::Reader reader(file, osmium::osm_entity_bits::node);

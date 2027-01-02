@@ -96,6 +96,7 @@ constexpr float kDefaultUseRailFerry = 0.4f;     // Default preference of using 
 constexpr float kDefaultUseTracks = 0.5f;        // Default preference of using tracks 0-1
 constexpr float kDefaultUseLivingStreets = 0.1f; // Default preference of using living streets 0-1
 constexpr float kDefaultUseLit = 0.f;            // Default preference of using lit ways 0-1
+constexpr float kDefaultUseCurvature = 0.5f;     // Default preference of using curvy streets 0-1
 
 // How much to avoid generic service roads.
 constexpr float kDefaultServiceFactor = 1.0f;
@@ -174,9 +175,10 @@ BaseCostingOptionsConfig::BaseCostingOptionsConfig()
                                                                                   kDefaultUseTracks,
                                                                                   1.f},
       use_living_streets_{0.f, kDefaultUseLivingStreets, 1.f}, use_lit_{0.f, kDefaultUseLit, 1.f},
-      closure_factor_{kClosureFactorRange}, speed_penalty_factor_{kSpeedPenaltyFactorRange},
-      exclude_unpaved_(false), exclude_bridges_(false), exclude_tunnels_(false),
-      exclude_tolls_(false), exclude_highways_(false), exclude_ferries_(false), has_excludes_(false),
+      use_curvature_{0.f, kDefaultUseCurvature, 1.f}, closure_factor_{kClosureFactorRange},
+      speed_penalty_factor_{kSpeedPenaltyFactorRange}, exclude_unpaved_(false),
+      exclude_bridges_(false), exclude_tunnels_(false), exclude_tolls_(false),
+      exclude_highways_(false), exclude_ferries_(false), has_excludes_(false),
       exclude_cash_only_tolls_(false), include_hot_{false}, include_hov2_{false},
       include_hov3_{false}, height_{0.f, kDefaultHeight, 10.0f}, width_{0.f, kDefaultWidth, 10.0f},
       length_{0.f, kDefaultLength, 50.0f}, weight_{0.f, kDefaultWeight, 100.0f},
@@ -187,10 +189,10 @@ DynamicCost::DynamicCost(const Costing& costing,
                          const TravelMode mode,
                          uint32_t access_mask,
                          bool penalize_uturns)
-    : pass_(0), allow_transit_connections_(false), allow_destination_only_(true),
-      allow_conditional_destination_(false), travel_mode_(mode), access_mask_(access_mask),
-      closure_factor_(kDefaultClosureFactor), speed_penalty_factor_(kDefaultSpeedPenaltyFactor),
-      flow_mask_(kDefaultFlowMask), shortest_(costing.options().shortest()),
+    : pass_(0), allow_transit_connections_(false), allow_destination_only_(true), travel_mode_(mode),
+      access_mask_(access_mask), closure_factor_(kDefaultClosureFactor),
+      speed_penalty_factor_(kDefaultSpeedPenaltyFactor), flow_mask_(kDefaultFlowMask),
+      shortest_(costing.options().shortest()),
       distance_factor_(costing.options().use_distance() * kInvMedianSpeed),
       inv_distance_factor_(1.f - costing.options().use_distance()),
       ignore_restrictions_(costing.options().ignore_restrictions()),
@@ -224,29 +226,7 @@ DynamicCost::DynamicCost(const Costing& costing,
     }
   }
 
-  // Add avoid edges to internal set
-  for (auto& edge : costing.options().exclude_edges()) {
-    user_exclude_edges_.insert({GraphId(edge.id()), edge.percent_along()});
-  }
-
-  // add linear feature factors
-  for (auto& e : costing.options().cost_factor_edges()) {
-    // short-circuit the ones with factor 0 by putting them on the exclude pile
-    if (e.factor() == 0.) {
-      user_exclude_edges_.insert({static_cast<GraphId>(e.id()), e.start()});
-      break;
-    }
-    auto& cost_edge = linear_cost_edges_[static_cast<GraphId>(e.id())];
-    cost_edge.ranges.push_back({e.start(), e.end(), e.factor()});
-    cost_edge.ignore_restrictions_ = e.ignore_access_restrictions();
-  }
-
-  // once all cost factors are filled, sort by range, precompute overall average
-  // and store the overall minimum factor so it won't mess with the A* heuristic
-  for (auto& [edge, cost_factors] : linear_cost_edges_) {
-    min_linear_cost_factor_ =
-        std::min(min_linear_cost_factor_, cost_factors.sort_and_find_smallest());
-  }
+  SetCostFactorEdges(costing.options());
 }
 
 DynamicCost::~DynamicCost() {
@@ -277,7 +257,9 @@ Cost DynamicCost::TransitionCost(const DirectedEdge*,
                                  const NodeInfo*,
                                  const EdgeLabel&,
                                  const graph_tile_ptr&,
-                                 const std::function<baldr::LimitedGraphReader()>&) const {
+                                 const std::function<baldr::LimitedGraphReader()>&,
+                                 const bool,
+                                 const bool) const {
   return {0.0f, 0.0f};
 }
 
@@ -289,11 +271,13 @@ Cost DynamicCost::TransitionCostReverse(const uint32_t,
                                         const baldr::NodeInfo*,
                                         const baldr::DirectedEdge*,
                                         const baldr::DirectedEdge*,
+                                        const EdgeLabel&,
                                         const graph_tile_ptr&,
-                                        const baldr::GraphId&,
                                         const std::function<baldr::LimitedGraphReader()>&,
                                         const bool,
-                                        const InternalTurn) const {
+                                        const InternalTurn,
+                                        const bool,
+                                        const bool) const {
   return {0.0f, 0.0f};
 }
 
@@ -321,11 +305,6 @@ void DynamicCost::SetAllowTransitConnections(const bool allow) {
 // Sets the flag indicating whether destination only edges are allowed.
 void DynamicCost::set_allow_destination_only(const bool allow) {
   allow_destination_only_ = allow;
-}
-
-// Sets the flag indicating whether edges with valid restriction conditional=destination are allowed.
-void DynamicCost::set_allow_conditional_destination(const bool allow) {
-  allow_conditional_destination_ = allow;
 }
 
 // Returns the maximum transfer distance between stops that you are willing
@@ -408,6 +387,39 @@ void DynamicCost::AddUserAvoidEdges(const std::vector<AvoidEdge>& exclude_edges)
   }
 }
 
+void DynamicCost::SetCostFactorEdges(const Costing_Options& options) {
+  // callable after construction, so start from scratch rather than folding into what's there
+  linear_cost_edges_.clear();
+  min_linear_cost_factor_ = 1.;
+  has_allowed_linear_edges_ = false;
+
+  // Add avoid edges to internal set
+  for (auto& edge : options.exclude_edges()) {
+    user_exclude_edges_.insert({GraphId(edge.id()), edge.percent_along()});
+  }
+
+  // add linear feature factors
+  for (auto& e : options.cost_factor_edges()) {
+    // short-circuit the ones with factor 0 by putting them on the exclude pile
+    if (e.factor() == 0.) {
+      user_exclude_edges_.insert({static_cast<GraphId>(e.id()), e.start()});
+      continue;
+    }
+    auto& cost_edge = linear_cost_edges_[static_cast<GraphId>(e.id())];
+    cost_edge.ranges.push_back({e.start(), e.end(), e.factor()});
+    // one allowing range is enough, it exempts the whole edge
+    cost_edge.allow_types |= e.allow_types();
+    has_allowed_linear_edges_ |= e.allow_types() == kAllowAll;
+  }
+
+  // once all cost factors are filled, sort by range, precompute overall average
+  // and store the overall minimum factor so it won't mess with the A* heuristic
+  for (auto& [edge, cost_factors] : linear_cost_edges_) {
+    min_linear_cost_factor_ =
+        std::min(min_linear_cost_factor_, cost_factors.sort_and_find_smallest());
+  }
+}
+
 Cost DynamicCost::BSSCost() const {
   return kNoCost;
 }
@@ -446,6 +458,14 @@ void DynamicCost::set_use_living_streets(float use_living_streets) {
 void DynamicCost::set_use_lit(float use_lit) {
   unlit_factor_ =
       use_lit < 0.5f ? kMinLitFactor + 2.f * use_lit : ((kMinLitFactor - 5.f) + 12.f * use_lit);
+}
+
+void DynamicCost::set_use_curvature(float use_curvature) {
+  curvature_step_ =
+      static_cast<uint32_t>(std::round(use_curvature * static_cast<float>(kCurvatureSteps - 1)));
+  float strength = curvature_strength(curvature_step_);
+  suburban_curvature_factor_ = 1.f + kSuburbanCurvatureFactor * strength;
+  urban_curvature_factor_ = kUrbanCurvatureFactor * kCurvatureFactor[curvature_step_][0];
 }
 
 void ParseBaseCostOptions(const rapidjson::Value& json,
@@ -596,6 +616,9 @@ void ParseBaseCostOptions(const rapidjson::Value& json,
 
   // use_lit
   JSON_PBF_RANGED_DEFAULT_V2(co, cfg.use_lit_, json, "/use_lit", use_lit, warnings);
+
+  // use_curvature
+  JSON_PBF_RANGED_DEFAULT_V2(co, cfg.use_curvature_, json, "/use_curvature", use_curvature, warnings);
 
   // closure_factor
   JSON_PBF_RANGED_DEFAULT(co, cfg.closure_factor_, json, "/closure_factor", closure_factor, warnings);

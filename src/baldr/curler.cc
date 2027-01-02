@@ -78,6 +78,14 @@ struct curler_t::pimpl_t {
                 "Failed to disable peer verification ");
     assert_curl(curl_easy_setopt(connection.get(), CURLOPT_SSL_VERIFYHOST, 0L),
                 "Failed to disable host verification ");
+    // curl waits 300 s by default, which stalls a request when the tile server is down
+    assert_curl(curl_easy_setopt(connection.get(), CURLOPT_CONNECTTIMEOUT, 5L),
+                "Failed to set connect timeout ");
+    // abort a stalled transfer instead of hanging the caller
+    assert_curl(curl_easy_setopt(connection.get(), CURLOPT_LOW_SPEED_LIMIT, 1L),
+                "Failed to set low speed limit ");
+    assert_curl(curl_easy_setopt(connection.get(), CURLOPT_LOW_SPEED_TIME, 30L),
+                "Failed to set low speed time ");
   }
 
   HEAD_response_t head(const std::string& url, header_mask_t header_mask) {
@@ -129,6 +137,10 @@ struct curler_t::pimpl_t {
           std::to_string(range_offset) + "-" + std::to_string(range_offset + range_size - 1);
       assert_curl(curl_easy_setopt(connection.get(), CURLOPT_RANGE, range.c_str()),
                   "Failed to set HTTP Range");
+    } else {
+      // options stick to a pooled handle, so clear the range a previous request set
+      assert_curl(curl_easy_setopt(connection.get(), CURLOPT_RANGE, nullptr),
+                  "Failed to clear HTTP Range");
     }
 
     // add basic auth if it's supplied

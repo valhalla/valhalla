@@ -65,6 +65,7 @@
 #define MAP_ANONYMOUS 0x20
 #define MAP_FAILED (reinterpret_cast<void*>(static_cast<LONG_PTR>(-1)))
 #define POSIX_MADV_NORMAL 0     // ignored
+#define POSIX_MADV_RANDOM 1     // ignored
 #define POSIX_MADV_SEQUENTIAL 2 // ignored
 
 inline void* mmap(void* addr, size_t length, int prot, int flags, int fd, long long offset) {
@@ -339,7 +340,8 @@ public:
 
     // No more threads than chunks so every worker handles at least ~buffer_size elements
     const size_t chunk_count = 1 + (memmap.size() - 1) / buffer_size;
-    concurrency = std::min(std::max(concurrency, size_t(1)), chunk_count);
+    // No more than 8 as it doesn't give much beyond that number while hits hard on old disks
+    concurrency = std::min(std::clamp(concurrency, size_t(1), size_t(8)), chunk_count);
 
     // Sort the subsections in parallel
     {

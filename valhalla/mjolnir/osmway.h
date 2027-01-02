@@ -1627,35 +1627,45 @@ struct OSMWay {
   }
 
   /**
-   * Sets the destination_only flag for cars or motor vehicles.
-   * @param  destination_only   Is private?
+   * Sets the destination_only flag for cars or motor vehicles in one direction only.
+   * @param  forward           Along the way's direction?
+   * @param  destination_only  Is private?
    */
-  void set_destination_only(const bool destination_only) {
-    destination_only_ = destination_only;
+  void set_destination_only(const bool forward, const bool destination_only) {
+    if (forward) {
+      destination_only_forward_ = destination_only;
+    } else {
+      destination_only_backward_ = destination_only;
+    }
   }
 
   /**
-   * Get the destination only/private flag for cars or motor vehicles.
-   * @return  Returns private flag.
+   * Get the destination only flag for cars or motor vehicles given a direction.
+   * @param  forward  Along the way's direction?
    */
-  bool destination_only() const {
-    return destination_only_;
+  bool destination_only(const bool forward) const {
+    return forward ? destination_only_forward_ : destination_only_backward_;
   }
 
   /**
-   * Sets the destination_only flag specifically for HGV.
-   * @param  destination_only   Is private for HGV?
+   * Sets the destination_only flag for HGV given a direction.
+   * @param  forward           Along the way's direction?
+   * @param  destination_only  Is private for HGV?
    */
-  void set_destination_only_hgv(const bool destination_only) {
-    destination_only_hgv_ = destination_only;
+  void set_destination_only_hgv(const bool forward, const bool destination_only) {
+    if (forward) {
+      destination_only_hgv_forward_ = destination_only;
+    } else {
+      destination_only_hgv_backward_ = destination_only;
+    }
   }
 
   /**
-   * Get the destination only/private flag for HGV.
-   * @return  Returns private hgv flag.
+   * Get the destination only flag for HGV given a direction.
+   * @param  forward  Along the way's direction?
    */
-  bool destination_only_hgv() const {
-    return destination_only_hgv_;
+  bool destination_only_hgv(const bool forward) const {
+    return forward ? destination_only_hgv_forward_ : destination_only_hgv_backward_;
   }
 
   /**
@@ -2649,7 +2659,7 @@ struct OSMWay {
   uint32_t duration_;
 
   // Way attributes
-  uint32_t destination_only_ : 1;
+  uint32_t spare4_ : 1;
   uint32_t no_thru_traffic_ : 1;
   uint32_t oneway_ : 1;
   uint32_t oneway_reverse_ : 1;
@@ -2723,9 +2733,8 @@ struct OSMWay {
   uint16_t bike_forward_ : 1;
   uint16_t bike_backward_ : 1;
   uint16_t lit_ : 1;
-  uint16_t destination_only_hgv_ : 1;
   uint16_t area_ : 1;
-  uint16_t spare2_ : 1;
+  uint16_t spare2_ : 2;
 
   uint16_t nodecount_;
 
@@ -2749,6 +2758,12 @@ struct OSMWay {
 
   // layer index(Z-level) of the way relatively to other levels
   int8_t layer_;
+
+  uint8_t destination_only_forward_ : 1;
+  uint8_t destination_only_backward_ : 1;
+  uint8_t destination_only_hgv_forward_ : 1;
+  uint8_t destination_only_hgv_backward_ : 1;
+  uint8_t spare3_ : 4;
 };
 
 } // namespace mjolnir

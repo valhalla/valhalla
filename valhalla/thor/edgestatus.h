@@ -3,7 +3,10 @@
 #include <valhalla/baldr/graphid.h>
 #include <valhalla/baldr/graphtile.h>
 
+#include <array>
+#include <memory>
 #include <unordered_map>
+#include <vector>
 
 // handy macro for shifting the 7bit path index value so that it can be or'd with the tile/level id
 #define SHIFT_path_id(x) (static_cast<uint32_t>(x) << 25u)
@@ -46,11 +49,55 @@ struct EdgeStatusInfo {
 };
 
 /**
+ * Status info for the directed edges of one tile. It is stored in fixed size blocks
+ * that are allocated on first access, so a search only takes memory for the parts
+ * of a tile it reaches.
+ */
+class EdgeStatusTile {
+public:
+  // id == edge_count is valid too, since EdgeMetadata steps one past a node's last edge
+  explicit EdgeStatusTile(const uint32_t edge_count) : blocks_((edge_count >> kBlockBits) + 1) {
+  }
+
+  /**
+   * Get the status info of a directed edge, allocating its block if needed.
+   * Blocks never move, so the reference stays valid until the EdgeStatus is cleared.
+   * @param   id  Id of the directed edge within the tile.
+   * @return  Returns a reference to the edge status info.
+   */
+  EdgeStatusInfo& operator[](const uint32_t id) {
+    auto& block = blocks_[id >> kBlockBits];
+    if (!block) {
+      block = std::make_unique<Block>();
+    }
+    return (*block)[id & kBlockMask];
+  }
+
+  /**
+   * Get the status info of a directed edge without allocating.
+   * @param   id  Id of the directed edge within the tile.
+   * @return  Returns the edge status info.
+   */
+  EdgeStatusInfo Get(const uint32_t id) const {
+    const auto& block = blocks_[id >> kBlockBits];
+    return block ? (*block)[id & kBlockMask] : EdgeStatusInfo();
+  }
+
+private:
+  // 1024 4-byte entries, one 4 KiB page
+  static constexpr uint32_t kBlockBits = 10;
+  static constexpr uint32_t kBlockMask = (1u << kBlockBits) - 1;
+  using Block = std::array<EdgeStatusInfo, 1u << kBlockBits>;
+
+  std::vector<std::unique_ptr<Block>> blocks_;
+};
+
+/**
  * Class to define / lookup the status and index of an edge in the edge label
  * list during shortest path algorithms. This method stores status info for
- * edges within arrays for each tile. This allows the path algorithms to get
- * a pointer to the first edge status and iterate that pointer over sequential
- * edges. This reduces the number of map lookups.
+ * edges per tile. Path algorithms expanding a node can look up its tile once
+ * with GetTile and index the node's edges in it. This reduces the number of
+ * map lookups.
  */
 class EdgeStatus {
 public:
@@ -59,28 +106,17 @@ public:
    */
   EdgeStatus() = default;
 
-  // in order no to delete objects twice in destructor we should explicitly
-  // forbid copying
+  // unordered_map declares a copy constructor even for move-only values, so
+  // delete it to make containers of EdgeStatus move instead
   EdgeStatus(const EdgeStatus&) = delete;
   EdgeStatus& operator=(const EdgeStatus&) = delete;
   EdgeStatus(EdgeStatus&&) = default;
   EdgeStatus& operator=(EdgeStatus&&) = default;
 
   /**
-   * Destructor. Delete any allocated EdgeStatusInfo arrays.
-   */
-  ~EdgeStatus() {
-    clear();
-  }
-
-  /**
    * Clear the EdgeStatusInfo arrays and the edge status map.
    */
   void clear() {
-    // Delete any allocated arrays for tiles within the map.
-    for (auto& iter : edgestatus_) {
-      delete[] iter.second;
-    }
     edgestatus_.clear();
   }
 
@@ -98,17 +134,7 @@ public:
            const uint32_t index,
            const baldr::graph_tile_ptr& tile,
            const uint8_t path_id = 0) {
-    assert(path_id <= baldr::kMaxMultiPathId);
-    auto p = edgestatus_.find(edgeid.tile_value() | SHIFT_path_id(path_id));
-    if (p != edgestatus_.end()) {
-      p->second[edgeid.id()] = {set, index};
-    } else {
-      // Tile is not in the map. Add an array of EdgeStatusInfo, sized to
-      // the number of directed edges in the specified tile.
-      auto inserted = edgestatus_.emplace(edgeid.tile_value() | SHIFT_path_id(path_id),
-                                          new EdgeStatusInfo[tile->header()->directededgecount()]);
-      inserted.first->second[edgeid.id()] = {set, index};
-    }
+    GetTile(edgeid, tile, path_id)[edgeid.id()] = {set, index};
   }
 
   /**
@@ -139,13 +165,11 @@ public:
   EdgeStatusInfo Get(const baldr::GraphId& edgeid, const uint8_t path_id = 0) const {
     assert(path_id <= baldr::kMaxMultiPathId);
     const auto p = edgestatus_.find(edgeid.tile_value() | SHIFT_path_id(path_id));
-    return (p == edgestatus_.end()) ? EdgeStatusInfo() : p->second[edgeid.id()];
+    return (p == edgestatus_.end()) ? EdgeStatusInfo() : p->second.Get(edgeid.id());
   }
 
   /**
-   * Get a pointer to the edge status info of a directed edge. Since directed
-   * edges are stored sequentially from a node this reduces the number of
-   * lookups by edgeid.
+   * Get a pointer to the edge status info of a directed edge.
    * @param   edgeid     GraphId of the directed edge.
    * @param   tile       Graph tile of the directed edge.
    * @param  path_id     Identifies which path the edge status belongs to when tracking multiple paths
@@ -154,24 +178,34 @@ public:
    */
   EdgeStatusInfo*
   GetPtr(const baldr::GraphId& edgeid, const baldr::graph_tile_ptr& tile, const uint8_t path_id = 0) {
+    return &GetTile(edgeid, tile, path_id)[edgeid.id()];
+  }
+
+  /**
+   * Get the edge status info of all directed edges in the tile of a directed edge.
+   * The reference stays valid until the EdgeStatus is cleared.
+   * @param   edgeid     GraphId of a directed edge in the tile.
+   * @param   tile       Graph tile of the directed edge.
+   * @param  path_id     Identifies which path the edge status belongs to when tracking multiple paths
+   *                     valid ids are from 0 to 127 (since we only have 7 bits free)
+   * @return  Returns the edge status info of the tile.
+   */
+  EdgeStatusTile& GetTile(const baldr::GraphId& edgeid,
+                          const baldr::graph_tile_ptr& tile,
+                          const uint8_t path_id = 0) {
     assert(path_id <= baldr::kMaxMultiPathId);
-    const auto p = edgestatus_.find(edgeid.tile_value() | SHIFT_path_id(path_id));
-    if (p != edgestatus_.end()) {
-      return &p->second[edgeid.id()];
-    } else {
-      // Tile is not in the map. Add an array of EdgeStatusInfo, sized to
-      // the number of directed edges in the specified tile.
-      auto inserted = edgestatus_.emplace(edgeid.tile_value() | SHIFT_path_id(path_id),
-                                          new EdgeStatusInfo[tile->header()->directededgecount()]);
-      return &(inserted.first->second)[edgeid.id()];
+    const uint32_t key = edgeid.tile_value() | SHIFT_path_id(path_id);
+    auto p = edgestatus_.find(key);
+    if (p == edgestatus_.end()) {
+      p = edgestatus_.emplace(key, EdgeStatusTile(tile->header()->directededgecount())).first;
     }
+    return p->second;
   }
 
 private:
   // Edge status - keys are the tile Ids (level and tile Id) and the
-  // values are dynamically allocated arrays of EdgeStatusInfo (sized
-  // based on the directed edge count within the tile).
-  std::unordered_map<uint32_t, EdgeStatusInfo*> edgestatus_;
+  // values are the edge status info of the tile's directed edges.
+  std::unordered_map<uint32_t, EdgeStatusTile> edgestatus_;
 };
 
 } // namespace thor

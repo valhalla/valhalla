@@ -14,6 +14,7 @@
 
 #include <boost/property_tree/ptree.hpp>
 
+#include <array>
 #include <vector>
 
 namespace valhalla {
@@ -57,6 +58,7 @@ protected:
 
   void parse_trace(Api& request);
   void parse_costing(Api& request, bool allow_none = false);
+  void resolve_linear_cost_factors(Api& request);
   void locations_from_shape(Api& request);
   void check_hierarchy_distance(Api& request);
 
@@ -75,7 +77,7 @@ protected:
   std::shared_ptr<baldr::GraphReader> reader;
   Search search_;
   std::shared_ptr<baldr::connectivity_map_t> connectivity_map;
-  std::unordered_set<Options::Action> actions;
+  std::array<bool, Options::Action_ARRAYSIZE> actions{};
   std::string action_str;
   std::unordered_map<std::string, size_t> max_locations;
   std::unordered_map<std::string, float> max_distance;
@@ -85,6 +87,7 @@ protected:
   std::unordered_map<std::string, float> max_matrix_locations;
   size_t max_exclude_locations;
   float max_exclude_polygons_length;
+  float max_exclude_polygons_vertices;
   unsigned int max_reachability;
   unsigned int default_reachability;
   unsigned int max_radius;
@@ -95,6 +98,9 @@ protected:
   unsigned int default_street_side_tolerance;
   unsigned int default_street_side_max_distance;
   float default_breakage_distance;
+  unsigned int default_street_hint_radius;
+  unsigned int max_street_hint_radius;
+  float default_street_hint_threshold;
   // Minimum and maximum walking distances for multimodal algorithms (to validate input).
   size_t min_multimodal_walking_dist;
   size_t max_multimodal_walking_dist;
@@ -106,13 +112,16 @@ protected:
   float max_search_radius;
   unsigned int max_trace_alternates;
   size_t max_trace_alternates_shape;
-  skadi::sample sample;
+  std::unique_ptr<skadi::sample> sample;
   size_t max_elevation_shape;
   float min_resample;
   unsigned int max_alternates;
-  bool allow_verbose;
+  bool allow_status_verbose;
+  bool allow_tile_verbose;
   bool allow_hard_exclusions;
   float max_distance_disable_hierarchy_culling;
+  double min_linear_cost_factor;
+  uint64_t max_linear_cost_edges;
   std::unordered_set<baldr::GraphId> bbox_intersection_;
 
   // for /tile requests

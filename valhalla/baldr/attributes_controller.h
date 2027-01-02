@@ -116,6 +116,8 @@ constexpr std::string_view kEdgeAccessFwd = "edge.access_forward";
 constexpr std::string_view kEdgeLiveSpeedFwd = "edge.live_speed_forward";
 constexpr std::string_view kEdgeFreeflowSpeedFwd = "edge.freeflow_speed_forward";
 constexpr std::string_view kEdgeConstrainedSpeedFwd = "edge.freeflow_speed_forward";
+constexpr std::string_view kEdgeDestinationOnlyFwd = "edge.destination_only_forward";
+constexpr std::string_view kEdgeDestinationOnlyHGVFwd = "edge.destination_only_hgv_forward";
 
 constexpr std::string_view kEdgeSpeedBwd = "edge.speed_backward";
 constexpr std::string_view kEdgeDeadendBwd = "edge.deadend_backward";
@@ -128,6 +130,8 @@ constexpr std::string_view kEdgeAccessBwd = "edge.access_backward";
 constexpr std::string_view kEdgeLiveSpeedBwd = "edge.live_speed_backward";
 constexpr std::string_view kEdgeFreeflowSpeedBwd = "edge.freeflow_speed_backward";
 constexpr std::string_view kEdgeConstrainedSpeedBwd = "edge.freeflow_speed_backward";
+constexpr std::string_view kEdgeDestinationOnlyBwd = "edge.destination_only_backward";
+constexpr std::string_view kEdgeDestinationOnlyHGVBwd = "edge.destination_only_hgv_backward";
 
 // Node keys
 constexpr std::string_view kNodeIntersectingEdgeBeginHeading = "node.intersecting_edge.begin_heading";
@@ -172,6 +176,7 @@ constexpr std::string_view kNodeTransitEgressInfoName = "node.transit_egress_inf
 constexpr std::string_view kNodeTransitEgressInfoLatLon = "node.transit_egress_info.lat_lon";
 constexpr std::string_view kNodeTimeZone = "node.time_zone";
 constexpr std::string_view kNodeTransitionTime = "node.transition_time";
+constexpr std::string_view kNodeStopImpact = "node.stop_impact";
 constexpr std::string_view kNodeDriveOnRight = "node.drive_on_right";
 constexpr std::string_view kNodeElevation = "node.elevation";
 constexpr std::string_view kNodeTaggedAccess = "node.tagged_access";

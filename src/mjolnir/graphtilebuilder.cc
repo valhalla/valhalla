@@ -4,10 +4,10 @@
 #include "baldr/graphconstants.h"
 #include "baldr/predictedspeeds.h"
 #include "baldr/tilehierarchy.h"
+#include "filesystem_utils.h"
 #include "midgard/logging.h"
 #include "mjolnir/util.h"
 
-#include <boost/format.hpp>
 #include <openssl/evp.h>
 
 #include <algorithm>
@@ -137,6 +137,15 @@ private:
   std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> md5_ctx_;
   hashing_streambuf buf_;
 };
+
+// Temp file next to the tile that only the calling thread writes to
+std::filesystem::path tmp_tile_path(const std::filesystem::path& filename) {
+  std::filesystem::path tmp_filename = filename;
+  std::ostringstream suffix;
+  suffix << "_" << std::this_thread::get_id() << ".tmp";
+  tmp_filename += suffix.str();
+  return tmp_filename;
+}
 
 } // namespace
 
@@ -363,12 +372,7 @@ void GraphTileBuilder::StoreTileData() {
 
   // Tiles are rewritten multiple times during building. Since threads may read tiles while they're
   // being written, we use atomic "write to temp file + rename" to avoid partial reads.
-  std::filesystem::path tmp_filename = filename;
-  {
-    std::ostringstream suffix;
-    suffix << "_" << std::this_thread::get_id() << ".tmp";
-    tmp_filename += suffix.str();
-  }
+  const std::filesystem::path tmp_filename = tmp_tile_path(filename);
 
   // Stream the tile body straight to the temp file, hashing as we go.
   tile_ostream in_mem(tmp_filename, header_builder_);
@@ -515,20 +519,17 @@ void GraphTileBuilder::StoreTileData() {
               " vs in_mem stream " + std::to_string(curr) + " padding = " + std::to_string(padding));
   }
 
-  LOG_DEBUG((boost::format("Write: %1% nodes = %2% directededges = %3% signs %4% edgeinfo offset "
-                           "= %5% textlist offset = %6% lane connections = %7%") %
-             filename % nodes_builder_.size() % directededges_builder_.size() %
-             signs_builder_.size() % edge_info_offset_ % text_list_offset_ %
-             lane_connectivity_builder_.size())
-                .str());
-  LOG_DEBUG((boost::format("   admins = %1%  departures = %2% stops = %3% routes = %4%") %
-             admins_builder_.size() % departure_builder_.size() % stop_builder_.size() %
-             route_builder_.size())
-                .str());
+  LOG_DEBUG("Write: {} nodes = {} directededges = {} signs {} edgeinfo offset = {} textlist offset "
+            "= {} lane connections = {}",
+            filename.string(), nodes_builder_.size(), directededges_builder_.size(),
+            signs_builder_.size(), edge_info_offset_, text_list_offset_,
+            lane_connectivity_builder_.size());
+  LOG_DEBUG("   admins = {}  departures = {} stops = {} routes = {}", admins_builder_.size(),
+            departure_builder_.size(), stop_builder_.size(), route_builder_.size());
 
   // Stamp the data hash into the header and rewrite it in place, then publish atomically.
   in_mem.finalize();
-  std::filesystem::rename(tmp_filename, filename);
+  filesystem_utils::rename_replace(tmp_filename, filename);
 }
 
 // Update a graph tile with new nodes and directed edges. The rest of the
@@ -555,7 +556,9 @@ void GraphTileBuilder::Update(const std::vector<NodeInfo>& nodes,
   // Stream the data portion straight to disk, hashing as we go: updated nodes, unchanged
   // transitions, updated directed edges, then the rest of the tile unchanged.
   // If there are extended directed edge attributes they would need to be written out here.
-  tile_ostream in_mem(filename, header_builder_);
+  // Threads may read the tile while it's rewritten, so it's replaced atomically like in StoreTileData
+  const std::filesystem::path tmp_filename = tmp_tile_path(filename);
+  tile_ostream in_mem(tmp_filename, header_builder_);
   in_mem.write(reinterpret_cast<const char*>(nodes.data()), nodes.size() * sizeof(NodeInfo));
   in_mem.write(reinterpret_cast<const char*>(transitions_),
                header_->transitioncount() * sizeof(NodeTransition));
@@ -566,6 +569,7 @@ void GraphTileBuilder::Update(const std::vector<NodeInfo>& nodes,
   in_mem.write(begin, end - begin);
 
   in_mem.finalize();
+  filesystem_utils::rename_replace(tmp_filename, filename);
 }
 
 // Gets a reference to the header builder.
@@ -988,7 +992,7 @@ void GraphTileBuilder::set_mean_elevation(const float elev) {
 // info offset. This requires a serialized tile builder.
 uint32_t GraphTileBuilder::set_elevation(const uint32_t offset,
                                          const float mean_elevation,
-                                         const std::vector<int8_t>& encoded_elevation) {
+                                         std::vector<int8_t> encoded_elevation) {
   auto e = edgeinfo_offset_map_.find(offset);
   if (e == edgeinfo_offset_map_.end()) {
     LOG_ERROR("set_elevation - could not find the EdgeInfo index given the offset");
@@ -996,7 +1000,7 @@ uint32_t GraphTileBuilder::set_elevation(const uint32_t offset,
   }
   e->second->set_mean_elevation(mean_elevation);
   if (!encoded_elevation.empty()) {
-    e->second->set_encoded_elevation(encoded_elevation);
+    e->second->set_encoded_elevation(std::move(encoded_elevation));
     e->second->set_has_elevation(true);
   }
   return e->second->SizeOf();

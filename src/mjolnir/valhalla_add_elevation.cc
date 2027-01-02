@@ -32,8 +32,6 @@ std::deque<GraphId> get_tile_ids(const boost::property_tree::ptree& pt,
     return {};
   }
 
-  std::unordered_set<std::string> tiles_set{tiles.begin(), tiles.end()};
-
   std::deque<GraphId> tilequeue;
   GraphReader reader(pt.get_child("mjolnir"));
   std::for_each(std::begin(tiles), std::end(tiles), [&](const auto& tile) {
@@ -93,11 +91,17 @@ int main(int argc, char** argv) {
     if (!result.count("tiles")) {
       std::cerr << "Tile file is required\n\n" << options.help() << "\n\n";
       return EXIT_FAILURE;
-    } else {
-      for (const auto& tile : result["concurrency"].as<std::vector<std::string>>()) {
-        if (std::filesystem::exists(tile) && std::filesystem::is_regular_file(tile))
-          return EXIT_FAILURE;
-      }
+    }
+
+    bool any_valid = false;
+    for (const auto& tile : result["tiles"].as<std::vector<std::string>>()) {
+      if (std::filesystem::exists(tile) && std::filesystem::is_regular_file(tile))
+        any_valid = true;
+      else
+        std::cerr << "Invalid tile file: " << tile << "\n";
+    }
+
+    if (!any_valid) {
       std::cerr << "All tile files are invalid\n\n" << options.help() << "\n\n";
       return EXIT_FAILURE;
     }
@@ -119,7 +123,7 @@ int main(int argc, char** argv) {
 
   // we don't want this executable to emit statsd
   config.erase("statsd");
-  ElevationBuilder::Build(config, tile_ids);
+  ElevationBuilder::Build(config, std::move(tile_ids));
   build_stats::get().log_stage(BuildStage::kElevation, config);
 
   // the builder refreshed each touched tile's data hash

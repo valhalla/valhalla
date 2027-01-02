@@ -18,9 +18,9 @@ Valhalla is an open source routing engine and accompanying libraries for use wit
 
 ## Build Status
 
-| Linux | macOS & Windows | Code Coverage | Timezone DB
-| ----- | --------------- | ------------- | -----------
-| [![Build Linux](https://github.com/valhalla/valhalla/actions/workflows/linux.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/linux.yml) | [![Windows & macOS CI](https://github.com/valhalla/valhalla/actions/workflows/osx_win_python_builds.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/osx_win_python_builds.yml) | [![codecov](https://codecov.io/gh/valhalla/valhalla/branch/master/graph/badge.svg)](https://codecov.io/gh/valhalla/valhalla) | [![timezone_db](https://img.shields.io/badge/tzdb%20version-2025c-blue.svg)](https://github.com/valhalla/valhalla/actions/workflows/publish_tz_db.yml)
+| Linux | macOS | Windows | Code Coverage | Timezone DB |
+| ----- | ----- | ------- | ------------- | ----------- |
+| [![Build Linux](https://github.com/valhalla/valhalla/actions/workflows/linux.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/linux.yml) | [![Build OSX](https://github.com/valhalla/valhalla/actions/workflows/osx.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/osx.yml) | [![Build Windows](https://github.com/valhalla/valhalla/actions/workflows/windows.yml/badge.svg)](https://github.com/valhalla/valhalla/actions/workflows/windows.yml) | [![codecov](https://codecov.io/gh/valhalla/valhalla/branch/master/graph/badge.svg)](https://codecov.io/gh/valhalla/valhalla) | [![timezone_db](https://img.shields.io/badge/tzdb%20version-2025c-blue.svg)](https://github.com/valhalla/valhalla/actions/workflows/publish_tz_db.yml) |
 
 ## Generative AI usage
 
@@ -31,7 +31,7 @@ While we absolutely accept AI usage for Valhalla (and its related projects), we 
 3. contrived AI logic with weird generic variable names should be rewritten to match human perception
 4. non-obvious code changes should be commented on _inline_ (not in the PR description!)
 
-2. & 3. are pretty subjective, where we have a lot more patience. However, PRs ignoring these guidelines entirely, might be closed without further notice. And the worst offenders might get blocked from the Valhalla organization.
+2\. & 3. are pretty subjective, where we have a lot more patience. However, PRs ignoring these guidelines entirely, might be closed without further notice. And the worst offenders might get blocked from the Valhalla organization.
 
 ## License
 
@@ -59,13 +59,7 @@ There are several key features that we hope can differentiate the Valhalla proje
 
 ## Platform Compatibility
 
-Valhalla is fully functional on many Linux and Mac OS distributions, and is also used on iOS and Android devices.
-
-For Windows, not all functionality is fully supported yet. Building the Valhalla library works flawlessly, as well as the following application modules:
-
-- `TOOLS`: utilities to query and benchmark various components
-- `DATA_TOOLS`: utilities to build input data and handle transit
-- `PYTHON_BINDINGS`: use all actions (route, isochrones, matrix etc) via the Valhalla Python library (needs a full (i.e. development) Python distribution in the `PATH`)
+Valhalla is fully functional on all modern 32-/64-bit Linux, MacOS, Windows, iOS and Android distributions. Graphs built on one platform can be consumed by any other platform.
 
 ## Organization
 
@@ -124,6 +118,18 @@ npm install @valhallajs/valhallajs
 
 For more details, see the [NodeJS README](https://github.com/valhalla/valhalla/blob/master/src/bindings/nodejs/README.md).
 
+### Via Rust bindings
+
+[![crates.io version](https://img.shields.io/crates/v/valhalla?label=valhalla)](https://crates.io/crates/valhalla)
+
+We publish Rust bindings to crates.io with [`valhalla`](https://crates.io/crates/valhalla), which builds Valhalla from source:
+
+```bash
+cargo add valhalla
+```
+
+For more details, see the [Rust README](https://github.com/valhalla/valhalla/blob/master/src/bindings/rust/README.md).
+
 ## Contributing
 
 We :heart: contributions to Valhalla. They could be non-technical, e.g. translations into other languages (see [`locales/`](https://github.com/valhalla/valhalla/tree/master/locales)) or documentation improvements, or technical ones like bug fixes or feature implementations. It's important to open an issue before setting out to work on a PR.
@@ -162,3 +168,4 @@ The following projects are open-source and built with the intention to make it e
 - [**routingpy**](https://github.com/gis-ops/routingpy): A Python client for most open-source routing engines, including Valhalla, with a common interface for all engines. Available on [PyPI](https://pypi.org/project/routingpy/).
 - [**routingjs**](https://github.com/gis-ops/routingjs): A TypeScript client for most open-source routing engines, including Valhalla, with a common interface for all engines. Available as engine-specific packages on [npm](https://www.npmjs.com/package/@routingjs/valhalla).
 - [**Valhalla_jll.jl**](https://github.com/JuliaBinaryWrappers/Valhalla_jll.jl): Valhalla binaries shipped for Julia.
+- [**valhalla-mobile**](https://github.com/Rallista/valhalla-mobile): A wrapper library for valhalla on iOS (Swift) and (Android) Kotlin. Released through Swift Package Manager and Maven Central.

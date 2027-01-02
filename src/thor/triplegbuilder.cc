@@ -1638,7 +1638,7 @@ TripLeg_Edge* AddTripEdge(const AttributesController& controller,
       transit_route_info->set_trip_id(edge_itr->trip_id);
     }
 
-    const TransitDeparture* transit_departure =
+    const auto transit_departure =
         graphtile->GetTransitDeparture(directededge->lineid(), edge_itr->trip_id,
                                        time_info.second_of_week % kSecondsPerDay);
 
@@ -2029,6 +2029,12 @@ void TripLegBuilder::Build(
       trip_node->mutable_cost()->mutable_transition_cost()->set_seconds(
           edge_itr->transition_cost.secs);
       trip_node->mutable_cost()->mutable_transition_cost()->set_cost(edge_itr->transition_cost.cost);
+    }
+
+    // transit lines store the line id in place of the stop impact
+    if (controller(kNodeStopImpact) && !is_first_edge && !edge_itr->is_disconnected &&
+        !directededge->IsTransitLine()) {
+      trip_node->set_stop_impact(directededge->stopimpact(prior_opp_local_index));
     }
 
     // Add multi modal stuff

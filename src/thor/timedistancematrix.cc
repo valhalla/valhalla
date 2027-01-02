@@ -81,9 +81,10 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile);
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
       continue;
@@ -107,20 +108,21 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
     // method), or if a complex restriction prevents this path.
     uint8_t restriction_idx = kInvalidRestriction;
     uint8_t destonly_restriction_mask = pred.destonly_access_restr_mask();
-    const bool is_dest = dest_edges_.find(edgeid) != dest_edges_.cend();
+    bool edge_destonly = false;
     if (FORWARD) {
-      if (!costing_->Allowed(directededge, is_dest, pred, tile, edgeid, offset_time.local_time,
-                             nodeinfo->timezone(), restriction_idx, destonly_restriction_mask) ||
+      if (!costing_->Allowed(directededge, pred, tile, edgeid, offset_time.unix_time,
+                             nodeinfo->timezone(), restriction_idx, destonly_restriction_mask,
+                             &edge_destonly) ||
           costing_->Restricted(directededge, pred, edgelabels_, tile, edgeid, true, nullptr,
-                               offset_time.local_time, nodeinfo->timezone())) {
+                               offset_time.unix_time, nodeinfo->timezone())) {
         continue;
       }
     } else {
       if (!costing_->AllowedReverse(directededge, pred, opp_edge, t2, opp_edge_id,
-                                    offset_time.local_time, nodeinfo->timezone(), restriction_idx,
-                                    destonly_restriction_mask) ||
+                                    offset_time.unix_time, nodeinfo->timezone(), restriction_idx,
+                                    destonly_restriction_mask, &edge_destonly) ||
           (costing_->Restricted(directededge, pred, edgelabels_, tile, edgeid, false, nullptr,
-                                offset_time.local_time, nodeinfo->timezone()))) {
+                                offset_time.unix_time, nodeinfo->timezone()))) {
         continue;
       }
     }
@@ -130,12 +132,19 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
     auto newcost = FORWARD ? costing_->EdgeCost(directededge, edgeid, tile, offset_time, flow_sources)
                            : costing_->EdgeCost(opp_edge, opp_edge_id, t2, offset_time, flow_sources);
     auto reader_getter = [&graphreader]() { return baldr::LimitedGraphReader(graphreader); };
+    // edges the user explicitly allowed don't get the destination only penalty
+    const bool skip_destonly_penalty =
+        costing_->has_allowed_linear_edges() &&
+        costing_->AllowedLinearFeature(FORWARD ? edgeid
+                                               : graphreader.GetOpposingEdgeId(pred.edgeid()));
     auto transition_cost =
-        FORWARD ? costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter)
+        FORWARD ? costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter,
+                                           edge_destonly, skip_destonly_penalty)
                 : costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo, opp_edge,
-                                                  opp_pred_edge, t2, pred.edgeid(), reader_getter,
+                                                  opp_pred_edge, pred, t2, reader_getter,
                                                   static_cast<bool>(flow_sources & kDefaultFlowMask),
-                                                  pred.internal_turn());
+                                                  pred.internal_turn(), edge_destonly,
+                                                  skip_destonly_penalty);
     newcost += pred.cost() + transition_cost;
     uint32_t path_distance = pred.path_distance() + directededge->length();
     if (max_expansion_distance_ > 0 && path_distance > max_expansion_distance_) {
@@ -161,9 +170,7 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
                                (pred.closure_pruning() || !(costing_->IsClosed(directededge, tile))),
                                0 != (flow_sources & kDefaultFlowMask),
                                costing_->TurnType(pred.opp_local_idx(), nodeinfo, directededge), 0,
-                               directededge->destonly() ||
-                                   (costing_->is_hgv() && directededge->destonly_hgv()),
-                               directededge->forwardaccess() & kTruckAccess,
+                               edge_destonly, directededge->forwardaccess() & kTruckAccess,
                                destonly_restriction_mask);
     } else {
       edgelabels_.emplace_back(pred_idx, edgeid, directededge, newcost, newcost.cost, mode_,
@@ -172,10 +179,8 @@ void TimeDistanceMatrix::Expand(GraphReader& graphreader,
                                0 != (flow_sources & kDefaultFlowMask),
                                costing_->TurnType(directededge->localedgeidx(), nodeinfo, opp_edge,
                                                   opp_pred_edge),
-                               0,
-                               opp_edge->destonly() ||
-                                   (costing_->is_hgv() && opp_edge->destonly_hgv()),
-                               opp_edge->forwardaccess() & kTruckAccess, destonly_restriction_mask);
+                               0, edge_destonly, opp_edge->forwardaccess() & kTruckAccess,
+                               destonly_restriction_mask);
     }
 
     *es = {EdgeSet::kTemporary, idx};
@@ -378,8 +383,11 @@ void TimeDistanceMatrix::SetOrigin(GraphReader& graphreader,
     // TODO: assumes 1m/s which is a maximum penalty this could vary per costing model
     cost.cost += edge.distance();
 
+    bool edge_destonly = false;
     auto destonly_restriction_mask =
-        costing_->GetExemptedAccessRestrictions(directededge, tile, edgeid);
+        costing_->GetExemptedAccessRestrictions(directededge, tile, edgeid,
+                                                time_info.valid ? time_info.unix_time : 0,
+                                                time_info.timezone_index, &edge_destonly);
     // Add EdgeLabel to the adjacency list (but do not set its status).
     // Set the predecessor edge index to invalid to indicate the origin
     // of the path. Set the origin flag
@@ -387,18 +395,14 @@ void TimeDistanceMatrix::SetOrigin(GraphReader& graphreader,
       edgelabels_.emplace_back(kInvalidLabel, edgeid, directededge, cost, cost.cost, mode_, dist,
                                baldr::kInvalidRestriction, !costing_->IsClosed(directededge, tile),
                                static_cast<bool>(flow_sources & kDefaultFlowMask),
-                               InternalTurn::kNoTurn, 0,
-                               directededge->destonly() ||
-                                   (costing_->is_hgv() && directededge->destonly_hgv()),
+                               InternalTurn::kNoTurn, 0, edge_destonly,
                                directededge->forwardaccess() & kTruckAccess,
                                destonly_restriction_mask);
     } else {
       edgelabels_.emplace_back(kInvalidLabel, opp_edge_id, opp_dir_edge, cost, cost.cost, mode_, dist,
                                baldr::kInvalidRestriction, !costing_->IsClosed(directededge, tile),
                                static_cast<bool>(flow_sources & kDefaultFlowMask),
-                               InternalTurn::kNoTurn, 0,
-                               directededge->destonly() ||
-                                   (costing_->is_hgv() && directededge->destonly_hgv()),
+                               InternalTurn::kNoTurn, 0, edge_destonly,
                                directededge->forwardaccess() & kTruckAccess,
                                destonly_restriction_mask);
     }

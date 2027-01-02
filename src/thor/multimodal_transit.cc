@@ -304,9 +304,10 @@ bool MultiModalPathAlgorithm::ExpandForward(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile);
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcuts and edges that are permanently labeled (best path already found to
     // this directed edge).
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
@@ -329,7 +330,7 @@ bool MultiModalPathAlgorithm::ExpandForward(GraphReader& graphreader,
     const bool is_dest = dest_edge_itr != destinations_.cend();
     if (directededge->IsTransitLine()) {
       // Check if transit costing allows this edge
-      if (!tc->Allowed(directededge, is_dest, pred, tile, edgeid, 0, 0, restriction_idx,
+      if (!tc->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
                        destonly_restriction_mask)) {
         continue;
       }
@@ -339,7 +340,7 @@ bool MultiModalPathAlgorithm::ExpandForward(GraphReader& graphreader,
       }
 
       // Look up the next departure along this edge
-      const TransitDeparture* departure =
+      std::optional<TransitDeparture> departure =
           tile->GetNextDeparture(directededge->lineid(), offset_time.day_seconds(), day_, dow_,
                                  date_before_tile_, tc->wheelchair(), tc->bicycle());
 
@@ -388,7 +389,7 @@ bool MultiModalPathAlgorithm::ExpandForward(GraphReader& graphreader,
 
         // Change mode and costing to transit. Add edge cost.
         mode_ = travel_mode_t::kPublicTransit;
-        newcost += tc->EdgeCost(directededge, departure, offset_time.day_seconds());
+        newcost += tc->EdgeCost(directededge, &*departure, offset_time.day_seconds());
       } else {
         // No matching departures found for this edge
         continue;
@@ -415,7 +416,7 @@ bool MultiModalPathAlgorithm::ExpandForward(GraphReader& graphreader,
 
       // Regular edge - use the appropriate costing and check if access is allowed
       // and the walking distance didn't exceed (can't check in Allowed())
-      if (!pc->Allowed(directededge, is_dest, pred, tile, edgeid, 0, 0, restriction_idx,
+      if (!pc->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
                        destonly_restriction_mask) ||
           walking_distance > max_walking_dist_) {
         continue;
@@ -694,16 +695,16 @@ bool MultiModalPathAlgorithm::ExpandFromNode(baldr::GraphReader& graphreader,
 
   // Expand edges from the node
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus.GetPtr(edgeid, tile);
+  EdgeStatusTile& tile_status = edgestatus.GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip this edge if permanently labeled (best path already found to this directed edge) or
     // access is not allowed for this mode.
     uint8_t restriction_idx = -1;
     uint8_t destonly_restriction_mask = 0;
-    const bool is_dest = destinations_.find(edgeid) != destinations_.cend();
     if (es->set() == EdgeSet::kPermanent ||
-        !costing->Allowed(directededge, is_dest, pred, tile, edgeid, 0, 0, restriction_idx,
+        !costing->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
                           destonly_restriction_mask)) {
       continue;
     }

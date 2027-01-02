@@ -121,15 +121,16 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
 
   // Expand from end node in forward direction.
   GraphId edgeid = {node.tileid(), node.level(), nodeinfo->edge_index()};
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile, pred.path_id());
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile, pred.path_id());
   const DirectedEdge* directededge = tile->directededge(edgeid);
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); ++i, ++directededge, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); ++i, ++directededge, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip this edge if permanently labeled (best path already found to this
     // directed edge). skip shortcuts or if no access is allowed to this edge
     // (based on the costing method) or if a complex restriction exists for
     // this path.
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent ||
-        !((FORWARD ? directededge->forwardaccess() : directededge->reverseaccess()) & access_mode_)) {
+        !costing_->MayAccess(directededge, FORWARD, access_mode_)) {
       continue;
     }
 
@@ -152,28 +153,28 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
     EdgeStatus* todo = nullptr;
     uint8_t restriction_idx = kInvalidRestriction;
     uint8_t destonly_restriction_mask = pred.destonly_access_restr_mask();
-    // is_dest is false, because it is a traversal algorithm in this context, not a path search
-    // algorithm. In other words, destination edges are not defined for this Dijkstra's algorithm.
-    const bool is_dest = false;
+    bool edge_destonly = false;
     if (offset_time.valid) {
       // With date time we check time dependent restrictions and access
       const bool allowed =
           FORWARD
-              ? costing_->Allowed(directededge, is_dest, pred, tile, edgeid, offset_time.local_time,
-                                  nodeinfo->timezone(), restriction_idx, destonly_restriction_mask)
+              ? costing_->Allowed(directededge, pred, tile, edgeid, offset_time.unix_time,
+                                  nodeinfo->timezone(), restriction_idx, destonly_restriction_mask,
+                                  &edge_destonly)
               : costing_->AllowedReverse(directededge, pred, opp_edge, t2, oppedgeid,
-                                         offset_time.local_time, nodeinfo->timezone(),
-                                         restriction_idx, destonly_restriction_mask);
+                                         offset_time.unix_time, nodeinfo->timezone(), restriction_idx,
+                                         destonly_restriction_mask, &edge_destonly);
       if (!allowed || costing_->Restricted(directededge, pred, bdedgelabels_, tile, edgeid, true,
-                                           todo, offset_time.local_time, nodeinfo->timezone())) {
+                                           todo, offset_time.unix_time, nodeinfo->timezone())) {
         continue;
       }
     } else {
       const bool allowed =
-          FORWARD ? costing_->Allowed(directededge, is_dest, pred, tile, edgeid, 0, 0,
-                                      restriction_idx, destonly_restriction_mask)
-                  : costing_->AllowedReverse(directededge, pred, opp_edge, t2, oppedgeid, 0, 0,
-                                             restriction_idx, destonly_restriction_mask);
+          FORWARD
+              ? costing_->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
+                                  destonly_restriction_mask, &edge_destonly)
+              : costing_->AllowedReverse(directededge, pred, opp_edge, t2, oppedgeid, 0, 0,
+                                         restriction_idx, destonly_restriction_mask, &edge_destonly);
 
       if (!allowed || costing_->Restricted(directededge, pred, bdedgelabels_, tile, edgeid, true)) {
         continue;
@@ -184,16 +185,21 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
     Cost transition_cost, newcost;
     uint8_t flow_sources;
     auto reader_getter = [&]() { return baldr::LimitedGraphReader(graphreader); };
+    // edges the user explicitly allowed don't get the destination only penalty
+    const bool skip_destonly_penalty =
+        costing_->AllowedLinearFeature(FORWARD ? edgeid : pred.opp_edgeid());
     if (FORWARD) {
-      transition_cost = costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter);
+      transition_cost = costing_->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter,
+                                                 edge_destonly, skip_destonly_penalty);
       newcost = pred.cost() +
                 costing_->EdgeCost(directededge, edgeid, tile, offset_time, flow_sources) +
                 transition_cost;
     } else {
       transition_cost =
           costing_->TransitionCostReverse(directededge->localedgeidx(), nodeinfo, opp_edge,
-                                          opp_pred_edge, t2, pred.edgeid(), reader_getter,
-                                          pred.has_measured_speed(), pred.internal_turn());
+                                          opp_pred_edge, pred, t2, reader_getter,
+                                          pred.has_measured_speed(), pred.internal_turn(),
+                                          edge_destonly, skip_destonly_penalty);
       newcost = pred.cost() + costing_->EdgeCost(opp_edge, oppedgeid, t2, offset_time, flow_sources) +
                 transition_cost;
     }
@@ -222,9 +228,7 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
                                  (pred.closure_pruning() || !costing_->IsClosed(directededge, tile)),
                                  static_cast<bool>(flow_sources & kDefaultFlowMask),
                                  costing_->TurnType(pred.opp_local_idx(), nodeinfo, directededge),
-                                 restriction_idx, pred.path_id(),
-                                 directededge->destonly() ||
-                                     (costing_->is_hgv() && directededge->destonly_hgv()),
+                                 restriction_idx, pred.path_id(), edge_destonly,
                                  directededge->forwardaccess() & kTruckAccess,
                                  destonly_restriction_mask);
 
@@ -235,9 +239,7 @@ void Dijkstras::ExpandInner(baldr::GraphReader& graphreader,
                                  static_cast<bool>(flow_sources & kDefaultFlowMask),
                                  costing_->TurnType(directededge->localedgeidx(), nodeinfo, opp_edge,
                                                     opp_pred_edge),
-                                 restriction_idx, pred.path_id(),
-                                 opp_edge->destonly() ||
-                                     (costing_->is_hgv() && opp_edge->destonly_hgv()),
+                                 restriction_idx, pred.path_id(), edge_destonly,
                                  opp_edge->forwardaccess() & kTruckAccess, destonly_restriction_mask);
     }
     adjacencylist_.add(idx);
@@ -482,9 +484,10 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es = edgestatus_.GetPtr(edgeid, tile, pred.path_id());
+  EdgeStatusTile& tile_status = edgestatus_.GetTile(edgeid, tile, pred.path_id());
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges and edges that are permanently labeled (best
     // path already found to this directed edge).
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
@@ -502,10 +505,9 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
     uint32_t blockid = 0;
     uint8_t restriction_idx = kInvalidRestriction;
     uint8_t destonly_restriction_mask = 0;
-    const bool is_dest = false;
     if (directededge->IsTransitLine()) {
       // Check if transit costing allows this edge
-      if (!tc->Allowed(directededge, is_dest, pred, tile, edgeid, 0, 0, restriction_idx,
+      if (!tc->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
                        destonly_restriction_mask)) {
         continue;
       }
@@ -516,7 +518,7 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
       }
 
       // Look up the next departure along this edge
-      const TransitDeparture* departure =
+      std::optional<TransitDeparture> departure =
           tile->GetNextDeparture(directededge->lineid(), offset_time.day_seconds(), day_, dow_,
                                  date_before_tile_, tc->wheelchair(), tc->bicycle());
       if (departure) {
@@ -564,7 +566,7 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
 
         // Change mode and costing to transit. Add edge cost.
         mode_ = travel_mode_t::kPublicTransit;
-        newcost += tc->EdgeCost(directededge, departure, offset_time.day_seconds());
+        newcost += tc->EdgeCost(directededge, &*departure, offset_time.day_seconds());
       } else {
         // No matching departures found for this edge
         continue;
@@ -593,7 +595,7 @@ void Dijkstras::ExpandForwardMultiModal(GraphReader& graphreader,
       // Regular edge - use the appropriate costing and check if access
       // is allowed. If mode is pedestrian this will validate walking
       // distance has not been exceeded.
-      if (!pc->Allowed(directededge, false, pred, tile, edgeid, 0, 0, restriction_idx,
+      if (!pc->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
                        destonly_restriction_mask) ||
           walking_distance > max_walking_dist_) {
         continue;
@@ -813,16 +815,17 @@ void Dijkstras::SetOriginLocations(GraphReader& graphreader,
       // Construct the edge label. Set the predecessor edge index to invalid
       // to indicate the origin of the path.
       uint32_t idx = bdedgelabels_.size();
+      bool edge_destonly = false;
       auto destonly_restriction_mask =
-          costing_->GetExemptedAccessRestrictions(directededge, tile, edgeid);
+          costing_->GetExemptedAccessRestrictions(directededge, tile, edgeid,
+                                                  time_info.valid ? time_info.unix_time : 0,
+                                                  time_info.timezone_index, &edge_destonly);
 
       bdedgelabels_.emplace_back(kInvalidLabel, edgeid, opp_edge_id, directededge, cost, mode_,
                                  Cost{}, path_dist, false, !(costing_->IsClosed(directededge, tile)),
                                  static_cast<bool>(flow_sources & kDefaultFlowMask),
                                  InternalTurn::kNoTurn, kInvalidRestriction, multipath_ ? loc_idx : 0,
-                                 directededge->destonly() ||
-                                     (costing_->is_hgv() && directededge->destonly_hgv()),
-                                 directededge->forwardaccess() & kTruckAccess,
+                                 edge_destonly, directededge->forwardaccess() & kTruckAccess,
                                  destonly_restriction_mask);
       // Set the origin flag
       bdedgelabels_.back().set_origin();
@@ -915,16 +918,17 @@ void Dijkstras::SetDestinationLocations(
 
       // we call this to find out if we're starting on access restrictions with a local traffic
       // exemption and push this info into the label
+      bool edge_destonly = false;
       auto destonly_restriction_mask =
-          costing_->GetExemptedAccessRestrictions(directededge, tile, edgeid);
+          costing_->GetExemptedAccessRestrictions(directededge, tile, edgeid,
+                                                  time_info.valid ? time_info.unix_time : 0,
+                                                  time_info.timezone_index, &edge_destonly);
 
       bdedgelabels_.emplace_back(kInvalidLabel, opp_edge_id, edgeid, opp_dir_edge, cost, mode_,
                                  Cost{}, path_dist, false, !(costing_->IsClosed(directededge, tile)),
                                  static_cast<bool>(flow_sources & kDefaultFlowMask),
                                  InternalTurn::kNoTurn, restriction_idx, multipath_ ? loc_idx : 0,
-                                 directededge->destonly() ||
-                                     (costing_->is_hgv() && directededge->destonly_hgv()),
-                                 directededge->forwardaccess() & kTruckAccess,
+                                 edge_destonly, directededge->forwardaccess() & kTruckAccess,
                                  destonly_restriction_mask);
       adjacencylist_.add(idx);
       edgestatus_.Set(opp_edge_id, EdgeSet::kTemporary, idx, opp_tile, multipath_ ? loc_idx : 0);

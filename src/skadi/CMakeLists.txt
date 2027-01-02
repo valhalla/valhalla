@@ -1,9 +1,20 @@
 file(GLOB headers ${VALHALLA_SOURCE_DIR}/valhalla/skadi/*.h)
 
+set(sources
+  hgt_source.cc
+  hgt_source.h
+  lru_cache.h
+  sample.cc
+  util.cc)
+
+# PMTiles elevation is Terrarium WebP only
+if(webp_target)
+  list(APPEND sources pmtiles.cc pmtiles.h pmtiles_source.cc pmtiles_source.h)
+endif()
+
 valhalla_module(NAME skadi
   SOURCES
-    sample.cc
-    util.cc
+    ${sources}
   HEADERS
     ${headers}
   INCLUDE_DIRECTORIES
@@ -17,4 +28,5 @@ valhalla_module(NAME skadi
     valhalla::baldr
     Boost::boost
     PkgConfig::ZLIB
-    ${lz4_target})
+    ${lz4_target}
+    ${webp_target})

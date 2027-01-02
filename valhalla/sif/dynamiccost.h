@@ -138,7 +138,7 @@ struct cost_edge_t {
 struct custom_cost_t {
   std::vector<cost_edge_t> ranges;
   double avg_factor{1.};
-  bool ignore_restrictions_;
+  uint32_t allow_types{baldr::kAllowNone};
 
   // once ranges are filled up, sort and compute average
   // returns the minimum factor
@@ -245,6 +245,41 @@ constexpr std::array<float, 16> kTransDensityFactor = {1.0f, 1.0f, 1.0f, 1.0f, 1
                                                        1.2f, 1.3f, 1.4f, 1.6f, 1.9f, 2.2f,
                                                        2.5f, 2.8f, 3.1f, 3.5f};
 
+constexpr uint32_t kCurvatureSteps = 21;
+constexpr uint32_t kNeutralCurvatureStep = kCurvatureSteps / 2;
+constexpr uint32_t kCurvatureRuralDensity = 3;
+constexpr uint32_t kCurvatureUrbanDensity = 7;
+constexpr float kMaxStraightRoadFactor = 6.f;
+constexpr float kSuburbanCurvatureFactor = 0.1f;
+constexpr float kUrbanCurvatureFactor = 2.f;
+
+constexpr float curvature_strength(uint32_t step) {
+  if (step <= kNeutralCurvatureStep) {
+    return 0.f;
+  }
+  float t = static_cast<float>(step - kNeutralCurvatureStep) / kNeutralCurvatureStep;
+  return t * t;
+}
+
+constexpr std::array<std::array<float, baldr::kMaxCurvatureFactor + 1>, kCurvatureSteps>
+populate_curvaturefactor() {
+  std::array<std::array<float, baldr::kMaxCurvatureFactor + 1>, kCurvatureSteps> curvaturefactor{};
+  for (uint32_t s = 0; s < kCurvatureSteps; s++) {
+    float strength =
+        curvature_strength(s); // strength grows quadratically with use_curvature in range [0.5, 1.0]
+    for (uint32_t c = 0; c <= baldr::kMaxCurvatureFactor; c++) {
+      float straightness = static_cast<float>(baldr::kMaxCurvatureFactor - c) /
+                           baldr::kMaxCurvatureFactor; // inverted curvature
+      curvaturefactor[s][c] =
+          1.f +
+          kMaxStraightRoadFactor * strength * straightness *
+              straightness; // instead of favoring curvy roads, we increasingly avoid straight roads
+    }
+  }
+  return curvaturefactor;
+}
+constexpr auto kCurvatureFactor = populate_curvaturefactor();
+
 /**
  * Base class for dynamic edge costing. This class defines the interface for
  * costing methods and includes a few base methods that define default behavior
@@ -330,7 +365,6 @@ public:
    * based on other parameters such as conditional restrictions and
    * conditional access that can depend on time and travel mode.
    * @param  edge                        Pointer to a directed edge.
-   * @param  is_dest                     Is a directed edge the destination?
    * @param  pred                        Predecessor edge information.
    * @param  tile                        Current tile.
    * @param  edgeid                      GraphId of the directed edge.
@@ -344,14 +378,14 @@ public:
    * @return Returns true if access is allowed, false if not.
    */
   virtual bool Allowed(const baldr::DirectedEdge* edge,
-                       const bool is_dest,
                        const EdgeLabel& pred,
                        const baldr::graph_tile_ptr& tile,
                        const baldr::GraphId& edgeid,
                        const uint64_t current_time,
                        const uint32_t tz_index,
                        uint8_t& restriction_idx,
-                       uint8_t& destonly_access_restr_mask) const = 0;
+                       uint8_t& destonly_access_restr_mask,
+                       bool* edge_destonly = nullptr) const = 0;
 
   /**
    * Checks if access is allowed for an edge on the reverse path
@@ -379,7 +413,8 @@ public:
                               const uint64_t current_time,
                               const uint32_t tz_index,
                               uint8_t& restriction_idx,
-                              uint8_t& destonly_access_restr_mask) const = 0;
+                              uint8_t& destonly_access_restr_mask,
+                              bool* edge_destonly = nullptr) const = 0;
 
   /**
    * Checks if any edge exclusion is present.
@@ -429,11 +464,13 @@ public:
    *
    * @param edge           the edge that should or shouldnt be allowed
    * @param tile           the tile which contains the edge (for traffic lookup)
+   * @param edgeid         the id of the edge
    * @param disallow_mask  a mask that controls additional properties that should disallow the edge
    * @return true if the edge is allowed to be used (either as a candidate or a reach traversal)
    */
   inline virtual bool Allowed(const baldr::DirectedEdge* edge,
                               const baldr::graph_tile_ptr&,
+                              const baldr::GraphId&,
                               uint16_t disallow_mask = kDisallowNone) const {
     auto access_mask = (ignore_access_ ? baldr::kAllAccess : access_mask_);
     bool accessible = (edge->forwardaccess() & access_mask) ||
@@ -467,6 +504,41 @@ public:
 
   inline virtual bool ModeSpecificAllowed(const baldr::AccessRestriction&) const {
     return true;
+  }
+
+  /**
+   * Whether the user marked this edge as traversable via a linear cost
+   * feature with "allow" or "allow_types" covering everything.
+   */
+  inline bool AllowedLinearFeature(const baldr::GraphId& edgeid) const {
+    if (!has_allowed_linear_edges_)
+      return false;
+
+    auto it = linear_cost_edges_.find(edgeid);
+    return it != linear_cost_edges_.end() && it->second.allow_types == baldr::kAllowAll;
+  }
+
+  /**
+   * Whether this request has any "allow" linear cost features at all.
+   */
+  inline bool has_allowed_linear_edges() const {
+    return has_allowed_linear_edges_;
+  }
+
+  /**
+   * Quick check used by the graph searches to skip an edge before it is costed.
+   *
+   * @param  edge         Directed edge expanded by the search
+   * @param  forward      Expansion direction
+   * @param  access_mode  Access mode of the search
+   * @return Returns false if the mode has no access in either direction that may be used.
+   */
+  inline bool
+  MayAccess(const baldr::DirectedEdge* edge, const bool forward, const uint32_t access_mode) const {
+    const uint32_t access = forward ? edge->forwardaccess() : edge->reverseaccess();
+    const uint32_t rev_access = forward ? edge->reverseaccess() : edge->forwardaccess();
+    return (access & access_mode) || (ignore_oneways_ && (rev_access & access_mode)) ||
+           has_allowed_linear_edges_;
   }
 
   /**
@@ -518,13 +590,17 @@ public:
    * @param   pred     Predecessor edge information.
    * @param   tile     Pointer to the graph tile containing the to edge.
    * @param   reader   Grahpreader to get the tile containing the predecessor if needed
+   * @param   skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                 the request explicitly allows
    * @return  Returns the cost and time (seconds)
    */
   virtual Cost TransitionCost(const baldr::DirectedEdge* edge,
                               const baldr::NodeInfo* node,
                               const EdgeLabel& pred,
                               const baldr::graph_tile_ptr& tile,
-                              const std::function<baldr::LimitedGraphReader()>& reader_getter) const;
+                              const std::function<baldr::LimitedGraphReader()>& reader_getter,
+                              const bool edge_destonly = false,
+                              const bool skip_destonly_penalty = false) const;
 
   /**
    * Returns the cost to make the transition from the predecessor edge
@@ -537,22 +613,26 @@ public:
    *                            "from" or predecessor edge in the transition.
    * @param  opp_pred_edge      Pointer to the opposing directed edge to the
    *                            predecessor. This is the "to" edge.
+   * @param  pred_label         Label of the predecessor, whose edge id is the opp_pred_edge id
    * @param  tile               Graphtile that contains the node and the opp_edge
-   * @param  pred_id            Graph ID of opp_pred_edge to get its tile if needed
    * @param  reader             Graphreader to optionally get the tile containing the "to" edge.
    * @param  has_measured_speed Do we have any of the measured speed types set?
    * @param  internal_turn      Did we make a uturn on a short internal edge?
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return                    Returns the cost and time (seconds)
    */
   virtual Cost TransitionCostReverse(const uint32_t idx,
                                      const baldr::NodeInfo* node,
                                      const baldr::DirectedEdge* opp_edge,
                                      const baldr::DirectedEdge* opp_pred_edge,
+                                     const EdgeLabel& pred_label,
                                      const baldr::graph_tile_ptr& tile,
-                                     const baldr::GraphId& pred_id,
                                      const std::function<baldr::LimitedGraphReader()>& reader_getter,
                                      const bool has_measured_speed = false,
-                                     const InternalTurn internal_turn = InternalTurn::kNoTurn) const;
+                                     const InternalTurn internal_turn = InternalTurn::kNoTurn,
+                                     const bool opp_edge_destonly = false,
+                                     const bool skip_destonly_penalty = false) const;
 
   /**
    * Test if an edge should be restricted due to a complex restriction.
@@ -743,22 +823,55 @@ public:
    */
   inline uint8_t GetExemptedAccessRestrictions(const baldr::DirectedEdge* edge,
                                                const baldr::graph_tile_ptr& tile,
-                                               const baldr::GraphId& edgeid) {
+                                               const baldr::GraphId& edgeid,
+                                               const uint64_t current_time = 0,
+                                               const uint32_t tz_index = 0,
+                                               bool* edge_destonly = nullptr) {
 
     uint8_t destonly_access_restr_mask = 0;
-    if (ignore_restrictions_ || !(edge->access_restriction() & access_mask_) ||
-        allow_destination_only_)
+    if (edge_destonly)
+      *edge_destonly = is_hgv() ? edge->destonly_hgv() : edge->destonly();
+    if (ignore_restrictions_ || !(edge->access_restriction() & access_mask_))
       return 0;
 
     auto restrictions = tile->GetAccessRestrictions(edgeid.id(), access_mask_);
 
     for (const auto& restr : restrictions) {
-      if (restr.except_destination()) {
+      if (edge_destonly && restr.type() == baldr::AccessType::kDestinationAllowed &&
+          current_time != 0 && IsConditionalActive(restr.value(), current_time, tz_index)) {
+        *edge_destonly = true;
+      }
+      if (restr.except_destination() && !allow_destination_only_) {
         destonly_access_restr_mask |=
             baldr::kAccessRestrictionMasks[static_cast<size_t>(restr.type())];
       }
     }
     return destonly_access_restr_mask;
+  }
+
+  /**
+   * Checks the edge's access restrictions (height, weight, etc.) against the vehicle, for
+   * filtering location candidates. Time-dependent restrictions and those that exempt
+   * destinations are skipped.
+   *
+   * @param edge    The edge to check
+   * @param tile    The edge's tile
+   * @param edgeid  The edge's id
+   * @return true if the vehicle is within every such restriction on the edge
+   */
+  inline bool MeetsAccessRestrictions(const baldr::DirectedEdge* edge,
+                                      const baldr::graph_tile_ptr& tile,
+                                      const baldr::GraphId& edgeid) const {
+    if (ignore_restrictions_ || !(edge->access_restriction() & access_mask_))
+      return true;
+
+    for (const auto& restriction : tile->GetAccessRestrictions(edgeid.id(), access_mask_)) {
+      if (restriction.except_destination())
+        continue;
+      if (!ModeSpecificAllowed(restriction))
+        return false;
+    }
+    return true;
   }
 
   /***
@@ -767,7 +880,6 @@ public:
    *
    * @param access_mode        The access mode to get restrictions for
    * @param edge               The edge to check for restrictions
-   * @param is_dest            Is there a destination on the edge?
    * @param tile               The edge's tile
    * @param current_time       Needed for time dependent restrictions
    * @param tz_index           The current timezone index
@@ -775,59 +887,47 @@ public:
    */
   inline bool EvaluateRestrictions(uint32_t access_mode,
                                    const baldr::DirectedEdge* edge,
-                                   const bool is_dest,
                                    const baldr::graph_tile_ptr& tile,
                                    const baldr::GraphId& edgeid,
                                    const uint64_t current_time,
                                    const uint32_t tz_index,
                                    uint8_t& restriction_idx,
-                                   uint8_t& destonly_access_restr_mask) const {
+                                   uint8_t& destonly_access_restr_mask,
+                                   const bool pred_destonly = false,
+                                   bool* edge_destonly = nullptr) const {
     if (ignore_restrictions_ || !(edge->access_restriction() & access_mode))
       return true;
 
-    decltype(linear_cost_edges_)::const_iterator it;
-    if (!linear_cost_edges_.empty() &&
-        (it = linear_cost_edges_.find(edgeid)) != linear_cost_edges_.end() &&
-        it->second.ignore_restrictions_) {
-      return true;
-    }
-
     auto restrictions = tile->GetAccessRestrictions(edgeid.id(), access_mode);
 
-    bool time_allowed = false;
+    bool time_allowed = false, time_in_range = false;
 
     uint8_t tmp_mask = 0;
     for (const auto& [i, restriction] : midgard::enumerate(restrictions)) {
       // Compare the time to the time-based restrictions
       baldr::AccessType access_type = restriction.type();
-      if (!ignore_non_vehicular_restrictions_ &&
+      if (!ignore_non_vehicular_restrictions_ && !time_in_range &&
           (access_type == baldr::AccessType::kTimedAllowed ||
            access_type == baldr::AccessType::kTimedDenied ||
            access_type == baldr::AccessType::kDestinationAllowed)) {
         // TODO: if(i > baldr::kInvalidRestriction) LOG_ERROR("restriction index overflow");
         restriction_idx = static_cast<uint8_t>(i);
 
-        if (access_type == baldr::AccessType::kTimedAllowed)
-          time_allowed = true;
-
-        if (current_time == 0) {
-          // No time supplied so ignore time-based restrictions
-          // (but mark the edge  (`has_time_restrictions`)
-          continue;
-        } else {
-          // is in range?
+        // if we have a time
+        if (current_time != 0) {
+          time_allowed |= access_type == baldr::AccessType::kTimedAllowed;
           if (IsConditionalActive(restriction.value(), current_time, tz_index)) {
-            // If edge really is restricted at this time, we can exit early.
-            // If not, we should keep looking
-
-            // We are in range at the time we are allowed at this edge
-            if (access_type == baldr::AccessType::kTimedAllowed) {
-              destonly_access_restr_mask = tmp_mask;
-              return true;
-            } else if (access_type == baldr::AccessType::kDestinationAllowed)
-              return allow_conditional_destination_ || is_dest;
-            else
+            if (access_type == baldr::AccessType::kTimedDenied)
               return false;
+            // an active conditional restriction makes the edge destination-only, with the same
+            // cost as a regular one
+            if (access_type == baldr::AccessType::kDestinationAllowed) {
+              if (edge_destonly)
+                *edge_destonly = true;
+              if (!allow_destination_only_ && !pred_destonly)
+                return false;
+            }
+            time_in_range = true;
           }
         }
       }
@@ -849,9 +949,8 @@ public:
     destonly_access_restr_mask = tmp_mask;
 
     // if we have time allowed restrictions then these restrictions are
-    // the only time we can route here.  Meaning all other time is restricted.
-    // We looped over all the time allowed restrictions and we were never in range.
-    return !time_allowed || (current_time == 0);
+    // the only time we can route here. Meaning all other time is restricted.
+    return !time_allowed || time_in_range;
   }
 
   /**
@@ -982,12 +1081,6 @@ public:
   virtual void SetAllowTransitConnections(const bool allow);
 
   /**
-   * Sets the flag indicating whether edges with valid restriction conditional=destination are
-   * allowed.
-   */
-  void set_allow_conditional_destination(const bool allow);
-
-  /**
    * Set the current travel mode.
    * @param  mode  Travel mode
    */
@@ -1066,6 +1159,15 @@ public:
    * @param  exclude_edges  Set of edge Ids to avoid along with the percent along the edge.
    */
   void AddUserAvoidEdges(const std::vector<AvoidEdge>& exclude_edges);
+
+  /**
+   * Ingests the user specified per-edge cost factors and avoid list. The constructor calls this with
+   * the options it was built from; call it again when cost factor edges were resolved after
+   * construction, to avoid building the costing all over again. Must run before the first
+   * AStarCostFactor() call, which path algorithms snapshot when they start.
+   * @param  options  the costing options holding cost_factor_edges and exclude_edges
+   */
+  void SetCostFactorEdges(const Costing_Options& options);
 
   /**
    * Check if the edge is in the user-specified avoid list.
@@ -1299,6 +1401,13 @@ protected:
    */
   virtual void set_use_lit(float use_lit);
 
+  /**
+   * Set the curvature step index from the costing preference value.
+   * @param use_curvature curvature preference in range [0, 1]: <= 0.5 = no effect,
+   *                      1 = prefer curvy.
+   */
+  virtual void set_use_curvature(float use_curvature);
+
   // Algorithm pass
   uint32_t pass_;
 
@@ -1309,8 +1418,6 @@ protected:
   // disable access onto destination only edges for driving routes. Pedestrian
   // and bicycle generally allow access (with small penalties).
   bool allow_destination_only_;
-
-  bool allow_conditional_destination_;
 
   // Used in edgefilter, it tells if the location should be projected on a edge which is
   // a bike share station connection
@@ -1336,6 +1443,9 @@ protected:
   float closure_factor_;       // Avoid closed edges factor.
   float unlit_factor_;         // Avoid unlit edges factor.
   float speed_penalty_factor_; // Avoid faster edges than top speed factor.
+  uint32_t curvature_step_;    // Index into kCurvatureFactor[curvature_step_][curvature].
+  float suburban_curvature_factor_;
+  float urban_curvature_factor_;
 
   // Transition costs
   sif::Cost country_crossing_cost_;
@@ -1413,6 +1523,7 @@ protected:
   // User specified edges to cost based on user provided factors
   std::unordered_map<baldr::GraphId, custom_cost_t> linear_cost_edges_;
   double min_linear_cost_factor_;
+  bool has_allowed_linear_edges_{false};
 
   /**
    * Get the base transition costs (and ferry factor) from the costing options.
@@ -1491,6 +1602,9 @@ protected:
     // Calculate lit factor from costing options.
     set_use_lit(costing_options.use_lit());
 
+    // Calculate curvature factor from costing options.
+    set_use_curvature(costing_options.use_curvature());
+
     // Penalty and factor to use service roads
     service_penalty_ = costing_options.service_penalty();
     service_factor_ = costing_options.service_factor();
@@ -1535,13 +1649,17 @@ protected:
    * @param edge Directed edge entering.
    * @param pred Predecessor edge or edgelabel.
    * @param idx  Index used for name consistency.
+   * @param skip_destonly_penalty Don't add the destination only penalty.
    * @return Returns the transition cost (cost, elapsed time).
    */
   template <typename predecessor_t>
   sif::Cost base_transition_cost(const baldr::NodeInfo* node,
                                  const baldr::DirectedEdge* edge,
                                  const predecessor_t* pred,
-                                 const uint32_t idx) const {
+                                 const uint32_t idx,
+                                 const bool edge_destonly = false,
+                                 const bool pred_destonly = false,
+                                 const bool skip_destonly_penalty = false) const {
     // Cases with both time and penalty: country crossing, ferry, rail_ferry, gate, toll booth
     sif::Cost c;
     c += country_crossing_cost_ * (node->type() == baldr::NodeType::kBorderControl);
@@ -1558,8 +1676,11 @@ protected:
          (edge->use() == baldr::Use::kRailFerry && pred->use() != baldr::Use::kRailFerry);
 
     // Additional penalties without any time cost
-    const bool is_destonly = (is_hgv() && edge->destonly_hgv()) || (!is_hgv() && edge->destonly());
-    c.cost += destination_only_penalty_ * (is_destonly && !pred->destonly());
+    // todo: That hack with `edge_destonly` and `pred_destonly` is needed to have this function
+    // callable with `predecessor_t == DirectedEdge` and to pass conditional destonly if it's active
+    const bool is_destonly = edge_destonly || (is_hgv() ? edge->destonly_hgv() : edge->destonly());
+    c.cost += destination_only_penalty_ *
+              (!skip_destonly_penalty && is_destonly && !(pred_destonly || pred->destonly()));
     c.cost +=
         alley_penalty_ * (edge->use() == baldr::Use::kAlley && pred->use() != baldr::Use::kAlley);
     c.cost += maneuver_penalty_ * (!edge->link() && !edge->name_consistency(idx));
@@ -1616,6 +1737,8 @@ struct BaseCostingOptionsConfig {
   ranged_default_t<float> use_tracks_;
   ranged_default_t<float> use_living_streets_;
   ranged_default_t<float> use_lit_;
+
+  ranged_default_t<float> use_curvature_;
 
   ranged_default_t<float> closure_factor_;
   ranged_default_t<float> speed_penalty_factor_;

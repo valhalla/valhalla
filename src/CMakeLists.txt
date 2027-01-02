@@ -57,6 +57,7 @@ function(valhalla_module)
       $<$<BOOL:${VALHALLA_VERSION_MODIFIER}>:VALHALLA_VERSION_MODIFIER=${VALHALLA_VERSION_MODIFIER}>
       HAS_REMOTE_API=0
       AUTO_DOWNLOAD=0
+      USE_OS_TZDB=$<BOOL:${ENABLE_OS_TZDB}>
     PRIVATE
       $<$<BOOL:${LOGGING_LEVEL}>:LOGGING_LEVEL_${LOGGING_LEVEL}>
       VALHALLA_SOURCE_DIR=${VALHALLA_SOURCE_DIR}
@@ -146,6 +147,7 @@ set(valhalla_hdrs
 
 set(valhalla_src
     config.cc
+    filesystem_utils.cc
     worker.cc
     proto_conversions.cc
     exceptions.cc
@@ -168,6 +170,7 @@ target_compile_definitions(valhalla
     $<$<BOOL:${MSVC}>:NOMINMAX>
     HAS_REMOTE_API=0
     AUTO_DOWNLOAD=0
+    USE_OS_TZDB=$<BOOL:${ENABLE_OS_TZDB}>
     $<$<BOOL:${VALHALLA_VERSION_MODIFIER}>:VALHALLA_VERSION_MODIFIER=${VALHALLA_VERSION_MODIFIER}>
   PRIVATE
     ${libvalhalla_compile_definitions}

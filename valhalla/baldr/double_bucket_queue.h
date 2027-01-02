@@ -93,6 +93,7 @@ public:
     // Allocate the low-level buckets
     const size_t bucketcount = (range / bucketsize_) + 1;
     buckets_.resize(bucketcount);
+    usedbuckets_ = std::min(usedbuckets_, buckets_.size());
 
     // Set the current bucket to the lowest cost low level bucket
     currentbucket_ = buckets_.begin();
@@ -105,10 +106,11 @@ public:
   void clear() {
     // Empty the overflow bucket and each bucket
     overflowbucket_.clear();
-    while (currentbucket_ != buckets_.end()) {
+    const auto usedbuckets = buckets_.begin() + usedbuckets_;
+    for (; currentbucket_ < usedbuckets; ++currentbucket_) {
       currentbucket_->clear();
-      ++currentbucket_;
     }
+    usedbuckets_ = 0;
 
     // Reset current bucket and cost
     currentcost_ = mincost_;
@@ -192,6 +194,9 @@ private:
   // Overflow bucket
   bucket_t overflowbucket_;
 
+  // One past the last low level bucket used since the last clear
+  size_t usedbuckets_ = 0;
+
   // Access to a container of labels to get cost given the label index.
   const std::vector<label_t>* labelcontainer_;
 
@@ -201,9 +206,17 @@ private:
    * @return Returns the bucket that the cost lies within.
    */
   bucket_t& get_bucket(const float cost) {
-    return (cost < currentcost_) ? *currentbucket_
-           : (cost < maxcost_)   ? buckets_[static_cast<uint32_t>((cost - mincost_) * inv_)]
-                                 : overflowbucket_;
+    if (cost < currentcost_) {
+      const auto index = static_cast<size_t>(currentbucket_ - buckets_.begin());
+      usedbuckets_ = std::max(usedbuckets_, index + 1);
+      return *currentbucket_;
+    }
+    if (cost < maxcost_) {
+      const size_t index = static_cast<uint32_t>((cost - mincost_) * inv_);
+      usedbuckets_ = std::max(usedbuckets_, index + 1);
+      return buckets_[index];
+    }
+    return overflowbucket_;
   }
 
   /**
@@ -251,7 +264,9 @@ private:
           std::remove_if(overflowbucket_.begin(), overflowbucket_.end(), [this](const auto label) {
             float cost = (*labelcontainer_)[label].sortcost();
             if (cost < maxcost_) {
-              buckets_[static_cast<uint32_t>((cost - mincost_) * inv_)].push_back(label);
+              const size_t index = static_cast<uint32_t>((cost - mincost_) * inv_);
+              usedbuckets_ = std::max(usedbuckets_, index + 1);
+              buckets_[index].push_back(label);
               return true;
             }
             return false;

@@ -30,7 +30,7 @@ TEST(UtilSkadi, Grade) {
 
   // check mean elevation
   elev = std::get<3>(skadi::weighted_grade({-32768, -32768}, 1.0));
-  EXPECT_EQ(elev, skadi::get_no_data_value());
+  EXPECT_EQ(elev, skadi::kNoDataValue);
 }
 
 } // namespace

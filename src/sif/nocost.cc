@@ -36,7 +36,6 @@ public:
    * based on other parameters such as conditional restrictions and
    * conditional access that can depend on time and travel mode.
    * @param  edge           Pointer to a directed edge.
-   * @param  is_dest        Is a directed edge the destination?
    * @param  pred           Predecessor edge information.
    * @param  tile           Current tile.
    * @param  edgeid         GraphId of the directed edge.
@@ -46,14 +45,14 @@ public:
    * @return Returns true if access is allowed, false if not.
    */
   virtual bool Allowed(const baldr::DirectedEdge* edge,
-                       const bool,
                        const EdgeLabel&,
                        const graph_tile_ptr&,
                        const baldr::GraphId&,
                        const uint64_t,
                        const uint32_t,
                        uint8_t&,
-                       uint8_t&) const override {
+                       uint8_t&,
+                       bool*) const override {
     return !edge->is_shortcut();
   }
 
@@ -83,7 +82,8 @@ public:
                               const uint64_t,
                               const uint32_t,
                               uint8_t&,
-                              uint8_t&) const override {
+                              uint8_t&,
+                              bool*) const override {
     return !opp_edge->is_shortcut();
   }
 
@@ -149,13 +149,17 @@ public:
    * @param  pred          Predecessor edge information.
    * @param  tile          Pointer to the graph tile containing the to edge.
    * @param  reader_getter Functor that facilitates access to a limited version of the graph reader
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return Returns the cost and time (seconds)
    */
   virtual Cost TransitionCost(const baldr::DirectedEdge*,
                               const baldr::NodeInfo*,
                               const EdgeLabel&,
                               const baldr::graph_tile_ptr&,
-                              const std::function<baldr::LimitedGraphReader()>&) const override {
+                              const std::function<baldr::LimitedGraphReader()>&,
+                              const bool,
+                              const bool) const override {
     return {};
   }
 
@@ -172,17 +176,21 @@ public:
    * reader
    * @param  has_measured_speed Do we have any of the measured speed types set?
    * @param  internal_turn      Did we make an turn on a short internal edge.
+   * @param  skip_destonly_penalty  Don't add the destination only penalty, e.g. for edges
+   *                                the request explicitly allows
    * @return  Returns the cost and time (seconds)
    */
   virtual Cost TransitionCostReverse(const uint32_t,
                                      const baldr::NodeInfo*,
                                      const baldr::DirectedEdge*,
                                      const baldr::DirectedEdge*,
+                                     const EdgeLabel&,
                                      const graph_tile_ptr&,
-                                     const GraphId&,
                                      const std::function<baldr::LimitedGraphReader()>&,
                                      const bool,
-                                     const InternalTurn) const override {
+                                     const InternalTurn,
+                                     const bool,
+                                     const bool) const override {
     return {};
   }
 
@@ -205,7 +213,10 @@ public:
    * mode used by the costing method. It's also used to filter
    * edges not usable / inaccessible by automobile.
    */
-  bool Allowed(const baldr::DirectedEdge* edge, const graph_tile_ptr&, uint16_t) const override {
+  bool Allowed(const baldr::DirectedEdge* edge,
+               const graph_tile_ptr&,
+               const baldr::GraphId&,
+               uint16_t) const override {
     return !(edge->is_shortcut() || edge->IsTransitLine());
   }
 };

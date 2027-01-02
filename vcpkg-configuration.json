@@ -1,5 +1,19 @@
 {
+  "default-registry": {
+    "kind": "builtin",
+    "baseline": "66c0373dc7fca549e5803087b9487edfe3aca0a1"
+  },
   "overlay-ports": [
         "./overlay-ports-vcpkg"
+  ],
+  "registries": [
+    {
+      "kind": "git",
+      "repository": "https://github.com/kevinkreiser/prime_server",
+      "baseline": "05cd05e6157f45e7c738b8f847827ff8cd16e7f9",
+      "packages": [
+        "prime-server"
+      ]
+    }
   ]
 }

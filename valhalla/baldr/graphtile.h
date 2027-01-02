@@ -185,6 +185,7 @@ public:
    * @param  range_size HTTP range offsete in case of a tar URL
    * @param  id_txt_path the file path to the tile_dir's id.txt
    * @param  id_checksum the (optional) expected checksum of the tileset
+   * @param  http_code set to the response's HTTP code, 0 if none
    * @return the graph tile or nullptr
    */
 
@@ -195,7 +196,8 @@ public:
                                      uint64_t range_offset = 0,
                                      uint64_t range_size = 0,
                                      const std::filesystem::path& id_txt_path = "",
-                                     std::optional<uint64_t> id_checksum = std::nullopt);
+                                     std::optional<uint64_t> id_checksum = std::nullopt,
+                                     long* http_code = nullptr);
 
   /**
    * Construct a tile given a url for the tile using curl
@@ -214,14 +216,12 @@ public:
    * Gets the directory like filename suffix given the graphId
    * @param  graphid      Graph Id to construct filename.
    * @param  gzipped      Modifies the suffix if you expect gzipped file names
-   * @param  is_file_path Determines the 1000 separator to be used for file or URL access
    * @param  tiles        Allows passing a custom tile definition rather than pulling from static
    *                      hierarchy, which is useful for testing
    * @return  Returns a filename including directory path as a suffix to be appended to another uri
    */
   static std::string FileSuffix(const GraphId& graphid,
                                 const std::string& suffix = valhalla::baldr::SUFFIX_NON_COMPRESSED,
-                                bool is_file_path = true,
                                 const TileLevel* tiles = nullptr);
 
   /**
@@ -604,28 +604,31 @@ public:
    *                            the tile creation date?
    * @param   wheelchair        Only find departures with wheelchair access if true
    * @param   bicycle           Only find departures with bicycle access if true
-   * @return  Returns a pointer to the transit departure information.
-   *          Returns nullptr if no departures are found.
+   * @return  Returns a copy of the transit departure information, so the caller
+   *          has nothing to free. For a frequency based departure the departure
+   *          time is moved to the next one at or after current_time, which is
+   *          why it cannot refer to the data stored in the tile.
+   *          Returns std::nullopt if no departures are found.
    */
-  const TransitDeparture* GetNextDeparture(const uint32_t lineid,
-                                           const uint32_t current_time,
-                                           const uint32_t day,
-                                           const uint32_t dow,
-                                           bool date_before_tile,
-                                           bool wheelchair,
-                                           bool bicycle) const;
+  std::optional<TransitDeparture> GetNextDeparture(const uint32_t lineid,
+                                                   const uint32_t current_time,
+                                                   const uint32_t day,
+                                                   const uint32_t dow,
+                                                   bool date_before_tile,
+                                                   bool wheelchair,
+                                                   bool bicycle) const;
 
   /**
    * Get the departure given the directed edge Id and tripid
    * @param   lineid  Transit Line Id
    * @param   tripid  Trip Id.
    * @param   current_time      Current time (seconds from midnight).
-   * @return  Returns a pointer to the transit departure information.
-   *          Returns nullptr if no departure is found.
+   * @return  Returns a copy of the transit departure information, as described
+   *          for GetNextDeparture. Returns std::nullopt if no departure is found.
    */
-  const TransitDeparture* GetTransitDeparture(const uint32_t lineid,
-                                              const uint32_t tripid,
-                                              const uint32_t current_time) const;
+  std::optional<TransitDeparture> GetTransitDeparture(const uint32_t lineid,
+                                                      const uint32_t tripid,
+                                                      const uint32_t current_time) const;
 
   /**
    * Get the departures based on the line Id

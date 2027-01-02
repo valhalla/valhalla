@@ -69,12 +69,13 @@ void TimeDistanceBSSMatrix::Expand(GraphReader& graphreader,
 
   // Expand from end node.
   GraphId edgeid(node.tileid(), node.level(), nodeinfo->edge_index());
-  EdgeStatusInfo* es =
+  EdgeStatusTile& tile_status =
       (mode == travel_mode_t::kPedestrian ? pedestrian_edgestatus_ : bicycle_edgestatus_)
-          .GetPtr(edgeid, tile);
+          .GetTile(edgeid, tile);
   const DirectedEdge* directededge = tile->directededge(nodeinfo->edge_index());
 
-  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid, ++es) {
+  for (uint32_t i = 0; i < nodeinfo->edge_count(); i++, directededge++, ++edgeid) {
+    EdgeStatusInfo* es = &tile_status[edgeid.id()];
     // Skip shortcut edges
     if (directededge->is_shortcut() || es->set() == EdgeSet::kPermanent) {
       continue;
@@ -98,9 +99,8 @@ void TimeDistanceBSSMatrix::Expand(GraphReader& graphreader,
     // method), or if a complex restriction prevents this path.
     uint8_t restriction_idx = kInvalidRestriction;
     uint8_t destonly_restriction_mask = 0;
-    const bool is_dest = dest_edges_.find(edgeid.value) != dest_edges_.cend();
     if (FORWARD) {
-      if (!current_costing->Allowed(directededge, is_dest, pred, tile, edgeid, 0, 0, restriction_idx,
+      if (!current_costing->Allowed(directededge, pred, tile, edgeid, 0, 0, restriction_idx,
                                     destonly_restriction_mask) ||
           current_costing->Restricted(directededge, pred, edgelabels_, tile, edgeid, true)) {
         continue;
@@ -121,7 +121,7 @@ void TimeDistanceBSSMatrix::Expand(GraphReader& graphreader,
         FORWARD
             ? current_costing->TransitionCost(directededge, nodeinfo, pred, tile, reader_getter)
             : current_costing->TransitionCostReverse(directededge->localedgeidx(), nodeinfo, opp_edge,
-                                                     opp_pred_edge, t2, pred.edgeid(), reader_getter);
+                                                     opp_pred_edge, pred, t2, reader_getter);
 
     Cost normalized_edge_cost = {edge_cost.cost * current_costing->GetModeFactor(), edge_cost.secs};
     // Compute the cost to the end of this edge

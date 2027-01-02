@@ -131,6 +131,14 @@ baldr::json::ArrayPtr serializeWarnings(const valhalla::Api& api);
 baldr::json::MapPtr geojson_shape(const std::vector<midgard::PointLL>& shape);
 void geojson_shape(const std::vector<midgard::PointLL>& shape, rapidjson::writer_wrapper_t& writer);
 
+/**
+ * Writes the location's street hint, best score and whether it was used to correlate edges
+ *
+ * @param location the input location
+ * @param writer the JSON writer instance
+ */
+void street_hint(const valhalla::Location& location, rapidjson::writer_wrapper_t& writer);
+
 // Elevation serialization support
 
 /**
@@ -247,6 +255,16 @@ get_elevation(const TripLeg& path_leg, const float interval, const float start_d
   return elevation;
 }
 
+/**
+ * Serialize an incident.
+ */
+void serializeIncidentProperties(rapidjson::writer_wrapper_t& writer,
+                                 const valhalla::IncidentsTile::Metadata& incident_metadata,
+                                 const int begin_shape_index,
+                                 const int end_shape_index,
+                                 const std::string& road_class,
+                                 const std::string& key_prefix);
+
 } // namespace tyr
 } // namespace valhalla
 
@@ -274,13 +292,6 @@ void waypoints(const google::protobuf::RepeatedPtrField<valhalla::Location>& loc
                bool tracepoints = false);
 valhalla::baldr::json::ArrayPtr waypoints(const valhalla::Trip& locations);
 valhalla::baldr::json::ArrayPtr intermediate_waypoints(const valhalla::TripLeg& leg);
-
-void serializeIncidentProperties(rapidjson::writer_wrapper_t& writer,
-                                 const valhalla::IncidentsTile::Metadata& incident_metadata,
-                                 const int begin_shape_index,
-                                 const int end_shape_index,
-                                 const std::string& road_class,
-                                 const std::string& key_prefix);
 
 } // namespace osrm
 

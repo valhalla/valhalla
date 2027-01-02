@@ -28,6 +28,10 @@ GeoPoint<PrecisionT> GeoPoint<PrecisionT>::PointAlongSegment(const GeoPoint<Prec
   const auto d = acos(sl1 * sl2 + cl1 * cl2 * cos(lon1 - lon2));
   // interpolation parameters
   auto sd = sin(d);
+  // identical points, nothing to interpolate. Handles NaN as well
+  if (!(sd > 0)) {
+    return *this;
+  }
   const auto a = sin(d * (1 - distance)) / sd;
   const auto b = sin(d * distance) / sd;
   const auto acs1 = a * cl1;
@@ -251,14 +255,14 @@ PrecisionT GeoPoint<PrecisionT>::HeadingAlongPolyline(const std::vector<GeoPoint
   }
 
   // If more than 2 points, walk edges of the polyline until the length
-  // is exceeded.
+  // is reached or exceeded.
   if (n > 1) {
     double d = 0.0;
     auto pt0 = pts.begin() + idx0;
     auto pt1 = pt0 + 1;
     while (d < dist && pt1 <= pts.begin() + idx1) {
       auto seglength = pt0->Distance(*pt1);
-      if (d + seglength > dist) {
+      if (d + seglength >= dist) {
         // Set the extrapolated point along the line.
         double pct = static_cast<double>((dist - d) / seglength);
         GeoPoint ll(pt0->lng() + ((pt1->lng() - pt0->lng()) * pct),
@@ -299,14 +303,14 @@ PrecisionT GeoPoint<PrecisionT>::HeadingAtEndOfPolyline(const std::vector<GeoPoi
   }
 
   // If more than 2 points, walk edges of the polyline until the length
-  // is exceeded.
+  // is reached or exceeded.
   if (n > 1) {
     double d = 0.0;
     auto pt1 = pts.begin() + idx1;
     auto pt0 = pt1 - 1;
     while (d < dist && pt0 >= pts.begin() + idx0) {
       auto seglength = pt0->Distance(*pt1);
-      if (d + seglength > dist) {
+      if (d + seglength >= dist) {
         // Set the extrapolated point along the line.
         double pct = static_cast<double>((dist - d) / seglength);
         GeoPoint ll(pt1->lng() + ((pt0->lng() - pt1->lng()) * pct),
