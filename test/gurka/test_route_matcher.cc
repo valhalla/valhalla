@@ -128,12 +128,12 @@ TEST(RouteMatcher, BacktrackPastLastEdgeOfTile) {
 
 TEST(RouteMatcher, BacktrackPastLastTransitionOfTile) {
   gurka::nodelayout layout;
-  layout["A"] = {5.10, 45.11};
-  layout["B"] = {5.10, 45.10};
-  layout["C"] = {5.09, 45.09};
-  layout["D"] = {5.07, 45.07};
-  layout["E"] = {5.08, 45.10};
-  layout["N"] = {5.09, 45.09};
+  layout["A"] = {5.15, 45.11};
+  layout["B"] = {5.15, 45.10};
+  layout["C"] = {5.16, 45.09};
+  layout["D"] = {5.18, 45.07};
+  layout["E"] = {5.17, 45.10};
+  layout["N"] = {5.16, 45.09};
   const gurka::ways ways = {
       {"AB", {{"highway", "residential"}}},
       {"BN", {{"highway", "residential"}}},
